@@ -21,6 +21,8 @@ OUTSIDE_OK = {
     "releases.ubuntu.com", "dl.google.com", "claude.ai", "chatgpt.com",                # 작업 PC 준비: 사용자가 동의한 뒤 그 PC 가 직접 받는 공식 자리(우분투·크롬, 고른 사람만 CLI 설치)
     "nid.naver.com",                                                                   # 로그인 창: 사용자가 누를 때만 그 사이트의 로그인 화면을 엶(본인이 직접 넣음)
     "www.naver.com", "mail.naver.com",                                                 # 사이트 연결: 로그인 쿠키가 있는지 볼 주소(접속 안 함) · 사용자가 로그인해 둔 뒤 읽어 달라고 한 내 메일함
+    "imap.naver.com", "smtp.naver.com", "imap.daum.net", "smtp.daum.net",              # 메일: 사용자가 자기 메일을 연결했을 때만 가는 그 회사의 메일 서버(주소는 각 회사 공식 안내의 것 · 인증서 확인)
+    "help.naver.com", "cs.daum.net",                                                   # 메일 연결 카드의 '앱 비밀번호 만드는 법' 공식 안내 — 사용자가 단추를 누를 때만 자기 브라우저로 엶
     "www.w3.org", "schemas.openxmlformats.org",                                        # 문서 형식의 이름표(네임스페이스) — 접속하지 않음
 }
 WORDS = os.environ.get("GUREUM_SHOP_WORDS") or os.path.join(ROOT, "..", "..", "자료", "매장낱말_비공개.json")

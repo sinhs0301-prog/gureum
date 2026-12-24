@@ -2,7 +2,8 @@
   python 본체_가짜바깥.py <가짜 바깥 포트>
 출고하는 본체 코드에는 시험용 갈고리가 없다. 여기서 이 프로세스의 통신 부품만 덧씌운다:
   · 이름 찾기(DNS): 가짜가 흉내 내는 이름은 공개 주소로 답하고, 그 밖의 바깥 이름은 '모름' → 시험 중에 진짜 인터넷으로 나가지 않는다.
-  · httpx·urllib: 127.0.0.1 이 아닌 곳으로 가는 요청은 http://127.0.0.1:<포트>/<원래 호스트>/<경로> 로 바꾼다."""
+  · httpx·urllib: 127.0.0.1 이 아닌 곳으로 가는 요청은 http://127.0.0.1:<포트>/<원래 호스트>/<경로> 로 바꾼다.
+  · 메일(환경변수 GAJJA_MAIL 이 있을 때): 메일 서버로 가는 길 둘을 가짜 메일 서버로 바꾼다."""
 import os
 import socket
 import sys
@@ -67,6 +68,22 @@ def fake_open(req, *a, **k):
 
 
 urllib.request.urlopen = fake_open
+
+if os.environ.get("GAJJA_MAIL"):            # "IMAP 포트,SMTP 포트" — 메일은 가짜 메일 서버(가짜메일서버.py)로만 간다. 지어낸 메일 회사 한 줄을 표에 더함
+    import imaplib
+    import smtplib
+
+    import 메일  # noqa: E402
+
+    _ip, _sp = (int(x) for x in os.environ["GAJJA_MAIL"].split(","))
+    메일.메일표["시험메일"] = {"이름": "가상 메일", "부르는말": ["가상 메일", "가상메일"], "도메인": ["mail.example"], "IMAP": ("imap.mail.example", 993),
+                         "SMTP": ("smtp.mail.example", 465, "SSL"), "안내": "https://help.mail.example/app-password", "비번이름": "앱 비밀번호",
+                         "준비": "먼저 가상 메일 사이트의 보안 설정에서 2단계 인증을 켜고 앱 비밀번호를 만들어 주세요(지어낸 메일 — 시험용)."}
+    메일.잇기_imap = lambda host, port: imaplib.IMAP4("127.0.0.1", _ip, timeout=10)
+    메일.잇기_smtp = lambda host, port, 방식: smtplib.SMTP("127.0.0.1", _sp, timeout=10)
+    메일.보낸함기다림 = 0.5
+    _안인가, _표시 = 메일.바깥AI, os.environ.get("GAJJA_BAKKAT_AI")   # 이 파일이 있는 동안만 '지금 AI 가 이 PC 밖에 있다'고 답함(알림이 한 번만 뜨는지 보려고)
+    메일.바깥AI = lambda b, *a: "가상 클라우드" if _표시 and os.path.isfile(_표시) else _안인가(b, *a)
 
 import 구름_본체  # noqa: E402
 

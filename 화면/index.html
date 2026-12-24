@@ -1352,11 +1352,11 @@ function kcHtml(c) {
   if (c.로그인폼) {
     const v = KC.f[c.id] || {}, soc = c.방식 === "아이디" ? (c.소셜 || []) : [], form = c.아이디폼 !== false || c.방식 !== "아이디";
     const mem = `<button class="l" style="font-size:13px" data-ka="기억안남" data-c="${id}">${kcE(c.기억링크 || "기억이 안 나요")}</button>`;
-    h += `<div class="pr now">${kcE(c.안내 || "")}</div>` + (c.상태 === "로그인실패" && c.오류글 ? `<div class="err">사이트: “${kcE(c.오류글)}”</div>` : "") + (c.메일폼 && c.오류글 ? `<div class="err">${kcE(c.오류글)}</div>` : "");
+    h += (c.큰안내 ? `<div class="kcbig">${kcE(c.큰안내)}</div>` : "") + `<div class="pr now">${kcE(c.안내 || "")}</div>` + (c.안내링크 ? `<button class="g kcguide" data-ka="open" data-v="${kcE(c.안내링크.주소)}">${kcE(c.안내링크.글)}</button>` : "") + (c.상태 === "로그인실패" && c.오류글 ? `<div class="err">사이트: “${kcE(c.오류글)}”</div>` : "") + (c.메일폼 && c.오류글 ? `<div class="err">${kcE(c.오류글)}</div>` : "");
     if (form) h += `<input type="text" autocomplete="off" data-kid="${id}" placeholder="${kcE(c.아이디칸)}" value="${kcE(v.아이디 != null ? v.아이디 : c.아이디 || "")}">`
       + `<div class="pwrow"><input type="password" autocomplete="new-password" data-kpw="${id}" placeholder="${kcE(c.비번칸 || "비밀번호")}"><button class="eye" type="button" title="보기" aria-label="비밀번호 보기" data-ka="eye">👁</button></div>`
       + (c.메일폼 ? "" : `<div style="text-align:right">${mem}</div>`)
-      + `<label style="font-size:13px;display:block"><input type="checkbox" data-ksave="${id}" ${v.저장 === false ? "" : "checked"}> 저장해 두기(구름 PC 에만 암호화 — 다음부터 바로 처리)</label>`
+      + (c.메일폼 ? "" : `<label style="font-size:13px;display:block"><input type="checkbox" data-ksave="${id}" ${v.저장 === false ? "" : "checked"}> 저장해 두기(구름 PC 에만 암호화 — 다음부터 바로 처리)</label>`)
       + `<button data-ka="login" data-c="${id}">${c.메일폼 ? "연결" : c.방식 === "아이디" ? "로그인" : kcE(c.방식) + "계정으로 로그인"}</button>`;
     if (c.방식 !== "아이디" && !c.메일폼) h += `<br><button class="l" data-ka="방식" data-c="${id}" data-v="아이디">‹ 다른 방식으로 로그인</button>`;
     if (soc.length) h += soc.length <= 3 && c.아이디폼 === false
@@ -1376,6 +1376,8 @@ function kcHtml(c) {
   if (c.상태 === "코드") h += `<input type="text" inputmode="numeric" data-kcode="${id}" placeholder="문자로 온 인증번호"><button data-ka="code" data-c="${id}">넣기</button>`;
   if (c.상태 === "새비번") h += `<input type="password" autocomplete="new-password" data-kpw="${id}" placeholder="새 비밀번호"><label style="font-size:13px;display:block"><input type="checkbox" data-ksave="${id}" checked> 저장해 두기</label><button data-ka="newpw" data-c="${id}">이 비밀번호로 바꾸기</button>`;
   if (c.로그인창 && !c.끝남) h += `<button data-ka="로그인창" data-c="${id}">로그인 창 열기</button>`;
+  if (c.자세히 && !c.끝남) h += `<div class="kcdetail">${(c.자세히.줄 || []).map((x) => `<div><b>${kcE(x[0])}</b><span>${kcE(x[1])}</span></div>`).join("")}${c.자세히.본문 != null ? `<pre>${kcE(c.자세히.본문)}</pre>` : ""}</div>`;
+  if (c.주의 && c.허락) h += c.주의.map((x) => `<div class="kcwarn">${kcE(x)}</div>`).join("");
   if (c.허락) h += `<div class="pr now"><b>${kcE(c.허락.문구)}</b></div><button data-ka="yes" data-c="${id}">네, 진행해 주세요</button><button class="g" data-ka="no" data-c="${id}">아니요</button>`;
   if (c.선택지 && !["끝", "그만", "앱안내"].includes(c.상태)) {
     const s = c.선택지;
