@@ -144,11 +144,11 @@ def calc(expr, basis=None, percent=False):
     lab = _basis_label(basis)
     out = {"식": raw, "계산한식": s, "결과": _plain(v), "원단위": won(half_up(v), lab)}
     if not lab:
-        out["원단위"] = won(half_up(v)) + "(부가세 기준 표시 없음 — 금액이면 말할 때 '부가세 포함/별도'를 꼭 붙이세요)"
+        out["원단위"] = won(half_up(v))
     if percent:
         out.pop("원단위", None)
         out["퍼센트"] = f"{_plain(v * 100, 2)}%"
-    out["안내"] = "이 숫자를 그대로 말하세요(다시 암산하지 마세요). 금액이면 부가세 포함/별도를 붙이세요."
+    out["안내"] = "이 숫자를 그대로 말하세요(다시 암산하지 마세요)."
     return out
 
 

@@ -257,7 +257,7 @@ window.callForm = function (n) { n = String(n || ""); const c = n.charCodeAt(n.l
           break;
         case "pc_action": runPcAction(m); break;
         case "search": {
-          const K = {web_search: "웹 검색", read_page: "페이지 읽기", get_weather: "날씨", calendar: "일정", document: "문서"};
+          const K = {web_search: "웹 검색", read_page: "페이지 읽기", youtube_search: "유튜브", get_weather: "날씨", air_quality: "대기질", exchange_rate: "환율", krw_total: "환율 계산", calendar: "일정", document: "문서"};
           const k = K[m.tool] || "검색";
           if (m.state === "start") { E.sys(k + ": " + (m.text || "")); S.searchLab = /^(web_search|read_page|research)/.test(m.tool || "") ? "웹 찾는 중" : k + " 확인 중"; }
           else if (m.state === "error") { E.sys(k + " 실패: " + (m.text || "")); S.searchLab = ""; }

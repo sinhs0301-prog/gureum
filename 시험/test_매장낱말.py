@@ -60,28 +60,51 @@ def test_nothing_preconnected():
         d = json.load(f)
     b = d["두뇌"]
     assert b["목록"] == {} and not b["선택"], "기본 설정에 미리 든 AI 가 있으면 안 됨(각자 연결)"
-    assert "주소" not in json.dumps(d, ensure_ascii=False), "기본 설정에 주소가 있으면 안 됨"
+    def walk(o, path=""):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                yield from walk(v, f"{path}.{k}")
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                yield from walk(v, f"{path}[{i}]")
+        else:
+            yield path, o
+    filled = [(k, v) for k, v in walk(d) if ("주소" in k and v not in ("", None)) or (isinstance(v, str) and re.search(r"https?://|\d+\.\d+\.\d+\.\d+", v))]
+    assert not filled, f"기본 설정에 미리 든 주소가 있으면 안 됨(주소 칸은 비워 둠): {filled}"
     assert not os.path.exists(os.path.join(ROOT, "구글_클라이언트.json")), "구글 클라이언트 값 파일은 저장소에 두지 않음(설치 파일 단계에서만 넣음)"
 
 
 def test_gate_on_every_brain_path():
     """AI 로 글을 보내는 곳(chat.completions.create · /chat/completions 로 POST)은 정해 둔 자리뿐이어야 한다.
-    새 길을 붙이면 이 시험이 먼저 실패한다 → 그 길에 일정막기.gate 를 달고 아래 표에 적는다."""
-    known = {"구름_본체.py": "대화 — get_chat_completions 안에서 보내기 직전에 일정막기.gate",
-             "내두뇌.py": "연결 시험 — 정해진 시험 글만 보냄(대화·일정 없음)"}
+    새 길을 붙이면 이 시험이 먼저 실패한다 → 그 길도 _AI보내기 를 지나게 하고 일정막기.길 에 이름을 적는다."""
+    known = {"구름_본체.py": "_AI보내기 한 곳 — 대화·그림 읽기·문서 요약·일기가 모두 여기를 지나고, 보내기 직전에 일정막기.gate",
+             "내두뇌.py": "연결 시험 — 정해진 시험 글과 누구에게나 같은 안내 글만 보냄(대화·기억·일정 없음)"}
     seen = {}
     for p, text in shipped():
         if p.endswith(".py") and re.search(r"chat\.completions\.create|/chat/completions|/v1/messages|:generateContent", text):
             seen[p] = True
     assert set(seen) <= set(known), f"문이 없는 새 AI 길: {sorted(set(seen) - set(known))}"
     body = open(os.path.join(ROOT, "구름_본체.py"), encoding="utf-8").read()
-    i, j = body.index("async def get_chat_completions"), body.index("chat.completions.create")
-    assert i < body.index("일정막기.gate(", i) < j, "보내기 전에 일정 막기 문을 지나야 함"
-    assert body.count("chat.completions.create") == 1
+    assert body.count("chat.completions.create") == 1, "AI 로 보내는 곳은 _AI보내기 하나"
+    i, j, k = body.index("async def _AI보내기("), body.index("chat.completions.create"), body.index("async def 따로묻기(")
+    assert i < body.index("일정막기.gate(", i) < j < k, "보내기 전에(같은 함수 안에서) 일정 막기 문을 지나야 함"
+    assert body.count("일정막기.gate(") == 1
+    declared = re.search(r"일정막기\.길 \+= \[([^\]]*)\]", body)
+    names = re.findall(r'"([^"]+)"', declared.group(1))
+    used = re.findall(r'(?<!def )(?:_AI보내기|따로묻기)\(\s*("[^"]*"|[A-Za-z_가-힣]+)', body)
+    lits = [u.strip('"') for u in used if u.startswith('"')]
+    assert [u for u in used if not u.startswith('"')] == ["길이름"], f"길 이름은 글자 그대로 적어야 함(따로묻기 → _AI보내기 넘기기 하나만 예외): {used}"
+    assert set(lits) == set(names) and len(names) == len(set(names)), f"적어 둔 길 {names} ≠ 실제로 보내는 길 {sorted(set(lits))}"
+    a, b = body.index("async def 일기쓰기("), body.index('따로묻기("일기"')
+    diary = body[a:b]
+    assert "일정막기.trains_at(" in diary and "일정막기.has_title(" in diary and 'x["구글"]' in diary, "일기 요약은 구글 일정을 뺀 뒤에만 보냄"
     lib = open(os.path.join(ROOT, "내두뇌.py"), encoding="utf-8").read()
     sends = re.findall(r'"messages":\s*([A-Za-z_가-힣]+)', lib)
     assert sends == ["TEST_Q"], f"연결 시험은 정해진 시험 글(TEST_Q)만 보내야 함: {sends}"
     assert len(re.findall(r'\+ "/chat/completions"', lib)) == 1, "내두뇌.py 에서 AI 로 보내는 곳은 연결 시험 한 곳"
+    assert re.findall(r"안내=([^,)\s]+\(?\)?)", body) == ["고정안내()"], "연결 시험에 붙이는 안내 글은 고정안내() 뿐"
+    fixed = body[body.index("def 고정안내("):body.index("def 시스템글(")]
+    assert not re.search(r"MEM|구글연결|facts|context|user_texts", fixed), "고정안내 에는 기억·사실·대화가 들면 안 됨"
 
 
 if __name__ == "__main__":

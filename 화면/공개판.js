@@ -137,6 +137,26 @@
     open();
     try { const full = await jget("/api/setup/state"); if (G.wrap) { G.st = Object.assign(full, {찾아봄: true}); draw(); } } catch (_) {}   // 켜져 있는 AI 찾기는 조금 걸려서 뒤에 채움
   }
+  // ---- ③ 작업 탭: 결과 파일이 있는 일에 [폴더 열기] (구름이 만든 문서는 이 PC 의 구름 문서 폴더에 있음)
+  const jl = document.getElementById("jobList");
+  if (jl) {
+    const addOpen = () => {
+      const cards = jl.querySelectorAll(".job");
+      (typeof jobsCache === "undefined" ? [] : jobsCache).forEach((j, i) => {
+        const c = cards[i];
+        if (!c || !(j["파일"] || []).length || j["상태"] !== "완료" || c.querySelector("[data-jopen]")) return;
+        const d = document.createElement("div"); d.style.cssText = "margin-top:6px;text-align:right";
+        d.innerHTML = `<button class="sbtn" data-jopen="${esc(j.id)}" type="button">폴더 열기</button>`;
+        c.appendChild(d);
+      });
+    };
+    new MutationObserver(addOpen).observe(jl, {childList: true});
+    jl.addEventListener("click", async (ev) => {
+      const b = ev.target.closest("[data-jopen]"); if (!b) return;
+      const r = await jpost("/api/jobs/open", {id: b.dataset.jopen});
+      if (!(r && r.ok)) say((r && r.말) || "폴더를 열지 못했어요.");
+    });
+  }
   window.GureumSetup = {open: () => check(), state: () => G};
   // 설정 화면에서 AI 를 저장하면(처음 설정이 떠 있는 동안) 카드를 닫음
   setInterval(() => { if (G.wrap && eng.S.ui && eng.S.ui["두뇌"]) close(true); }, 800);

@@ -764,7 +764,7 @@ async def weather(cfg, place=None, day=None):
             if not ll:
                 return {"오류": f"'{place}' 위치를 찾지 못했어요."}
             r = await c.get("https://api.open-meteo.com/v1/forecast", params={
-                "latitude": ll[0], "longitude": ll[1], "timezone": "Asia/Seoul", "forecast_days": 7,
+                "latitude": ll[0], "longitude": ll[1], "timezone": "auto", "forecast_days": 7,
                 "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,precipitation",
                 "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum"})
             r.raise_for_status()
@@ -838,4 +838,4 @@ async def youtube_search(cfg, query, n=6):
                 walk(x)
     walk(d)
     return {"검색어": q, "영상": out, "검색주소": url, "출처": "유튜브 검색",
-            "안내": "영상이 있으면 몇 개인지, 어느 채널인지, 대표 영상 제목 한두 개와 조회수를 짧게 말하세요. 주소는 읽지 마세요."}
+            "안내": "영상이 있으면 몇 개인지, 어느 채널인지, 대표 영상 제목 한두 개와 조회수를 짧게 말하세요. 주소는 결과에 있던 그대로만 쓰세요."}

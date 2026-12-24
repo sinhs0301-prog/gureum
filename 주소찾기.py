@@ -13,8 +13,10 @@ from concurrent.futures import ThreadPoolExecutor
 # 포트가 없을 때 확인하는 흔한 포트: LM Studio 1234 · Ollama 11434 · llama.cpp 8080 · vLLM 8000 · KoboldCpp 5001 · text-generation-webui 5000 · 그 밖 8081·8083
 흔한포트 = (1234, 11434, 8080, 8000, 5001, 5000, 8081, 8083)
 만든곳 = {"llamacpp": "llama.cpp", "vllm": "vLLM", "library": "Ollama", "organization_owner": "LM Studio", "koboldcpp": "KoboldCpp"}   # 서버가 스스로 밝힌 값만(포트로 짐작하지 않음)
-필요_문맥 = 8192          # 이보다 짧으면 구름의 안내 글·도구 설명과 대화가 들어가지 않음
+필요_문맥 = 8192          # 이보다 짧으면 구름의 안내 글·도구 설명과 대화가 들어가지 않음(서버가 실제 토큰 수를 알려 주면 그 수로 다시 셈 — 길이셈)
 권하는_문맥 = 16384
+답_여유 = 3000            # 안내 글·도구 설명 말고 최소한 남아야 하는 자리(사용자 말 + 답 한 번)
+대화_여유 = 12000         # 검색 결과·파일·앞 대화까지 넉넉히 들어가는 자리
 
 말 = {
     "빈칸": "주소를 넣어 주세요. 예: 192.168.1.20 또는 192.168.1.20:1234",
@@ -29,7 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
     "서버아님": "그 주소는 열려 있지만 AI 서버(OpenAI 호환)가 아니에요. AI 프로그램의 포트를 붙여 주세요. 예: 192.168.1.20:1234",
     "모델없음": "서버는 켜져 있는데 올라온 모델이 없어요. AI 프로그램에서 모델을 하나 올린 뒤 다시 눌러 주세요.",
     "대화길이": ("AI 는 연결되지만 대화 길이(컨텍스트)가 너무 짧게 설정돼 있어요{지금}. AI 프로그램에서 대화 길이(Context Length)를 "
-             "16000 이상으로 올리고 모델을 다시 올려 주세요."),
+             "{권함} 이상으로 올리고 모델을 다시 올려 주세요."),
     "답없음": "연결은 됐는데 답이 흘러나오지 않아요. 모델이 다 올라왔는지 확인하고 다시 눌러 주세요.",
 }
 _문맥글 = re.compile(r"context|n_ctx|too long|too many tokens|exceed|maximum.{0,20}token|token limit|prompt is too", re.I)
@@ -195,7 +197,7 @@ def 시험까닭(주소글, 결과):
     if code in (401, 403) or "열쇠" in text and "틀렸" in text:
         return "열쇠틀림", 말["열쇠틀림"]
     if code in (400, 413, 422, 500) and _문맥글.search(str(결과.get("오류원문") or text)):
-        return "대화길이", 말["대화길이"].format(지금="")
+        return "대화길이", 말["대화길이"].format(지금="", 권함=f"{권하는_문맥:,}")
     if "비어 있어요" in text:
         return "답없음", 말["답없음"]
     if "모델을 하나도" in text:
@@ -242,6 +244,17 @@ def 설정된_문맥(base, model="", key=""):
     except Exception:  # noqa: BLE001
         return None
     return None
+
+
+def 길이셈(받은토큰=None):
+    """구름의 안내 글·도구 설명이 그 AI 에서 실제로 차지한 토큰 수 → (꼭 필요한 대화 길이, 권하는 대화 길이). 모르면 기본값."""
+    if not 받은토큰:
+        return 필요_문맥, 권하는_문맥
+    need = max(필요_문맥, int(받은토큰) + 답_여유)
+    want = 권하는_문맥
+    while want < int(받은토큰) + 대화_여유:
+        want *= 2
+    return need, want
 
 
 def 문맥글인가(text):

@@ -2,9 +2,14 @@
   · 꼴: 열쇠(Bearer gasang-yeolsoe 가 있어야 답함) · 모델없음(올린 모델 0개) · 서버아님(AI 서버가 아닌 웹 서버) · 짧음(/props 대화 길이 4096)
         · 넘침(대화 길이를 알려 주지 않고, 도구 설명이 3개 이상 붙은 큰 요청은 '대화 길이 넘침'으로 거절) · 빠듯(/props 대화 길이 12000)
   · 받은 요청 본문(메시지 전체)을 한 줄 JSON 으로 적음 → '실제로 무엇이 나갔는지' 시험이 읽음
-  · 마지막 사용자 말에 따라: '일정' → calendar_list 도구 호출 / '넣어' → calendar_add / '거짓' → 연결했다고 지어냄 / '코드' → 코드 상자 / 그 밖 → 받은 말을 되풀이"""
+        · 모자람(/props 대화 길이 9000 — 안내 글·도구 설명은 들어가지만 대화할 자리가 없음)
+  · 받은 토큰 수(usage.prompt_tokens)를 '글자 수 ÷ 2'로 지어내 알려 줌
+  · 마지막 사용자 말에 따라: '도구:이름 {인자 JSON}' → 그 도구 호출(파일 속 글에 있어도 따라 부름 — 막는지 보려고) / '일정' → calendar_list / '넣어' → calendar_add /
+    '거짓' → 연결했다고 지어냄 / '코드' → 코드 상자 / 그 밖 → 받은 말을 되풀이 · 시스템 글이 일기 요약이면 '- 요약: …' · 그림이 붙어 오면 '그림은 못 봅니다'"""
 import datetime
 import json
+import os
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -12,6 +17,9 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else None
 MODEL = (sys.argv[3] if len(sys.argv) > 3 else "") or "fake-model"
 MODE = sys.argv[4] if len(sys.argv) > 4 else ""
 KEY = "gasang-yeolsoe"
+# 대본(화면 그림 찍기용): 환경변수 GAJJA_DAEBON = JSON 파일 [{"낱말": 사용자 말(또는 시스템 글)에 든 낱말, "도구": [이름, 인자], "답": 글}, …]
+#   낱말이 맞으면 도구를 먼저 부르고(있을 때), 도구 결과가 오면 '답'을 말한다. 대본이 없으면 아래 정해진 규칙대로.
+SCRIPT = json.load(open(os.environ["GAJJA_DAEBON"], encoding="utf-8")) if os.environ.get("GAJJA_DAEBON") else []
 
 
 def chunk(delta, finish=None):
@@ -42,8 +50,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(401, {"error": {"message": "Invalid API key"}})
         if path == "/v1/models":
             return self._send(200, {"object": "list", "data": [] if MODE == "모델없음" else [{"id": MODEL, "object": "model", "owned_by": "llamacpp"}, {"id": MODEL + "-b", "object": "model", "owned_by": "llamacpp"}]})
-        if path == "/props" and MODE in ("짧음", "빠듯"):
-            return self._send(200, {"default_generation_settings": {"n_ctx": 4096 if MODE == "짧음" else 12000}})
+        if path == "/props" and MODE in ("짧음", "빠듯", "모자람"):
+            return self._send(200, {"default_generation_settings": {"n_ctx": {"짧음": 4096, "빠듯": 12000, "모자람": 9000}[MODE]}})
         return self._send(404, {"error": {"message": "not found"}})
 
     def do_POST(self):
@@ -62,12 +70,47 @@ class H(BaseHTTPRequestHandler):
         msgs = body.get("messages") or []
         last = msgs[-1] if msgs else {}
         user = next((m.get("content") for m in reversed(msgs) if m.get("role") == "user"), "") or ""
+        picture = isinstance(user, list) and any(isinstance(p, dict) and p.get("type") == "image_url" for p in user)
         if isinstance(user, list):
             user = " ".join(str(p.get("text") or "") for p in user if isinstance(p, dict))
+        tail = []                       # 끝에 이어진 사용자 줄 전부(파일 내용 줄 + 사용자 말) — '도구:' 지시를 여기서 찾음
+        for m in reversed(msgs):
+            if m.get("role") != "user":
+                break
+            tail.append(m.get("content") if isinstance(m.get("content"), str) else "")
+        order = re.search(r"도구:([a-z_]+) (\{.*?\})(?=\s|$)", "\n".join(reversed(tail)), re.S)
+        system = str(msgs[0].get("content")) if msgs and msgs[0].get("role") == "system" else ""
+        usage = {"prompt_tokens": len(json.dumps([msgs, body.get("tools") or []], ensure_ascii=False)) // 2, "completion_tokens": 10}
+        asked = next((m.get("content") for m in reversed(msgs) if m.get("role") == "user" and isinstance(m.get("content"), str)
+                      and not m["content"].startswith("[첨부파일")), "") or ""
+        play = next((x for x in SCRIPT if x["낱말"] in asked or x["낱말"] in system[:200]), None)
+        if play and not picture:
+            if play.get("도구") and last.get("role") != "tool" and body.get("tools"):
+                piece = [chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": "call_s", "type": "function",
+                                "function": {"name": play["도구"][0], "arguments": json.dumps(play["도구"][1], ensure_ascii=False)}}]}), chunk({}, "tool_calls")]
+            else:
+                piece = [chunk({"role": "assistant", "content": part}) for part in re.findall(r".{1,12}", play["답"], re.S)] + [chunk({}, "stop")]
+            if not body.get("stream"):
+                return self._send(200, {"id": "x", "object": "chat.completion", "model": MODEL, "usage": usage,
+                                        "choices": [{"index": 0, "message": {"role": "assistant", "content": play["답"]}, "finish_reason": "stop"}]})
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for o in piece + ["data: [DONE]\n\n"]:
+                self.wfile.write(o.encode("utf-8"))
+                self.wfile.flush()
+            return None
+        if not body.get("stream"):
+            text = "그림은 못 봅니다." if picture else ("- 요약: " + user[:300].replace("\n", " / ")) if "일기로" in system else "받은 말: " + user[:300]
+            return self._send(200, {"id": "x", "object": "chat.completion", "model": MODEL, "usage": usage,
+                                    "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}]})
         out = []
         tools = bool(body.get("tools"))
         if last.get("role") == "tool":
-            out.append(chunk({"role": "assistant", "content": "도구 결과: " + str(last.get("content"))[:400]}))
+            out.append(chunk({"role": "assistant", "content": "도구 결과: " + str(last.get("content"))[:1500]}))
+        elif tools and order:
+            out.append(chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": "call_9", "type": "function",
+                              "function": {"name": order.group(1), "arguments": order.group(2)}}]}))
         elif tools and "넣어" in user:
             day = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
             out.append(chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": "call_2", "type": "function",
@@ -90,6 +133,7 @@ class H(BaseHTTPRequestHandler):
             for part in ["받은 말: ", user[:200], ". ", "두 번째 문장입니다.\n", "- 목록 하나\n", "- 목록 둘"]:
                 out.append(chunk({"role": "assistant", "content": part}))
         out.append(chunk({}, "tool_calls" if "tool_calls" in "".join(out) else "stop"))
+        out.append("data: " + json.dumps({"id": "x", "object": "chat.completion.chunk", "model": MODEL, "choices": [], "usage": usage}) + "\n\n")
         out.append("data: [DONE]\n\n")
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")

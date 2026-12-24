@@ -15,10 +15,29 @@
       "sha256": "5139fdc4bd8953831fcb21be675d42ab1865e79c163d3500e2923778edf7ce8d"
     },
     {
+      "path": "LICENSE_초안.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "d1eb05dbe28758b227d8f71f07a933e802cae7906170fb44f1d8cb73dcf570d8"
+    },
+    {
+      "path": "NOTICE_초안.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "6fb04ca886d95c61e377c83902d7659046c6eea654cbfbbe7a708a1dd748d381",
+      "exceptions": [
+        {
+          "line": null,
+          "allow": "다나와",
+          "reason": "가격 비교 공개 사이트 이름(가격 질문에 최저가를 읽는 기능·기본 꺼짐) — 매장 전용 낱말이 아님"
+        }
+      ]
+    },
+    {
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "023e46cdc85dfd5c3172cb3dd9e9cde6e13ccd3b9b7fa758a4ca85c1607a88d1"
+      "sha256": "7e46d77bd9c70cf374ab0282225c914085a8cca6fa0643825bfdacbe92c885a2"
     },
     {
       "path": "tools/allowlist.json",
@@ -61,7 +80,13 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "279cce391130c2eda18fcb5a2d00f24a8a3da7d18bcbc1bb192a2881967593d3"
+      "sha256": "38700f88bcb7eea35ca1d7661e193125c235b1abc4482699b89a603999fc55c6"
+    },
+    {
+      "path": "글답꼴.py",
+      "origin": "gureum:최신확인.py",
+      "treatment": "modified",
+      "sha256": "1407c392fa30c862e78304d27dd3391ef566cb3cc1ee0c088f4c2adbfe203343"
     },
     {
       "path": "글대화.py",
@@ -76,6 +101,12 @@
       "sha256": "138a5c3dd3f1265b4209797dbe74856cd7eb3d052f3335ebd3dc4b9a8dbd61b9"
     },
     {
+      "path": "기본도구.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f262ce8873f06b92c9298368bf6b399b5ba6386c0079d19983f483db2ac15b18"
+    },
+    {
       "path": "기억.py",
       "origin": "gureum:기억.py",
       "treatment": "modified",
@@ -85,7 +116,7 @@
       "path": "내두뇌.py",
       "origin": "gureum:내두뇌.py",
       "treatment": "modified",
-      "sha256": "a73dd519d5cce72967031c98666f7607542ac04271ddde49a264f98eb1c79ca0"
+      "sha256": "e7b14d2ae6ee6a86174aecc2b904b7376900e0d8232639ca2dd29a5211afa493"
     },
     {
       "path": "달력.py",
@@ -97,7 +128,13 @@
       "path": "돈계산.py",
       "origin": "gureum:돈계산.py",
       "treatment": "modified",
-      "sha256": "4d29ef9ef86191060786b67d8669854e897644d973232f7b1905dfbb021823ab"
+      "sha256": "d794b6f7a30491bb1f52ce2e10b77a94293b456ac96ba456960d34de98eb6103"
+    },
+    {
+      "path": "말투.py",
+      "origin": "gureum:구름_부품.py",
+      "treatment": "modified",
+      "sha256": "8296aa4cc5c4290ddce30e6a866684bda8890330a7e79e08473868927bb426ba"
     },
     {
       "path": "문서만들기.py",
@@ -121,13 +158,26 @@
       "path": "설정_기본.json",
       "origin": "new",
       "treatment": "new",
-      "sha256": "a6f2947ee14d8b4175cec484f06fb5efab4fe247de4105d28cd82fbbf34337f5"
+      "sha256": "74c9b423a7c9b7c6cce8b6c7f1fa56215f4c243abca782308137cfb94c0f3abc",
+      "exceptions": [
+        {
+          "line": null,
+          "allow": "다나와",
+          "reason": "가격 비교 공개 사이트 이름(가격 질문에 최저가를 읽는 기능·기본 꺼짐) — 매장 전용 낱말이 아님"
+        }
+      ]
     },
     {
       "path": "시험/test_매장낱말.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "50800593d4ee5428a888dc9270acf37c0bafb719b9e5873f431bebe2fdc954d9"
+      "sha256": "4c022dca2913a1f70a999418ea1d5dc42139f85e3d9536b51837a330616bd1f2"
+    },
+    {
+      "path": "시험/test_웹자리.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "8411cff9b2debf540c48eba4ab9f90c304590e95f9953dfc374a59d486afa8f1"
     },
     {
       "path": "시험/test_주소찾기.py",
@@ -145,19 +195,38 @@
       "path": "시험/가짜두뇌.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "95405849724146e171d8758087a81226a7ce528b4d264ab55341ea99347dc167"
+      "sha256": "fbf03403797f50f8f05a5a671bde6a2f19385e4519e322d3722c2d618d0a9d04"
+    },
+    {
+      "path": "시험/가짜바깥.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "cf8e057440fbee9f5ce0be49797332d80203121418580a03dfb2ea57cbdbb771"
     },
     {
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "a2e75a588ac4dec116e10e533542e4dd9a8f217a3cf6ad142f6fc597a9de230a"
+      "sha256": "e5d47c67a5152755cd8b16200885ecfaa71971a916c70667f92d018e77a15fd9",
+      "exceptions": [
+        {
+          "line": null,
+          "allow": "192.168.1.20",
+          "reason": "페이지 읽기가 집 안 주소를 안 여는지 보는 시험의 예시 주소(실제 기기 주소가 아니고, 그 주소로 나가지 않음)"
+        }
+      ]
+    },
+    {
+      "path": "시험/본체_가짜바깥.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "48a571dc31c1c2e0dec49baad1ac8b725e6320ca204dbe5dfba7329a5f8fc306"
     },
     {
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "3e5b90b5174aacd5acfa80e137671f66af17abe6abdaf03a071ce067ce79d1ef"
+      "sha256": "9ed1efc312bc79ca5cc5df4629a8bb278389c1d5a5c7d15b1551f363db905e6d"
     },
     {
       "path": "안전값.py",
@@ -175,20 +244,26 @@
       "path": "웹도구.py",
       "origin": "gureum:웹도구.py",
       "treatment": "modified",
-      "sha256": "d84810ec4a665f2655c0102e7a2043317d4037a95215fa43170fef5a3df6216f",
+      "sha256": "f69de6d655004c707cd5a4d89c5a7957874a30fddc3ff5b1a757abc3ccb61069",
       "exceptions": [
         {
           "line": null,
           "allow": "다나와",
-          "reason": "가격 비교 공개 사이트 이름(가격 질문에 최저가를 읽는 기능) — 매장 전용 낱말이 아님"
+          "reason": "가격 비교 공개 사이트 이름(가격 질문에 최저가를 읽는 기능·기본 꺼짐) — 매장 전용 낱말이 아님"
         }
       ]
+    },
+    {
+      "path": "웹자리.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "00e9e45b23213b6fd01f17d0de2d58e44409385b533ad5768955068f8b768ea8"
     },
     {
       "path": "일정막기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "70b7685838eb4c0af027812b6d23f6fd6ec2d35bf8870f266dc2f39d1dcdfa4e"
+      "sha256": "ed21fc7d4f0e030d4deb3e51a061272e30bb86cd6e3b4825b6f43a933e3cb85b"
     },
     {
       "path": "자리.py",
@@ -218,7 +293,7 @@
       "path": "주소찾기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c4e4ba9e9175661672f0d9f2e917091db72d3d663152a434329a1cff57bed7f7",
+      "sha256": "27d98b9a5dfae6d5b6e43f680c577ebcbdb887308c3da750be22f0031b669186",
       "exceptions": [
         {
           "line": null,
@@ -255,7 +330,7 @@
       "path": "화면/engine.js",
       "origin": "gureum:화면/engine.js",
       "treatment": "modified",
-      "sha256": "fae5474a39b2a3f68425465703434932c70f039e4a8eb6e8efd283461d343740"
+      "sha256": "a8c30ef91614b27fde06c78738c99d8ee5b0e4216ff4c56a2f0abf5327d4c974"
     },
     {
       "path": "화면/index.html",
@@ -280,7 +355,7 @@
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "e2b9828a0a92ca7798d5e879a83a5ba51bd8451121b61be7e621e644cf21e078",
+      "sha256": "0234089224a29afc394c58346b1f81ce07de6085fa83cb49a9c06bc09686242d",
       "exceptions": [
         {
           "line": null,

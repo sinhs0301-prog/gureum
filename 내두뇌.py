@@ -283,17 +283,17 @@ def 모델목록(kind, addr="", key=""):
     return last or {"ok": False, "오류": "모델 목록을 못 받았어요."}
 
 
-def _한번(base, kind, key, model, extra, tools=None, max_tok=1500, drop_temp=False, mct=False, timeout=90.0):
+def _한번(base, kind, key, model, extra, tools=None, max_tok=1500, drop_temp=False, mct=False, timeout=90.0, 안내=None):
     """스트림 요청 한 번 → {"코드", "오류글", "첫글자", "전체", "글", "생각글", "조각", "sse", "도구호출"}"""
     httpx = _httpx()
-    body = {"model": model, "messages": TEST_Q, "stream": True, "stream_options": {"include_usage": True}}
+    body = {"model": model, "messages": TEST_Q if not 안내 else [{"role": "system", "content": str(안내)}, TEST_Q[-1]], "stream": True, "stream_options": {"include_usage": True}}
     body["max_completion_tokens" if mct else "max_tokens"] = max_tok
     if not drop_temp:
         body["temperature"] = 0.6
     if tools:
         body["tools"] = tools
     body.update(json.loads(json.dumps(extra or {})))
-    out = {"코드": None, "오류글": "", "첫글자": None, "전체": None, "글": "", "생각글": 0, "조각": 0, "sse": False, "도구호출": False}
+    out = {"코드": None, "오류글": "", "첫글자": None, "전체": None, "글": "", "생각글": 0, "조각": 0, "sse": False, "도구호출": False, "받은토큰": None}
     t0 = time.time()
     with httpx.Client(timeout=httpx.Timeout(timeout, connect=4.0), trust_env=False) as cl:
         with cl.stream("POST", base + "/chat/completions", json=body, headers={**머리글(kind, key), "Content-Type": "application/json"}) as r:
@@ -320,6 +320,8 @@ def _한번(base, kind, key, model, extra, tools=None, max_tok=1500, drop_temp=F
                 except ValueError:
                     continue
                 out["조각"] += 1
+                if isinstance(o.get("usage"), dict) and o["usage"].get("prompt_tokens"):
+                    out["받은토큰"] = int(o["usage"]["prompt_tokens"])
                 for ch in o.get("choices") or []:
                     d = ch.get("delta") or {}
                     rc = d.get("reasoning_content") or d.get("reasoning") or ""
