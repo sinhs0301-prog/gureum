@@ -28,7 +28,8 @@ import 크롬통로
     "ArrowUp": ("ArrowUp", "ArrowUp", 38, ""), "ArrowRight": ("ArrowRight", "ArrowRight", 39, ""), "ArrowDown": ("ArrowDown", "ArrowDown", 40, ""),
     "Home": ("Home", "Home", 36, ""), "End": ("End", "End", 35, ""), "PageUp": ("PageUp", "PageUp", 33, ""), "PageDown": ("PageDown", "PageDown", 34, ""),
 }
-막는말 = "사이트가 이 창에서의 로그인을 막으면 구름은 돌아가는 길을 쓰지 않아요. 그 사이트는 이 방법으로 연결할 수 없다고 알려 드려요."
+막는말 = "사이트가 이 창에서의 로그인을 막으면 구름은 돌아가는 길을 쓰지 않아요. 그때는 아래 [막혔어요]를 눌러 내 브라우저에서 직접 여세요."
+막힌뒤말 = 크롬통로.막힘말 + ". 구름은 돌아가는 길을 쓰지 않아서 이 사이트에는 대신 들어가지 못해요."
 지키는말 = "여기에 넣는 글자는 구름이 저장하지도, 기록하지도, AI 에게 보여 주지도 않아요."
 
 
@@ -214,6 +215,23 @@ class 관리:
         await self._닫기("닫았어요.")
         return {"ok": True}
 
+    async def 막혔음(self, id_, 표, 열기=None):
+        """사용자가 '사이트가 막았다'고 알림 → 창을 닫고, 그 사이트의 로그인 주소를 사용자의 평소 브라우저로 연다(표에 있는 주소만). 구름은 거기에 손대지 않는다."""
+        w = self._내창(id_, 표)
+        if not w:
+            return {"ok": False, "오류": "이 로그인 창을 닫을 수 없어요."}
+        url = 로그인자리[w.사이트][1] if w.사이트 in 로그인자리 else ""
+        await self._닫기(크롬통로.막힘말 + ".")
+        opened = False
+        if url.startswith("https://"):
+            import webbrowser
+            try:
+                opened = bool((열기 or webbrowser.open)(url))
+            except Exception:  # noqa: BLE001
+                opened = False
+        self.log(f"로그인 창: 사이트가 막았다고 알림({w.이름}) · 내 브라우저로 {'엶' if opened else '못 엶'}")
+        return {"ok": True, "말": 막힌뒤말 + (" 내 브라우저에서 그 사이트를 열어 드렸어요." if opened else ""), "열었음": opened}
+
     async def _닫기(self, 까닭):
         w, self.창 = self.창, None
         if not w:
@@ -307,6 +325,11 @@ def 붙이기(app, log=print):
     async def input_(request: Request):
         d = await body(request)
         return await 하나(log).넣기(str(d.get("id") or ""), 표(request), d.get("일"))
+
+    @app.post("/api/loginwin/blocked")
+    async def blocked(request: Request):
+        d = await body(request)
+        return await 하나(log).막혔음(str(d.get("id") or ""), 표(request))
 
     @app.post("/api/loginwin/close")
     async def close(request: Request):

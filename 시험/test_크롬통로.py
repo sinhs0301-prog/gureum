@@ -162,6 +162,9 @@ def test_every_way_inside_is_blocked():
             r = await c.받기("https://popup.example/")                       # 새 창은 받지 않음
             assert r.get("상태") == 200 and "새창닫힘" in 나간것(기록)
             assert (await c.받기("https://e404.example/")) == {"오류": "응답 404", "상태": 404}
+            r = await c.받기("https://deny.example/")                        # 사이트가 자동 프로그램을 거절 → 그대로 알리고 멈춤(다시 다른 꼴로 시도하지 않음)
+            assert r == {"오류": "이 사이트가 자동 크롬을 막았어요(응답 403).", "상태": 403, "막힘": True}, r
+            assert 나간것(기록).count("보냄 https://deny.example/") == 1
             t0 = time.time()
             r = await c.받기("https://slow.example/", 제한=0.6)              # 끝까지 안 실려도 그때까지 그려진 것으로
             assert "앞부분만 실린 글" in r["원문"] and time.time() - t0 < 8
@@ -245,6 +248,8 @@ def test_chrome_place_reads_and_searches_in_the_same_shape():
             assert r == {"오류": 안쪽}
             r = await place.읽기("https://pdf.example/")
             assert r == {"오류": "글로 된 페이지가 아니에요(application/pdf)."}, r
+            r = await place.읽기("https://deny.example/")
+            assert r == {"오류": "이 사이트가 자동 크롬을 막았어요(응답 403)."}, r
             r = await place.읽기("https://e404.example/")
             assert r == {"오류": "페이지를 열지 못했어요(응답 404)."}, r
             s = await place.검색("겨울 귤")
@@ -320,6 +325,15 @@ def test_login_window_one_time_key_and_nothing_kept():
             w = m.창
             kept = repr({k: v for k, v in vars(w).items() if k not in ("탭", "그림")}) + repr(vars(m)) + " ".join(map(str, logs)) + "\n".join(나간것(기록))
             assert 비밀 not in kept and "못들어감" not in kept and "login.example" not in " ".join(map(str, logs)), "입력·주소가 기록이나 상태에 남으면 안 됨"
+            opened = []                                                # 사이트가 막았다고 알리면: 창을 닫고, 표에 있는 그 주소만 내 브라우저로(구름은 돌아가지 않음)
+            assert (await m.막혔음(wid, "틀린표", opened.append))["ok"] is False and not opened
+            b = await m.막혔음(wid, 표, lambda u: opened.append(u) or True)
+            assert b["ok"] and b["열었음"] and "자동 크롬을 막았어요" in b["말"] and opened == ["https://login.example/"] and m.창 is None and w.탭.닫힘
+            wid, 표, w = None, None, None
+            o1 = await m.열기("시험")
+            wid = o1["id"]
+            표 = m.붙기(wid, o1["열쇠"])["표"]
+            w = m.창
             o2 = await m.열기("시험")                                   # 새로 열면 앞의 창은 닫히고, 앞 창의 표는 못 씀
             assert o2["ok"] and o2["id"] != wid and (await m.그림(wid, 표)) == ("거절",) and w.탭.닫힘
             m.창.열쇠때 -= 100

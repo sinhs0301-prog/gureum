@@ -297,7 +297,7 @@
       <div class="gl-screen" style="max-width:${L.w}px"><img id="glImg" alt="로그인 화면" draggable="false"><input id="glKeys" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="로그인 화면에 넣을 글자"></div>
       ${L.msg ? `<div class="gs-msg${L.bad ? " bad" : ""}">${esc(L.msg)}</div>` : ""}
       <p class="gs-note">${esc(L.stop || "사이트가 이 창에서의 로그인을 막으면 구름은 돌아가는 길을 쓰지 않아요.")}</p>
-      <div class="ai-btns"><button class="sbtn" data-gl="back">뒤로</button><button class="sbtn" data-gl="reload">다시 읽기</button><button class="sbtn ai-pri" data-gl="close">다 했어요, 닫기</button></div></div>`;
+      <div class="ai-btns"><button class="sbtn" data-gl="back">뒤로</button><button class="sbtn" data-gl="reload">다시 읽기</button><button class="sbtn" data-gl="blocked">막혔어요</button><button class="sbtn ai-pri" data-gl="close">다 했어요, 닫기</button></div></div>`;
     lHead();
     const img = L.wrap.querySelector("#glImg"), keys = L.wrap.querySelector("#glKeys");
     if (L.url) img.src = L.url;
@@ -324,6 +324,13 @@
     if (why) say(why);
     return !bad;
   }
+  async function lBlocked() {
+    if (!L.on) return;
+    let r = null;
+    try { r = await (await fetch("/api/loginwin/blocked", {method: "POST", headers: {"Content-Type": "application/json", "X-Gureum-Win": L.tok}, body: JSON.stringify({id: L.id})})).json(); } catch (_) {}
+    L.on = false;
+    lClose((r && r.말) || "이 사이트가 자동 크롬을 막았어요.", true);
+  }
   async function lLoop(id) {
     while (L.on && L.id === id) {
       let r;
@@ -347,6 +354,7 @@
     L.wrap.addEventListener("click", (ev) => {
       const k = ev.target && ev.target.dataset && ev.target.dataset.gl;
       if (k === "close") lClose("로그인 창을 닫았어요. 연결됐는지는 구름이 따로 확인해요.");
+      else if (k === "blocked") lBlocked();
       else if (k === "back") lSend({종류: "뒤로"});
       else if (k === "reload") lSend({종류: "다시읽기"});
     });

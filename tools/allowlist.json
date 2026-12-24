@@ -134,7 +134,7 @@
       "path": "로그인창.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "28406f48fce5651c04fc4cff4270c0d407a7adeff5d640ce2c0558ed8a0c5749"
+      "sha256": "262ca8b592dc239e44b5d07db2160a945a6a767bcc94edb4617736df967fe946"
     },
     {
       "path": "말투.py",
@@ -213,7 +213,7 @@
       "path": "시험/test_크롬통로.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "12c3d5ba73df1bf7e2ec491562dddf4fa52411b6dd03a7abbae09b5b3adfdf2f",
+      "sha256": "d745b4a8ab60bc908730dc8fde83cff50d1759a36c4a2d901f72375956401e2d",
       "exceptions": [
         {
           "line": null,
@@ -255,7 +255,7 @@
       "path": "시험/가짜크롬.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f29e0d1bfbb48b77cdb3db4bf026dd1dbb261099ebeb22ff206e6f50e02fa9fc",
+      "sha256": "582864772c6bf96abfbe0864e2a01bd0f4c9e0e3b1c66cc76b5caa88f5161312",
       "exceptions": [
         {
           "line": null,
@@ -299,7 +299,7 @@
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "02f414f269bdf8127684fea8d8f9df4369f840afbd990604bebf5c0953d6c637"
+      "sha256": "260b01968b8bcdcc38e4bed4ef99c2c9d4886b1fdfb7b9428401a39e6c9b968a"
     },
     {
       "path": "안전값.py",
@@ -403,7 +403,7 @@
       "path": "크롬통로.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f0267864b59516906251cfba7eb2eaefe410928d5fff5cb70cb56d3248419a1f"
+      "sha256": "e3236d2e885137ac989d91da6f0a5dfa10ca1ec24e1f1eb306ef4c54f0a50080"
     },
     {
       "path": "화면/easy.js",
@@ -440,7 +440,7 @@
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "631605b8aeb3b097205254a980c80292eee132777348884c14b7a8c1a4796aad",
+      "sha256": "e4c6315eab2802fd9137840e3a569826c68b85d23a989a82452cef569b18642d",
       "exceptions": [
         {
           "line": null,

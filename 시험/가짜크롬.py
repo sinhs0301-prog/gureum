@@ -8,6 +8,7 @@
   redir      집 안 주소로 넘기는 페이지          rebind   주소는 바깥인데 실제로 붙은 곳이 집 안
   wsrebind   이름은 바깥인데 집 안으로 가는 웹소켓      frame    다른 사이트 틀(따로 붙는 것)이 집 안으로 요청
   popup      새 창을 여는 페이지                e404     없는 페이지          pdf    글이 아닌 것
+  deny       자동 프로그램을 거절하는 사이트(응답 403)
   slow       끝까지 안 실리는 페이지             die      열면 크롬이 죽음      login  지어낸 로그인 화면
   search.naver.com 이라는 이름으로 묻는 것에는 지어낸 검색 결과(접속하지 않음)"""
 import base64
@@ -96,6 +97,8 @@ def 쪽(url):
         d.update(글="<html><body><p>새 창을 여는 페이지</p></body></html>", 새창="https://ad.example/")
     elif name == "e404":
         d.update(상태=404, 글="<html><body>없음</body></html>")
+    elif name == "deny":
+        d.update(상태=403, 글="<html><body>자동 프로그램은 들어올 수 없습니다</body></html>")
     elif name == "pdf":
         d.update(형식="application/pdf", 글="<html><body></body></html>")
     elif name == "slow":

@@ -26,6 +26,7 @@ import urllib.parse
 import 웹도구
 
 안쪽말 = "이 컴퓨터나 집 안쪽(사설) 주소는 열 수 없어요."
+막힘말 = "이 사이트가 자동 크롬을 막았어요"          # 사이트가 자동 프로그램을 거절했을 때 — 돌아가지 않고 이렇게 알리고 멈춘다
 못푸는글자 = ("localhost", "*.localhost", "*.local", "127.*", "10.*", "192.168.*", "169.254.*", "0.0.0.0", "[::1]",
           *("172." + str(n) + ".*" for n in range(16, 32)))
 안쪽_못풀기 = ", ".join("MAP " + h + " ~NOTFOUND" for h in 못푸는글자)
@@ -378,6 +379,8 @@ class 크롬:
                     if r.get("오류"):
                         return r
                     st = int(tab.문서.get("상태") or 0)
+                    if st in (403, 429):
+                        return {"오류": f"{막힘말}(응답 {st}).", "상태": st, "막힘": True}
                     if st >= 400:
                         return {"오류": f"응답 {st}", "상태": st}
                     v = await tab.값("JSON.stringify([document.contentType || '', location.href, "
@@ -596,7 +599,7 @@ class 받는이:
         r = await self.크롬.받기(cur, 최대=max_bytes, 제한=float(cfg.get("제한시간_초", 10)))
         if r.get("오류"):
             st = r.get("상태")
-            return "", {"오류": f"페이지를 열지 못했어요(응답 {st})." if st else r["오류"]}, cur
+            return "", {"오류": f"페이지를 열지 못했어요(응답 {st})." if st and not r.get("막힘") else r["오류"]}, cur
         ctype = r["형식"]
         if ctype and not any(k in ctype for k in ("html", "text", "xml", "json")):
             return "", {"오류": "글로 된 페이지가 아니에요(" + ctype.split(";")[0] + ")."}, r["주소"]
