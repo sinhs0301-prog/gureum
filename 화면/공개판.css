@@ -14,45 +14,45 @@ html[data-soon~="목소리"] :is(.set:has(#wake), .set:has(#voiceMode), .set:has
   .set:has(#dictKey), .set:has(#typedVoice), .set:has(#headset), .set:has(#autostart), .set:has(#lat), #diag) { display: none !important; }
 
 /* 처음 설정 카드 — 대화 자리에 뜸 */
-:is(#gsetup, #gwork) { margin: 18px auto 8px; max-width: 560px; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 16px; box-sizing: border-box; }
-:is(#gsetup, #gwork) h3 { margin: 0 0 4px; font-size: 19px; font-weight: 700; color: var(--text); }
-:is(#gsetup, #gwork) p { margin: 6px 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
-:is(#gsetup, #gwork) .gs-spec { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 15px; color: var(--text); }
-:is(#gsetup, #gwork) .gs-spec b { font-weight: 700; }
-:is(#gsetup, #gwork) .gs-spec.no { border-color: #E8A33A; }
-:is(#gsetup, #gwork) section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-:is(#gsetup, #gwork) h4 { margin: 0 0 2px; font-size: 16px; font-weight: 700; color: var(--text); }
-:is(#gsetup, #gwork) .gs-link { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--accent-ink); cursor: pointer; text-decoration: underline; }
-:is(#gsetup, #gwork) .gs-why { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.6; color: var(--text); }
-:is(#gsetup, #gwork) .gs-list { margin: 8px 0 0; padding: 0; list-style: none; }
-:is(#gsetup, #gwork) .gs-list li { padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--text); }
-:is(#gsetup, #gwork) .gs-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-:is(#gsetup, #gwork) .gs-row span { min-width: 0; overflow-wrap: anywhere; }
-:is(#gsetup, #gwork) .gs-row em { font-style: normal; font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 1px 7px; margin-left: 4px; }
-:is(#gsetup, #gwork) .gs-list code, :is(#gsetup, #gwork) .gs-list small { font-size: 13.5px; color: var(--muted); }
-:is(#gsetup, #gwork) select, :is(#gsetup, #gwork) input[type=text], :is(#gsetup, #gwork) input[type=password] { font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+:is(#gsetup, #gwork, #glogin) { margin: 18px auto 8px; max-width: 560px; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 16px; box-sizing: border-box; }
+:is(#gsetup, #gwork, #glogin) h3 { margin: 0 0 4px; font-size: 19px; font-weight: 700; color: var(--text); }
+:is(#gsetup, #gwork, #glogin) p { margin: 6px 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+:is(#gsetup, #gwork, #glogin) .gs-spec { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 15px; color: var(--text); }
+:is(#gsetup, #gwork, #glogin) .gs-spec b { font-weight: 700; }
+:is(#gsetup, #gwork, #glogin) .gs-spec.no { border-color: #E8A33A; }
+:is(#gsetup, #gwork, #glogin) section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+:is(#gsetup, #gwork, #glogin) h4 { margin: 0 0 2px; font-size: 16px; font-weight: 700; color: var(--text); }
+:is(#gsetup, #gwork, #glogin) .gs-link { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--accent-ink); cursor: pointer; text-decoration: underline; }
+:is(#gsetup, #gwork, #glogin) .gs-why { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.6; color: var(--text); }
+:is(#gsetup, #gwork, #glogin) .gs-list { margin: 8px 0 0; padding: 0; list-style: none; }
+:is(#gsetup, #gwork, #glogin) .gs-list li { padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--text); }
+:is(#gsetup, #gwork, #glogin) .gs-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+:is(#gsetup, #gwork, #glogin) .gs-row span { min-width: 0; overflow-wrap: anywhere; }
+:is(#gsetup, #gwork, #glogin) .gs-row em { font-style: normal; font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 1px 7px; margin-left: 4px; }
+:is(#gsetup, #gwork, #glogin) .gs-list code, :is(#gsetup, #gwork, #glogin) .gs-list small { font-size: 13.5px; color: var(--muted); }
+:is(#gsetup, #gwork, #glogin) select, :is(#gsetup, #gwork, #glogin) input[type=text], :is(#gsetup, #gwork, #glogin) input[type=password] { font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
   border-radius: 10px; padding: 8px 10px; min-width: 0; box-sizing: border-box; }
-:is(#gsetup, #gwork) select { margin-top: 4px; max-width: 100%; }
-:is(#gsetup, #gwork) input:focus-visible, :is(#gsetup, #gwork) select:focus-visible, :is(#gsetup, #gwork) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-:is(#gsetup, #gwork) .gs-in { display: flex; gap: 8px; margin-top: 8px; }
-:is(#gsetup, #gwork) .gs-in input { flex: 1; }
-:is(#gsetup, #gwork) .gs-key { margin-top: 8px; font-size: 14px; color: var(--muted); }
-:is(#gsetup, #gwork) .gs-key summary { cursor: pointer; }
-:is(#gsetup, #gwork) .gs-key input { width: 100%; margin-top: 6px; }
-:is(#gsetup, #gwork) .gs-res { margin-top: 8px; font-size: 14.5px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
-:is(#gsetup, #gwork) .gs-res.ok { color: var(--text); }
-:is(#gsetup, #gwork) .gs-res.bad { color: var(--red); }
-:is(#gsetup, #gwork) .gs-res .sbtn { margin-top: 8px; }
-:is(#gsetup, #gwork) .gs-note { font-size: 13.5px; }
-:is(#gsetup, #gwork) .ai-btns { margin-top: 8px; }
-:is(#gsetup, #gwork) .gs-msg { margin-top: 10px; font-size: 14px; color: var(--muted); white-space: pre-wrap; }
-:is(#gsetup, #gwork) .gs-msg.bad { color: var(--red); }
-#gsetupWrap, #gworkWrap { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px; }
-body.gsetup-on #msgs, body.gwork-on #msgs, body.gwork-on #gsetupWrap { display: none; }
+:is(#gsetup, #gwork, #glogin) select { margin-top: 4px; max-width: 100%; }
+:is(#gsetup, #gwork, #glogin) input:focus-visible, :is(#gsetup, #gwork, #glogin) select:focus-visible, :is(#gsetup, #gwork, #glogin) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:is(#gsetup, #gwork, #glogin) .gs-in { display: flex; gap: 8px; margin-top: 8px; }
+:is(#gsetup, #gwork, #glogin) .gs-in input { flex: 1; }
+:is(#gsetup, #gwork, #glogin) .gs-key { margin-top: 8px; font-size: 14px; color: var(--muted); }
+:is(#gsetup, #gwork, #glogin) .gs-key summary { cursor: pointer; }
+:is(#gsetup, #gwork, #glogin) .gs-key input { width: 100%; margin-top: 6px; }
+:is(#gsetup, #gwork, #glogin) .gs-res { margin-top: 8px; font-size: 14.5px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+:is(#gsetup, #gwork, #glogin) .gs-res.ok { color: var(--text); }
+:is(#gsetup, #gwork, #glogin) .gs-res.bad { color: var(--red); }
+:is(#gsetup, #gwork, #glogin) .gs-res .sbtn { margin-top: 8px; }
+:is(#gsetup, #gwork, #glogin) .gs-note { font-size: 13.5px; }
+:is(#gsetup, #gwork, #glogin) .ai-btns { margin-top: 8px; }
+:is(#gsetup, #gwork, #glogin) .gs-msg { margin-top: 10px; font-size: 14px; color: var(--muted); white-space: pre-wrap; }
+:is(#gsetup, #gwork, #glogin) .gs-msg.bad { color: var(--red); }
+#gsetupWrap, #gworkWrap, #gloginWrap { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px; }
+body.gsetup-on #msgs, body.gwork-on #msgs, body.gwork-on #gsetupWrap, body.glogin-on #msgs, body.glogin-on #gsetupWrap, body.glogin-on #gworkWrap { display: none; }
 /* 이 판에는 숨겨 둔 '고급 모델'이 없어서 그 체크칸은 필요 없음 */
 .ai-adv { display: none !important; }
-:is(#gsetup, #gwork) .sbtn { font-size: 14.5px; padding: 8px 14px; color: var(--text); white-space: nowrap; flex: none; }
-:is(#gsetup, #gwork) .sbtn.ai-pri { color: #fff; }
+:is(#gsetup, #gwork, #glogin) .sbtn { font-size: 14.5px; padding: 8px 14px; color: var(--text); white-space: nowrap; flex: none; }
+:is(#gsetup, #gwork, #glogin) .sbtn.ai-pri { color: #fff; }
 
 /* 밝은 화면: 카드의 옅은 단추([아니요]·제안 단추·고르기 줄)는 바탕이 옅어지므로 글자를 어둡게(흰 글자가 안 보이던 것) */
 body.light .kc button.g, body.light .kc button.opt, body.light .kc button.arow { color: var(--text); }
@@ -83,3 +83,18 @@ body.light .kc .prot, body.light .kc .exp { opacity: .72; }
 #gwork .sbtn.gw-danger { color: var(--red); border-color: var(--red); }
 body:not(.light) #gwork em.gw-ok, body:not(.light) #gwork .gw-steps li.done i { color: #6FD3A0; }
 #workPcSet .sbtn { white-space: nowrap; flex: none; font-size: 14px; padding: 7px 13px; color: var(--text); }
+
+/* 로그인 창 — 구름이 띄운 크롬의 로그인 화면만 보여 줌. 화면 그림 위를 누르고, 글자는 안 보이는 칸이 받아 바로 넘김 */
+#glogin .gl-site { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 8px; font-size: 15px; color: var(--text); min-height: 24px; }
+#glogin .gl-site b { overflow-wrap: anywhere; }
+#glogin .gl-site em { font-style: normal; font-size: 12.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+#glogin .gl-site em:empty { display: none; }
+#glogin .gl-site em.gw-ok { color: #17693F; border-color: #9BD3B4; }
+#glogin .gl-site em.gw-no { color: var(--red); border-color: var(--red); }
+#glogin .gl-site small { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+#glogin .gl-screen { position: relative; margin: 0 auto; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; min-height: 200px; }
+#glogin .gl-screen img { display: block; width: 100%; height: auto; cursor: default; user-select: none; -webkit-user-drag: none; }
+#glogin .gl-screen img:not([src]) { visibility: hidden; }
+#glogin .gl-screen:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+#glogin #glKeys { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
+body:not(.light) #glogin .gl-site em.gw-ok { color: #6FD3A0; }

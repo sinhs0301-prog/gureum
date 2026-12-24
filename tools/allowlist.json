@@ -37,7 +37,7 @@
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "5cd28138301a239389a54ef48a9b5c241d51819d8b26637e770edee4deec6748"
+      "sha256": "8f821131c30c61505abfe7162afc61cd6d633fdd299d7321d66f124962c95dd1"
     },
     {
       "path": "tools/allowlist.json",
@@ -62,7 +62,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "27406b3358ccaf2f11bc6592cbbc07d6bc29da7295a1b131c9032c7673c9abde"
+      "sha256": "c5e6006ba45a3a47e5aae4f6d371f56cb031722000b1f090e48fca5185ebe9bd"
     },
     {
       "path": "가림.py",
@@ -80,7 +80,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c24c2e372ac6c164c3ac149ee0ce6c49f960da9dad98a7249563f75305f5cb79"
+      "sha256": "55725af92d09500c4b4180fbb8e7754306aaf5055a88cc43f7b110a9fb341d07"
     },
     {
       "path": "글답꼴.py",
@@ -131,6 +131,12 @@
       "sha256": "d794b6f7a30491bb1f52ce2e10b77a94293b456ac96ba456960d34de98eb6103"
     },
     {
+      "path": "로그인창.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "28406f48fce5651c04fc4cff4270c0d407a7adeff5d640ce2c0558ed8a0c5749"
+    },
+    {
       "path": "말투.py",
       "origin": "gureum:구름_부품.py",
       "treatment": "modified",
@@ -146,7 +152,7 @@
       "path": "배포전_확인목록.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "aab78ac7fc8933deeb564706109873692a52746ba38a3e955c2ee684ab2cf4b7"
+      "sha256": "d8f5aa3bd073a34e44b07bcbfdada3e486e007674ed313c67ae414a480715017"
     },
     {
       "path": "보호저장.py",
@@ -177,7 +183,7 @@
       "path": "시험/test_매장낱말.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "8e5dcc933e29b9b57a524404a85c917945ba9eda8d9a8121173d0d1c8bd8228a"
+      "sha256": "8fc0bdfc09d8293cb80a56c03ae5dfcfd2c533e1be37fba3532affc39139980a"
     },
     {
       "path": "시험/test_문서와작업.py",
@@ -189,7 +195,7 @@
       "path": "시험/test_웹자리.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "48eb8ad7bdf42f90e0e5335b06eda36471a8bff0239abe112bdd5cad59f0f6b8"
+      "sha256": "08b9c637bd8805b99d5ea181e0e87ae23be5879e09fcb236d60724a07d71ada4"
     },
     {
       "path": "시험/test_작업PC.py",
@@ -202,6 +208,24 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "a556a21a6f9a5e62aef8cafcd1251a8dc7729c47e5333e59df10d4f1870bb0a6"
+    },
+    {
+      "path": "시험/test_크롬통로.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "12c3d5ba73df1bf7e2ec491562dddf4fa52411b6dd03a7abbae09b5b3adfdf2f",
+      "exceptions": [
+        {
+          "line": null,
+          "allow": "192.168.1.20",
+          "reason": "크롬이 집 안 주소로 가는 요청을 막는지 보는 시험의 예시 주소(실제 기기 주소가 아니고, 가짜 크롬이라 어디에도 나가지 않음)"
+        },
+        {
+          "line": null,
+          "allow": "https://a:b@pub.example/",
+          "reason": "주소에 아이디·비밀번호가 든 꼴을 안 여는지 보는 시험의 지어낸 주소(실제 계정이 아님)"
+        }
+      ]
     },
     {
       "path": "시험/가짜구글.py",
@@ -226,6 +250,19 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "56581ec84c6a8255432a4888d59926b1162daf76ffcdea65cd0a119d9d541e5f"
+    },
+    {
+      "path": "시험/가짜크롬.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f29e0d1bfbb48b77cdb3db4bf026dd1dbb261099ebeb22ff206e6f50e02fa9fc",
+      "exceptions": [
+        {
+          "line": null,
+          "allow": "192.168.1.20",
+          "reason": "가짜 크롬이 흉내 내는 '집 안 기기'의 예시 주소(실제 기기 주소가 아니고, 네트워크를 쓰지 않음)"
+        }
+      ]
     },
     {
       "path": "시험/돌려보기.py",
@@ -253,10 +290,16 @@
       "sha256": "f3bdcb12724aa2fa50e51e1a3ee1e61fb45dd5a51a76f9ebe4464c39177b68de"
     },
     {
+      "path": "시험/본체_깔린크롬.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "04646efe6e0ca21280d822cff56025af8bf67314c1078448bc924d3e56968a7e"
+    },
+    {
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "690757af9f5941ff1553777a91c4a68184cb6bc870e8fe8e8ad7ac0bec968ba6"
+      "sha256": "02f414f269bdf8127684fea8d8f9df4369f840afbd990604bebf5c0953d6c637"
     },
     {
       "path": "안전값.py",
@@ -274,7 +317,7 @@
       "path": "웹도구.py",
       "origin": "gureum:웹도구.py",
       "treatment": "modified",
-      "sha256": "89031bc957ad9060ff7426effa3c28b33c15558552b4d7c0de3695242397b9ef",
+      "sha256": "42450553458caf5d5dc39ba238ca5811c0fed635db830d579a61be3d1351ef14",
       "exceptions": [
         {
           "line": null,
@@ -287,7 +330,7 @@
       "path": "웹자리.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "3c12b15536f67467df30be99246f6289c5828149ff48fec408b8aedf12d5e1c3"
+      "sha256": "b0430e29a99a45199d0a1cc27492b10cdc9f4da4c4e8e5de74bae2019b92c6bc"
     },
     {
       "path": "일정막기.py",
@@ -357,6 +400,12 @@
       "sha256": "fb015260b0c9ceeb3796c4a44af19119d01941f07a2711346048c3db02458a82"
     },
     {
+      "path": "크롬통로.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f0267864b59516906251cfba7eb2eaefe410928d5fff5cb70cb56d3248419a1f"
+    },
+    {
       "path": "화면/easy.js",
       "origin": "gureum:화면/easy.js",
       "treatment": "modified",
@@ -385,13 +434,13 @@
       "path": "화면/공개판.css",
       "origin": "new",
       "treatment": "new",
-      "sha256": "1b096bd24816f25135ccc879590b1e8f03398573d2052c79545117804b2b1d5c"
+      "sha256": "8a113d0971b5262c1b9f43c0e4f04f701eebfd98706ba26e9320f43989db4796"
     },
     {
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "b90c0e88bb974037e9b773cc2e73a7c0cd110eff45376c8562afda914d575ceb",
+      "sha256": "631605b8aeb3b097205254a980c80292eee132777348884c14b7a8c1a4796aad",
       "exceptions": [
         {
           "line": null,

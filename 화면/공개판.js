@@ -276,6 +276,95 @@
     // 하던 준비가 있으면(다시 시작한 뒤 포함) 켜자마자 카드를 띄워 이어서 보여 줌
     jget("/api/workpc/state").then((st) => { W.st = st; wNote(); if (st && st.단계 && st.단계 !== "없음" && st.단계 !== "끝") wOpen(); }).catch(() => {});
   }
+  // ---- ⑤ 로그인 창: 구름이 띄운 크롬의 로그인 화면만 앱 안에 보여 주고, 누른 자리·친 글자를 그대로 넘김. 넣은 글자는 여기에도 남기지 않음(보내고 바로 비움).
+  const L = {wrap: null, id: "", tok: "", n: 0, w: 480, h: 640, on: false, url: "", name: "", info: null, msg: "", bad: false, note: "", stop: ""};
+  const LKEYS = ["Enter", "Tab", "Backspace", "Delete", "Escape", "ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "Home", "End", "PageUp", "PageDown"];
+  function lSend(what) {
+    if (!L.on) return;
+    fetch("/api/loginwin/input", {method: "POST", headers: {"Content-Type": "application/json", "X-Gureum-Win": L.tok}, body: JSON.stringify({id: L.id, 일: what})}).catch(() => {});
+  }
+  function lHead() {
+    const h = L.wrap && L.wrap.querySelector(".gl-site"); if (!h) return;
+    const i = L.info || {};
+    h.innerHTML = `<b>${esc(i.사이트 || (L.n ? "사이트 이름이 없는 화면" : "여는 중…"))}</b><em class="${i.잠김 ? "gw-ok" : "gw-no"}">${i.사이트 ? (i.잠김 ? "보안 연결" : "보안 연결 아님") : ""}</em>`
+      + (i.막음 || i.새창 ? `<small>이 화면이 열려던 것 ${(i.막음 || 0) + (i.새창 || 0)}개를 막았어요(이 PC·집 안 주소, 새 창).</small>` : "");
+  }
+  function lDraw() {
+    if (!L.wrap) return;
+    L.wrap.innerHTML = `<div id="glogin"><h3>${esc(L.name || "로그인")} 로그인</h3>
+      <p class="gs-note">${esc(L.note || "여기에 넣는 글자는 구름이 저장하지도, 기록하지도, AI 에게 보여 주지도 않아요.")}</p>
+      <div class="gl-site"></div>
+      <div class="gl-screen" style="max-width:${L.w}px"><img id="glImg" alt="로그인 화면" draggable="false"><input id="glKeys" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="로그인 화면에 넣을 글자"></div>
+      ${L.msg ? `<div class="gs-msg${L.bad ? " bad" : ""}">${esc(L.msg)}</div>` : ""}
+      <p class="gs-note">${esc(L.stop || "사이트가 이 창에서의 로그인을 막으면 구름은 돌아가는 길을 쓰지 않아요.")}</p>
+      <div class="ai-btns"><button class="sbtn" data-gl="back">뒤로</button><button class="sbtn" data-gl="reload">다시 읽기</button><button class="sbtn ai-pri" data-gl="close">다 했어요, 닫기</button></div></div>`;
+    lHead();
+    const img = L.wrap.querySelector("#glImg"), keys = L.wrap.querySelector("#glKeys");
+    if (L.url) img.src = L.url;
+    const at = (ev) => { const r = img.getBoundingClientRect(); return {x: Math.round((ev.clientX - r.left) * L.w / Math.max(1, r.width)), y: Math.round((ev.clientY - r.top) * L.h / Math.max(1, r.height))}; };
+    img.addEventListener("mousedown", (ev) => { ev.preventDefault(); keys.focus({preventScroll: true}); lSend({종류: "마우스", 일: "누름", ...at(ev)}); });
+    img.addEventListener("mouseup", (ev) => { ev.preventDefault(); lSend({종류: "마우스", 일: "뗌", ...at(ev)}); });
+    img.addEventListener("wheel", (ev) => { ev.preventDefault(); lSend({종류: "휠", ...at(ev), dy: ev.deltaY}); }, {passive: false});
+    const flush = () => { const v = keys.value; keys.value = ""; if (v) lSend({종류: "글", 글: v}); };
+    keys.addEventListener("input", (ev) => { if (!ev.isComposing) flush(); });
+    keys.addEventListener("compositionend", flush);
+    keys.addEventListener("keydown", (ev) => {
+      if (ev.isComposing) return;
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "a") { ev.preventDefault(); lSend({종류: "전체선택"}); return; }
+      if (LKEYS.includes(ev.key)) { ev.preventDefault(); flush(); lSend({종류: "글쇠", 글쇠: ev.key, 보조: (ev.altKey ? 1 : 0) | (ev.ctrlKey ? 2 : 0) | (ev.shiftKey ? 8 : 0)}); }
+    });
+  }
+  function lClose(why, bad) {
+    const was = L.on; L.on = false;
+    if (was) fetch("/api/loginwin/close", {method: "POST", headers: {"Content-Type": "application/json", "X-Gureum-Win": L.tok}, body: JSON.stringify({id: L.id})}).catch(() => {});
+    if (L.url) { URL.revokeObjectURL(L.url); L.url = ""; }
+    L.id = ""; L.tok = ""; L.n = 0; L.info = null;
+    document.body.classList.remove("glogin-on");
+    if (L.wrap) { L.wrap.remove(); L.wrap = null; }
+    if (why) say(why);
+    return !bad;
+  }
+  async function lLoop(id) {
+    while (L.on && L.id === id) {
+      let r;
+      try { r = await fetch(`/api/loginwin/frame?id=${encodeURIComponent(id)}&after=${L.n}&wait=10`, {cache: "no-store", headers: {"X-Gureum-Win": L.tok}}); }
+      catch (_) { await new Promise((ok) => setTimeout(ok, 800)); continue; }
+      if (!L.on || L.id !== id) return;
+      if (r.status === 204) continue;
+      if (r.status !== 200) { let why = "로그인 창이 닫혔어요."; try { const d = await r.json(); if (d && d.까닭) why = "로그인 창이 닫혔어요. " + d.까닭; } catch (_) {} L.on = false; lClose(why, true); return; }
+      L.n = parseInt(r.headers.get("X-N") || "0", 10) || L.n;
+      try { L.info = JSON.parse(r.headers.get("X-Info") || "{}"); } catch (_) {}
+      const old = L.url; L.url = URL.createObjectURL(await r.blob());
+      const img = L.wrap && L.wrap.querySelector("#glImg"); if (img) img.src = L.url;
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 500);
+      lHead();
+    }
+  }
+  async function lOpen(site) {
+    if (L.on) lClose();
+    L.wrap = document.createElement("div"); L.wrap.id = "gloginWrap";
+    const m = document.getElementById("msgs"); m.parentNode.insertBefore(L.wrap, m);
+    L.wrap.addEventListener("click", (ev) => {
+      const k = ev.target && ev.target.dataset && ev.target.dataset.gl;
+      if (k === "close") lClose("로그인 창을 닫았어요. 연결됐는지는 구름이 따로 확인해요.");
+      else if (k === "back") lSend({종류: "뒤로"});
+      else if (k === "reload") lSend({종류: "다시읽기"});
+    });
+    document.body.classList.add("glogin-on");
+    try { showTab(null); } catch (_) {}
+    L.w = Math.max(320, Math.min(520, L.wrap.clientWidth - 30)); L.h = Math.max(420, Math.min(760, window.innerHeight - 330));
+    L.name = ""; L.msg = "로그인 화면을 여는 중이에요…"; L.bad = false; lDraw();
+    let o;
+    try { o = await jpost("/api/loginwin/open", {사이트: site, 너비: L.w, 높이: L.h}); } catch (_) { o = {ok: false, 오류: "로그인 창을 열지 못했어요."}; }
+    if (!o || !o.ok) { lClose((o && o.오류) || "로그인 창을 열지 못했어요.", true); return false; }
+    let a;
+    try { a = await jpost("/api/loginwin/attach", {id: o.id, 열쇠: o.열쇠}); } catch (_) { a = null; }
+    if (!a || !a.ok) { lClose((a && a.오류) || "로그인 창에 붙지 못했어요.", true); return false; }
+    L.id = o.id; L.tok = a.표; L.w = o.너비; L.h = o.높이; L.name = o.이름; L.note = o.안내 || ""; L.stop = o.막힘안내 || ""; L.n = 0; L.on = true; L.msg = ""; lDraw();
+    lLoop(o.id);
+    return true;
+  }
+  window.GureumLogin = {open: lOpen, close: () => lClose(), state: () => ({on: L.on, n: L.n, info: L.info, name: L.name, w: L.w, h: L.h})};
   window.GureumWork = {open: wOpen, close: wClose, state: () => W};
   window.GureumSetup = {open: () => check(), state: () => G};
   // 설정 화면에서 AI 를 저장하면(처음 설정이 떠 있는 동안) 카드를 닫음

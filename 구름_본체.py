@@ -60,6 +60,7 @@ import 기본도구  # noqa: E402
 import 기억 as 기억모듈  # noqa: E402
 import 내두뇌  # noqa: E402
 import 달력  # noqa: E402
+import 로그인창  # noqa: E402
 import 말투  # noqa: E402
 import 사양  # noqa: E402
 import 연결카드  # noqa: E402
@@ -70,6 +71,7 @@ import 접속검사  # noqa: E402
 import 주소줄이기  # noqa: E402
 import 주소찾기  # noqa: E402
 import 첨부파일  # noqa: E402
+import 크롬통로  # noqa: E402
 
 판 = "0.2.0-시험"
 OWNER = 기기연동.OWNER
@@ -78,7 +80,7 @@ MAIN = {"loop": None, "server": None}
 # ---------------------------------------------------------------- 아직 안 붙인 기능(빼는 것이 아님 — 단계마다 붙임)
 #   준비중 = 화면에 보이되 누르면 '아직 준비 중' 안내 · 숨김 = 지금은 화면에 안 보임
 기능 = {
-    "글대화": "켬", "AI모델": "켬", "기억": "켬", "구글캘린더": "켬", "같은대화": "켬", "작업센터": "켬", "첨부": "켬", "일기": "켬", "작업PC": "켬",
+    "글대화": "켬", "AI모델": "켬", "기억": "켬", "구글캘린더": "켬", "같은대화": "켬", "작업센터": "켬", "첨부": "켬", "일기": "켬", "작업PC": "켬", "로그인창": "켬",
     "단톡방": "준비중", "목소리": "준비중",
     "폰연결": "숨김", "화면조작": "숨김", "전화": "숨김", "앱연결목록": "숨김", "저장된로그인": "숨김",
     "소셜계정": "숨김", "간편인증": "숨김", "얼굴창": "숨김",
@@ -862,6 +864,7 @@ async def _lifespan(_app):
         MAIN["loop"].call_later(0.8, webbrowser.open, f"http://127.0.0.1:{PORT}/")
     yield
     await TEXTCHAT.stop("본체 꺼짐")
+    await 크롬통로.모두끄기()                    # 구름이 띄운 크롬(읽기·로그인 창)을 함께 끔
     if _일기일:                                  # 끝난 대화의 일기 요약이 돌고 있으면 잠깐 기다림
         await asyncio.wait(list(_일기일), timeout=20)
     for cl in list(_AI손.values()):
@@ -1268,6 +1271,7 @@ async def _sync_deliver(text, label):
               local_hosts=("127.0.0.1", "::1"), log=logger.info)
 연결카드.붙이기(app)
 작업PC.붙이기(app, log=logger.info)
+로그인창.붙이기(app, log=logger.info)
 
 
 @app.post("/api/shutdown")

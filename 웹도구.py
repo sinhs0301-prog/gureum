@@ -5,6 +5,7 @@
   weather    : Open-Meteo(열쇠 없음) · youtube_search : 유튜브 공개 검색 결과 페이지
 네이버·다나와·유튜브 페이지 꼴은 언제든 바뀔 수 있다 — 못 읽으면 못 읽었다고 답한다."""
 import asyncio
+import contextvars
 import html
 import ipaddress
 import re
@@ -15,6 +16,8 @@ from html.parser import HTMLParser
 import httpx
 import 주소줄이기
 import 최신확인
+
+받는길 = contextvars.ContextVar("받는길", default=None)
 UA ="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36"
 
 
@@ -406,6 +409,8 @@ async def _fetch_text(cfg, url, ua=None, raw=False):
     cur, err = await check_public_url(url)
     if err:
         return {"오류": err}
+    if 받는길.get() is not None:
+        return await 받는길.get().글받기(cfg, cur, ua, raw, max_bytes)
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(float(cfg.get("제한시간_초", 10)), connect=4.0),
                                      follow_redirects=False) as c:
@@ -621,6 +626,8 @@ def _옛TLS():
 
 
 async def _pc_받기(cfg, cur, max_bytes, verify=True):
+    if 받는길.get() is not None:
+        return await 받는길.get().받기(cfg, cur, max_bytes)
     async with httpx.AsyncClient(timeout=httpx.Timeout(float(cfg.get("제한시간_초", 10)), connect=4.0),
                                  follow_redirects=False, verify=verify) as c:
         for _ in range(5):
