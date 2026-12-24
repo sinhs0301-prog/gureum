@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 OUT = sys.argv[2] if len(sys.argv) > 2 else None
@@ -25,6 +26,9 @@ SCRIPT = json.load(open(os.environ["GAJJA_DAEBON"], encoding="utf-8")) if os.env
 def chunk(delta, finish=None):
     return "data: " + json.dumps({"id": "x", "object": "chat.completion.chunk", "model": MODEL,
                                   "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}, ensure_ascii=False) + "\n\n"
+
+
+_기록잠금 = threading.Lock()
 
 
 class H(BaseHTTPRequestHandler):
@@ -64,7 +68,7 @@ class H(BaseHTTPRequestHandler):
         if MODE == "넘침" and len(body.get("tools") or []) >= 3:
             return self._send(400, {"error": {"message": "the request exceeds the available context size, try increasing it"}})
         if OUT:
-            with open(OUT, "a", encoding="utf-8") as f:
+            with _기록잠금, open(OUT, "a", encoding="utf-8") as f:      # 요청이 함께 와도 줄이 겹쳐 써지지 않게
                 f.write(json.dumps({"t": datetime.datetime.now().isoformat(), "model": body.get("model"), "tools": [t["function"]["name"] for t in body.get("tools") or []],
                                     "messages": body.get("messages")}, ensure_ascii=False) + "\n")
         msgs = body.get("messages") or []

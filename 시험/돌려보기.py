@@ -147,6 +147,12 @@ def tiny_png():
 
 
 def lines(path):
+    """기록 파일(한 줄에 JSON 하나)을 읽음. 가짜 서버가 마침 쓰는 중이면 글자가 잘려 읽힐 수 있어 잠깐 뒤에 다시 읽는다."""
+    for _ in range(20):
+        try:
+            return [json.loads(x) for x in open(path, encoding="utf-8").read().splitlines() if x.strip()]
+        except ValueError:                     # 잘린 글자(UnicodeDecodeError)·잘린 줄(JSONDecodeError) 모두 ValueError
+            time.sleep(0.1)
     return [json.loads(x) for x in open(path, encoding="utf-8").read().splitlines() if x.strip()]
 
 

@@ -5,6 +5,7 @@
 import datetime
 import json
 import sys
+import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -55,6 +56,9 @@ def air():
             "hourly": {"time": times, "pm10": [91.0] * 24 + [25.0] * 24, "pm2_5": [12.0] * 24 + [40.0] * 24}}
 
 
+_기록잠금 = threading.Lock()
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -73,7 +77,7 @@ class H(BaseHTTPRequestHandler):
         qs = urllib.parse.parse_qs(sp.query)
         q = (qs.get("query") or qs.get("search_query") or qs.get("name") or [""])[0]
         if OUT:
-            with open(OUT, "a", encoding="utf-8") as f:
+            with _기록잠금, open(OUT, "a", encoding="utf-8") as f:      # 요청 둘이 함께 오면 줄이 겹쳐 써지던 것 → 한 번에 하나만
                 f.write(json.dumps({"host": host, "path": "/" + path, "query": sp.query, "q": q}, ensure_ascii=False) + "\n")
         J, T = "application/json", "text/html; charset=utf-8"
         if host == "search.naver.com":

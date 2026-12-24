@@ -58,7 +58,7 @@ async def 대기질(cfg, place=None):
             days.setdefault(str(t)[:10], []).append((a, b))
     out["하루"] = [{"날짜": day, "미세먼지_최고": max(x[0] for x in v), "미세먼지_등급": _등급(max(x[0] for x in v), _PM10),
                   "초미세먼지_최고": max(x[1] for x in v), "초미세먼지_등급": _등급(max(x[1] for x in v), _PM25)} for day, v in list(days.items())[:2]]
-    out["출처"] = "Open-Meteo 대기질(예측 모델 값)"
+    out["출처"] = "Open-Meteo 대기질(예측 모델 값) https://open-meteo.com/"
     out["안내"] = "등급은 한국 기준(좋음·보통·나쁨·매우 나쁨)으로 매긴 것입니다. 예측 모델 값이라 측정소 값과 조금 다를 수 있다고 한 번 밝히세요."
     return out
 

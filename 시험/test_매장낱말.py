@@ -16,6 +16,7 @@ OUTSIDE_OK = {
     "accounts.google.com", "oauth2.googleapis.com", "www.googleapis.com",              # 구글 로그인·캘린더(사용자 계정)
     "search.naver.com", "m.place.naver.com", "m.blog.naver.com", "search.danawa.com", "www.youtube.com",   # 검색 도구가 이 PC 에서 직접 읽는 공개 페이지
     "api.open-meteo.com", "geocoding-api.open-meteo.com", "air-quality-api.open-meteo.com",                # 날씨·대기질(열쇠 없음)
+    "open-meteo.com",                                                                                      # 날씨 자료의 출처 링크(사용권이 요구) — 접속하지 않고 답 끝에 적기만 함
     "api.frankfurter.dev", "open.er-api.com",                                                              # 환율(열쇠 없음)
     "www.w3.org", "schemas.openxmlformats.org",                                        # 문서 형식의 이름표(네임스페이스) — 접속하지 않음
 }

@@ -30,6 +30,8 @@ def parse(title, content):
             if len(m.group(1)) == 1 and not doc["제목"]:
                 doc["제목"] = m.group(2).strip()
                 continue
+            if len(m.group(1)) == 1 and not doc["부분"] and not doc["표"]:
+                continue
             cur = {"소제목": m.group(2).strip(), "요점": [], "문단": []}
             doc["부분"].append(cur)
             continue
@@ -47,6 +49,32 @@ def parse(title, content):
 
 def _today():
     return datetime.datetime.now().strftime("%Y년 %m월 %d일")
+
+
+_숫자꼴 = re.compile(r"^([-+]?)(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*(원|%)?$")
+
+
+def 숫자로(v):
+    # 표 칸의 글 → (숫자, 칸 서식). 숫자로 보기 어려우면 (None, None) = 글자 그대로.
+    # 숫자로 안 바꾸는 것: 0 으로 시작하는 번호(전화·우편·코드), 15자리 넘는 번호(엑셀이 끝자리를 버림), 날짜·기간처럼 다른 글자가 섞인 것
+    t = str(v or "").strip()
+    m = _숫자꼴.match(t)
+    if not m:
+        return None, None
+    sign, whole, frac, unit = m.groups()
+    digits = whole.replace(",", "")
+    if (len(digits) > 1 and digits.startswith("0")) or len(digits) + len(frac or "") > 15:
+        return None, None
+    if sign == "+" and not unit:
+        return None, None
+    n = float(sign.replace("+", "") + digits + frac) if frac else int(sign.replace("+", "") + digits)
+    dec = "." + "0" * (len(frac) - 1) if frac else ""
+    if unit == "%":
+        return n / 100, "0" + dec + "%"
+    base = ("#,##0" if ("," in whole or unit == "원") else "0") + dec
+    if unit == "원":
+        return n, base + '"원"'
+    return n, (base if ("," in whole or frac) else None)
 
 
 def make_xlsx(doc, path):
@@ -69,7 +97,10 @@ def make_xlsx(doc, path):
         for i, r in enumerate(rows):
             for j in range(ncol):
                 v = r[j] if j < len(r) else ""
-                c = ws.cell(row=start_row + i, column=j + 1, value=v)
+                num, fmt = (None, None) if i == 0 else 숫자로(v)
+                c = ws.cell(row=start_row + i, column=j + 1, value=v if num is None else num)
+                if fmt:
+                    c.number_format = fmt
                 c.border = border
                 c.alignment = Alignment(vertical="center", wrap_text=True)
                 c.font = Font(name=FONT, size=11, bold=(i == 0), color=("FFFFFF" if i == 0 else "000000"))

@@ -387,7 +387,10 @@ def 그림_준비(path, out_jpg, 최대변=2000):
         import pillow_heif
         pillow_heif.register_heif_opener()
     except Exception:
-        pass
+        with open(path, "rb") as f:
+            head = f.read(12)
+        if head[4:8] == b"ftyp" and head[8:12] in (b"heic", b"heix", b"mif1", b"hevc", b"heim", b"heis", b"msf1"):
+            raise ValueError("아이폰 사진(HEIC)은 지금 이 PC 에서 바로 읽지 못해요. JPG 로 바꿔서 올려 주세요.") from None
     Image.MAX_IMAGE_PIXELS = 120_000_000
     with Image.open(path) as im:
         try:

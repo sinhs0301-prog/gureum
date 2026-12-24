@@ -797,7 +797,7 @@ async def weather(cfg, place=None, day=None):
     res = {"장소": label, "지금": {"기온": cur.get("temperature_2m"), "체감": cur.get("apparent_temperature"),
                                 "하늘": WMO.get(cur.get("weather_code"), "알 수 없음"), "습도_퍼센트": cur.get("relative_humidity_2m"),
                                 "바람_kmh": cur.get("wind_speed_10m"), "시각": cur.get("time")},
-           "예보": (days if _dw in ("weekend", "주말", "이번 주말", "이번주말") else [days[want]]) if want is not None and want < len(days) else days[:3], "출처": "Open-Meteo"}
+           "예보": (days if _dw in ("weekend", "주말", "이번 주말", "이번주말") else [days[want]]) if want is not None and want < len(days) else days[:3], "출처": "Open-Meteo https://open-meteo.com/"}
     return res
 
 
