@@ -2,6 +2,7 @@
 """전체 검사 — 커밋·공개 전에 한 번에 돌리는 것. 하나라도 실패하면 종료 코드 1.
   ① 허용 목록 대조 + 금지 낱말 + 비밀 꼴 + 파일 종류 (tools/release_check.py check)
   ② 바깥 주소·내부망 IP·기본 설정·AI 길의 문 (시험/test_매장낱말.py)
+  ③ 작업 PC 준비가 구름 배포판 하나만 다루는지 (시험/test_작업PC.py — 가짜 wsl, 실제 설치 없음)
   python tools/전체검사.py [--비공개필수] [--폴더]
 git 저장소면 커밋에 담길 것(git 색인)만 꺼내서 본다 — 폴더에 생긴 캐시와 무관하게. --폴더 를 주면 지금 폴더를 그대로 본다.
 비공개 낱말 목록(금지 낱말·씨앗 글·매장 낱말)은 저장소 밖에 둔다. 찾는 차례: 환경변수 → <저장소>/../../자료/
@@ -46,7 +47,9 @@ def run(tree):
     a = subprocess.run(cmd, env=env).returncode
     print("== ② 바깥 주소·내부망 IP·AI 길의 문", flush=True)
     b = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_매장낱말.py")], env=env).returncode
-    ok = a == 0 and b == 0
+    print("== ③ 작업 PC 준비(가짜 wsl) — 남의 배포판·전체 설정을 건드리지 않는지", flush=True)
+    c = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_작업PC.py")], env=env).returncode
+    ok = a == 0 and b == 0 and c == 0
     print("\n전체 검사:", "통과" if ok else "실패")
     return 0 if ok else 1
 

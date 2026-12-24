@@ -251,6 +251,7 @@
   body.light #micBtn { border-color: var(--line); }
   body.light #micBtn.on { background: #FFF4E0; color: #A35D00; border-color: #E8A33A; }
   body.light .kc .chip, body.light .kc button.g, body.light .kc .opt, body.light .kc details.rep { background: rgba(20, 24, 60, .06); }
+  body.light .kc button.g, body.light .kc button.opt { color: var(--text); }
   body.light .kc input[type=text], body.light .kc input[type=password] { border-color: rgba(20, 24, 60, .18); background: #fff; }
   body.light .kc .cand, body.light .kc .fr, body.light .kc button.arow { border-top-color: rgba(20, 24, 60, .10); }
   body.light .kc .exp { border-top-color: rgba(20, 24, 60, .2); }
@@ -1021,15 +1022,10 @@ $("handBtn").onclick = () => {
 window.addEventListener("pywebviewready", handInit);
 handInit();
 $("faceShow").onchange = () => { if (api()) api().show_face($("faceShow").checked).catch(() => {}); };
-function petShownLoad() { const a = api(); if (!a || typeof a.pet_shown !== "function") return;
-  a.pet_shown().then((r) => { if (r && r.없음) { $("faceShowRow").style.display = "none"; return; } if (!r || !r.펫모드) return; $("faceShowT").textContent = "펫 보이기";
-    $("faceShowN").textContent = "끄면 바탕화면 펫만 숨겨요(구름 대화·목소리·화면손·알림은 그대로). 이 PC 에 기억 — 알림 영역 구름 아이콘에서도 켜고 끌 수 있어요.";
-    $("faceShow").checked = !!r.보임; }).catch(() => {}); }
-window.addEventListener("pywebviewready", petShownLoad);
 $("setClose").onclick = () => showTab(null);
 $("minBtn").onclick = () => { if (api()) api().minimize_chat().catch(() => {}); };
 $("closeBtn").onclick = () => { if (api()) api().hide_chat().catch(() => {}); };
-$("gearBtn").onclick = () => { showTab("settings"); petShownLoad(); kcSites(); kcLogins(); kcSocials(); kcProfLoad(); phoneDevs(); if (eng.S.ui) brainFill(eng.S.ui, true); rolesLoad(); };
+$("gearBtn").onclick = () => { showTab("settings"); kcSites(); kcLogins(); kcSocials(); kcProfLoad(); phoneDevs(); if (eng.S.ui) brainFill(eng.S.ui, true); rolesLoad(); };
 $("jobsBtn").onclick = () => showTab("jobsPanel");
 $("memBtn").onclick = () => showTab("memPanel");
 $("chatTab").onclick = () => showTab(null);

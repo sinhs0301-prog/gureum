@@ -24,7 +24,7 @@
       "path": "NOTICE_초안.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "9fbcd87a9456725a1daa842cf3a0693140aa32a48a329162006eb4b88c2d32f8",
+      "sha256": "b84dfe60cfb174f767a2c8e432bee71b58a8ada29aa98cf17043e2b137c65349",
       "exceptions": [
         {
           "line": null,
@@ -37,7 +37,7 @@
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "35be3a35fc30f0c32268a4c77d37a7149db1b821510e5c9206377e5924685a26"
+      "sha256": "5cd28138301a239389a54ef48a9b5c241d51819d8b26637e770edee4deec6748"
     },
     {
       "path": "tools/allowlist.json",
@@ -62,7 +62,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "46faa921d372866dada5ba05ff08d707a2b2785065c085a109e331e29e2cf247"
+      "sha256": "27406b3358ccaf2f11bc6592cbbc07d6bc29da7295a1b131c9032c7673c9abde"
     },
     {
       "path": "가림.py",
@@ -80,7 +80,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "38700f88bcb7eea35ca1d7661e193125c235b1abc4482699b89a603999fc55c6"
+      "sha256": "c24c2e372ac6c164c3ac149ee0ce6c49f960da9dad98a7249563f75305f5cb79"
     },
     {
       "path": "글답꼴.py",
@@ -146,7 +146,7 @@
       "path": "배포전_확인목록.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "73709dabe0a0dc71e684a7a09d2da4a0041f4b07f79bb6562211ccaa135e3a26"
+      "sha256": "aab78ac7fc8933deeb564706109873692a52746ba38a3e955c2ee684ab2cf4b7"
     },
     {
       "path": "보호저장.py",
@@ -177,7 +177,7 @@
       "path": "시험/test_매장낱말.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "bb236fb8f1d7125f0de44353e4cbaf076a22b6debc7488be2cb9b0a773d02f30"
+      "sha256": "8e5dcc933e29b9b57a524404a85c917945ba9eda8d9a8121173d0d1c8bd8228a"
     },
     {
       "path": "시험/test_문서와작업.py",
@@ -189,7 +189,13 @@
       "path": "시험/test_웹자리.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "8411cff9b2debf540c48eba4ab9f90c304590e95f9953dfc374a59d486afa8f1"
+      "sha256": "48eb8ad7bdf42f90e0e5335b06eda36471a8bff0239abe112bdd5cad59f0f6b8"
+    },
+    {
+      "path": "시험/test_작업PC.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "5d4489f6b9616766ca9d34e372584d586a381c2f5f2b751ee51642cc5d51e0c7"
     },
     {
       "path": "시험/test_주소찾기.py",
@@ -216,6 +222,12 @@
       "sha256": "55ab6435d186ed89ffb7635aaf0823cf2517292989cd7468792946cfcddccd8a"
     },
     {
+      "path": "시험/가짜작업PC.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "56581ec84c6a8255432a4888d59926b1162daf76ffcdea65cd0a119d9d541e5f"
+    },
+    {
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
@@ -235,10 +247,16 @@
       "sha256": "48a571dc31c1c2e0dec49baad1ac8b725e6320ca204dbe5dfba7329a5f8fc306"
     },
     {
+      "path": "시험/본체_가짜작업PC.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f3bdcb12724aa2fa50e51e1a3ee1e61fb45dd5a51a76f9ebe4464c39177b68de"
+    },
+    {
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "cb36be06a0f1e648a82155a91b1b0a24c1435265e1bea963259a297e8ea68c75"
+      "sha256": "690757af9f5941ff1553777a91c4a68184cb6bc870e8fe8e8ad7ac0bec968ba6"
     },
     {
       "path": "안전값.py",
@@ -269,7 +287,7 @@
       "path": "웹자리.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "00e9e45b23213b6fd01f17d0de2d58e44409385b533ad5768955068f8b768ea8"
+      "sha256": "3c12b15536f67467df30be99246f6289c5828149ff48fec408b8aedf12d5e1c3"
     },
     {
       "path": "일정막기.py",
@@ -282,6 +300,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "1871647791410730f6ca6de73fc3c958230183ca94ef3a5ec002e1f021235273"
+    },
+    {
+      "path": "작업PC.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "9e4ec2f6486f802d469aa7b8e2fe1a0791c4f8701b82357635fb364121b7b336"
     },
     {
       "path": "작업센터.py",
@@ -348,7 +372,7 @@
       "path": "화면/index.html",
       "origin": "gureum:화면/index.html",
       "treatment": "modified",
-      "sha256": "406153cbf0b580d697922d40bb642e2d0e3d185b2193d16017573c0a4238c8ff",
+      "sha256": "de7fdb6627bde4310ebba330e263871aec8ad9030c478da0eb1e55e67a5f8b54",
       "exceptions": [
         {
           "line": null,
@@ -361,13 +385,13 @@
       "path": "화면/공개판.css",
       "origin": "new",
       "treatment": "new",
-      "sha256": "ff9a8134716deada06b86a69711ae3551024079784b47d33ab7e105bb2c4bfff"
+      "sha256": "1b096bd24816f25135ccc879590b1e8f03398573d2052c79545117804b2b1d5c"
     },
     {
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "0234089224a29afc394c58346b1f81ce07de6085fa83cb49a9c06bc09686242d",
+      "sha256": "b90c0e88bb974037e9b773cc2e73a7c0cd110eff45376c8562afda914d575ceb",
       "exceptions": [
         {
           "line": null,

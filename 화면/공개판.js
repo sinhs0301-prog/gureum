@@ -1,4 +1,4 @@
-/* 공개판 손질 — ① 아직 안 붙인 기능 단추는 자리를 지키되 누르면 안내 ② 처음 설정 카드(AI 연결 고르기).
+/* 공개판 손질 — ① 아직 안 붙인 기능 단추는 자리를 지키되 누르면 안내 ② 처음 설정 카드(AI 연결 고르기) ③ 작업 탭 폴더 열기 ④ 작업 PC 준비 카드.
    화면 본문(index.html)의 함수(eng, $, aiFormOpen, aiKindSet)를 그대로 쓴다. */
 (function () {
   "use strict";
@@ -157,6 +157,126 @@
       if (!(r && r.ok)) say((r && r.말) || "폴더를 열지 못했어요.");
     });
   }
+  // ---- ④ 작업 PC 준비: 이 PC 안에 구름 전용 우분투를 따로 만들어 웹 일을 거기서 하게 함. 받기·관리자 허용·다시 시작은 사용자가 직접 누를 때만.
+  const W = {st: null, chk: null, wrap: null, agree: false, pick: {}, del: null, reboot: false, busy: "", msg: "", bad: false, timer: 0};
+  const wOn = PAN.기능["작업PC"] === "켬";
+  function wClose() { document.body.classList.remove("gwork-on"); if (W.wrap) { W.wrap.remove(); W.wrap = null; } clearInterval(W.timer); W.timer = 0; W.del = null; W.reboot = false; W.msg = ""; wNote(); }
+  async function wOpen() {
+    if (!W.wrap) {
+      W.wrap = document.createElement("div"); W.wrap.id = "gworkWrap";
+      const m = document.getElementById("msgs"); m.parentNode.insertBefore(W.wrap, m);
+      W.wrap.addEventListener("click", wClick);
+      W.wrap.addEventListener("change", (ev) => { const t = ev.target; if (t.dataset.gw === "agree") W.agree = t.checked; else if (t.dataset.gw === "pick") W.pick[t.value] = t.checked; else return; wDraw(); });
+      W.wrap.addEventListener("input", (ev) => { if (ev.target.id === "gwName" && W.del) W.del.name = ev.target.value; });
+    }
+    document.body.classList.add("gwork-on");
+    try { showTab(null); } catch (_) {}
+    wDraw();
+    await wLoad();
+    if (W.st && (W.st.단계 === "없음" || !W.st.단계) && !W.chk) { W.busy = "check"; wDraw(); try { W.chk = await jpost("/api/workpc/check", {}); } catch (_) {} W.busy = ""; wDraw(); }
+    if (!W.timer) W.timer = setInterval(wLoad, 1200);
+  }
+  async function wLoad() { try { W.st = await jget("/api/workpc/state"); } catch (_) { return; } if (W.wrap && !(W.del && document.activeElement && document.activeElement.id === "gwName")) wDraw(); wNote(); }
+  function wNote() {
+    const n = document.getElementById("workPcNote"), b = document.getElementById("workPcBtn"); if (!n || !b || !W.st) return;
+    const d = W.st.단계;
+    if (d === "끝") { n.textContent = `준비됨 — 구름 전용 우분투(${W.st.이름})에 크롬과 한글 글꼴이 있어요.`; b.textContent = "열어 보기"; }
+    else if (d && d !== "없음") { n.textContent = W.st.멈춤 ? "멈춰 있어요 — 눌러서 이어 하기" : "준비하는 중이에요…"; b.textContent = "이어서 보기"; }
+    else { n.textContent = "검색·크롬 같은 웹 일을 이 PC 안의 구름 전용 우분투에서 하게 준비해요."; b.textContent = "작업 PC 준비"; }
+  }
+  const wMark = (ok) => ok ? `<em class="gw-ok">됨</em>` : `<em class="gw-no">안 됨</em>`;
+  function wFirst() {
+    const c = (W.chk && W.chk.검사) || null, g = (W.chk && W.chk.받을것) || null;
+    let h = `<p>검색·크롬 같은 웹 일을 이 PC 안의 '구름 전용 우분투'에서 하게 준비해요. 내 윈도우 파일과 떨어진 따로 된 자리예요.</p>`;
+    if (!c) return h + `<div class="gs-res">${W.busy ? "이 PC 를 살펴보는 중이에요…" : "이 PC 를 살펴보지 못했어요."}</div>` + wBtns(`<button class="sbtn" data-gw="recheck">다시 살펴보기</button>`);
+    h += `<section><h4>이 PC 검사</h4><ul class="gs-list">` + c.항목.map((r) => `<li><div class="gs-row"><span><b>${esc(r.이름)}</b> ${esc(r.값)}${r.말 ? `<br><small>${esc(r.말)}</small>` : ""}</span>${wMark(r.ok)}</div></li>`).join("") + `</ul></section>`;
+    if (!c.ok) return h + `<div class="gs-res bad">${esc(c.막힘 || "이 PC 에서는 준비할 수 없어요.")}</div>`
+      + (c.대신 === "전용크롬" ? `<p class="gs-note">이 PC 에서는 구름 전용 우분투 대신 '안 보이는 전용 크롬'으로 웹 일을 하게 돼요. 따로 받을 것은 없어요.</p>` : "")
+      + wBtns(`<button class="sbtn" data-gw="recheck">다시 살펴보기</button>`);
+    h += `<section><h4>받을 것</h4><p>구름이 묶어 온 것이 아니라, 이 PC 가 각 회사의 공식 자리에서 직접 받아요.</p><ul class="gs-list">`
+      + g.목록.map((r) => r.필수
+        ? `<li><div class="gs-row"><span><b>${esc(r.이름)}</b><br><small>${esc(r.자리)}</small></span><em>${r.크기MB ? "약 " + r.크기MB.toLocaleString() + "MB" : "크기 모름"}</em></div></li>`
+        : `<li><label class="gw-pick"><input type="checkbox" data-gw="pick" value="${r.이름.indexOf("Claude") >= 0 ? "클로드" : "코덱스"}"${W.pick[r.이름.indexOf("Claude") >= 0 ? "클로드" : "코덱스"] ? " checked" : ""}> <span><b>${esc(r.이름)}</b> 도 깔기 <small>(고른 사람만 · 그 회사 계정이 있어야 써요)</small><br><small>${esc(r.자리)}</small></span></label></li>`).join("")
+      + `</ul><p class="gs-note">${esc(g.말)}</p></section>`;
+    h += `<section><h4>알아 둘 것</h4><ul class="gw-know">`
+      + (c.재부팅필요 ? `<li>윈도우의 리눅스 기능이 꺼져 있어요. 켜려면 <b>관리자 허용 한 번</b>과 <b>윈도우 다시 시작 한 번</b>이 필요해요. 허용 창이 뜨면 직접 [예]를 눌러 주세요(PC 설정에 따라 창 없이 넘어가기도 해요). 다시 시작은 직접 누르실 때만 해요.</li>` : `<li>윈도우의 리눅스 기능이 이미 켜져 있어서 관리자 허용도 다시 시작도 필요 없어요.</li>`)
+      + (c.다른배포판.length ? `<li>이미 쓰고 있는 리눅스(${esc(c.다른배포판.join(", "))})와 전체 설정은 건드리지 않아요.</li>` : "")
+      + `<li>구름은 <b>${esc(W.st.이름)}</b> 라는 배포판 하나만 만들고, 지울 때도 그것만 지워요.</li></ul>`
+      + `<details class="gs-key"><summary>완전히 떨어진 것은 아니에요 — 한계 보기</summary><ul class="gw-know">${(W.st.한계 || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details></section>`;
+    h += `<label class="gw-agree"><input type="checkbox" data-gw="agree"${W.agree ? " checked" : ""}> 위 내용을 읽었고, 받아서 까는 데 동의해요.</label>`;
+    return h + wBtns(`<button class="sbtn ai-pri" data-gw="start"${W.agree && !W.busy ? "" : " disabled"}>준비 시작</button>`);
+  }
+  function wRun() {
+    const s = W.st, stop = s.멈춤, sym = {끝: "✓", 지금: s.하는중 ? "●" : "■", 남음: "○"};
+    let h = `<p>${s.하는중 ? "하는 중이에요. 이 카드를 닫아도 계속돼요." : stop && stop.까닭 === "재부팅" ? "윈도우 다시 시작을 기다리고 있어요." : stop ? "멈춰 있어요." : "이어서 할 준비가 됐어요."}</p><ul class="gw-steps">`
+      + s.단계들.map((x) => `<li class="${x.상태 === "끝" ? "done" : x.상태 === "지금" ? "now" : "todo"}"><i>${sym[x.상태]}</i>${esc(x.글)}</li>`).join("") + `</ul>`;
+    const r = s.받는중;
+    if (s.하는중 && r) h += `<div class="gs-res">${esc(r.무엇)} ${r.받음MB != null ? `받는 중 — ${r.받음MB.toLocaleString()}${r.전체MB ? " / " + r.전체MB.toLocaleString() : ""}MB` : "까는 중…"}</div>`;
+    if (stop) h += `<div class="gs-res ${stop.까닭 === "재부팅" ? "ok" : "bad"}">${esc(stop.말)}</div>`;
+    if (stop && stop.까닭 === "재부팅") {
+      h += W.reboot ? `<div class="gw-sure"><b>하던 일을 모두 저장하셨나요?</b> 누르면 30초 뒤 윈도우가 다시 시작해요. 켜진 뒤 구름을 다시 열면 이어서 해요.`
+          + `<div class="ai-btns"><button class="sbtn ai-pri" data-gw="reboot2">네, 다시 시작</button><button class="sbtn" data-gw="reboot0">아니요</button></div></div>`
+        : wBtns(`<button class="sbtn ai-pri" data-gw="reboot1">지금 다시 시작</button><button class="sbtn" data-gw="cont">다시 시작했어요 · 이어 하기</button>`);
+    } else if (stop) h += wBtns(`<button class="sbtn ai-pri" data-gw="cont">이어 하기</button>` + (s.만든배포판 ? `<button class="sbtn" data-gw="redo">다시 깔기</button>` : ""));
+    else h += wBtns("");
+    if ((s.진행 || []).length) h += `<details class="gs-key"><summary>진행 기록</summary><ul class="gw-log">${s.진행.map((x) => `<li><code>${esc(x.때)}</code> ${esc(x.글)}</li>`).join("")}</ul></details>`;
+    return h;
+  }
+  function wDone() {
+    return `<div class="gs-res ok">✓ 준비됐어요. 구름 전용 우분투(${esc(W.st.이름)})에 크롬과 한글 글꼴이 깔려 있어요.${W.st.크롬판 ? `<br><small>${esc(W.st.크롬판)}</small>` : ""}</div>`
+      + `<p class="gs-note">크롬 로그인이 필요한 일은 이 앱 안에 그 로그인 창만 띄워서 본인이 직접 넣게 돼요(다음 단계에 붙어요).</p>`
+      + wBtns(`<button class="sbtn" data-gw="redo">다시 깔기</button><button class="sbtn gw-danger" data-gw="del">지우기</button>`);
+  }
+  function wDel() {
+    const d = W.del;
+    let h = `<div class="gw-sure"><b>${d.다시깔기 ? "지우고 새로 깔기" : "지우기"}</b><p>${esc(d.말)}</p>`
+      + ((d.남는것 || []).length ? `<p class="gs-note">그대로 두는 것: ${esc(d.남는것.join(", "))} · 윈도우의 리눅스 기능(WSL)</p>` : `<p class="gs-note">윈도우의 리눅스 기능(WSL) 자체는 지우지 않아요.</p>`);
+    if (!d.토큰2) h += `<div class="gs-in"><input type="text" id="gwName" value="${esc(d.name || "")}" placeholder="${esc(d.대상)} 를 그대로 적어 주세요" autocomplete="off" spellcheck="false" aria-label="지울 배포판 이름"><button class="sbtn ai-pri" data-gw="del2">다음</button></div>`;
+    else h += `<p><b>${esc(d.말2)}</b></p><div class="ai-btns"><button class="sbtn gw-danger" data-gw="del3">${d.다시깔기 ? "정말 지우고 새로 깔기" : "정말 지우기"}</button><button class="sbtn" data-gw="del0">그만두기</button></div>`;
+    return h + (d.토큰2 ? "" : `<div class="ai-btns"><button class="sbtn" data-gw="del0">그만두기</button></div>`) + `</div>`;
+  }
+  const wBtns = (inner) => `<div class="ai-btns">${inner}<button class="sbtn" data-gw="close">닫기</button></div>`;
+  function wDraw() {
+    if (!W.wrap) return;
+    const s = W.st, top = W.wrap.scrollTop;
+    let h = `<div id="gwork"><h3>작업 PC 준비</h3>`;
+    if (!s) h += `<div class="gs-res">불러오는 중이에요…</div>`;
+    else if (W.del) h += wDel();
+    else if (s.단계 === "끝") h += wDone();
+    else if (!s.단계 || s.단계 === "없음") h += wFirst();
+    else h += wRun();
+    if (W.msg) h += `<div class="gs-msg${W.bad ? " bad" : ""}">${esc(W.msg)}</div>`;
+    W.wrap.innerHTML = h + `</div>`;
+    W.wrap.scrollTop = top;
+    if (W.del && !W.del.토큰2) { const e = document.getElementById("gwName"); if (e && W.del.focus) { e.focus(); W.del.focus = false; } }
+  }
+  async function wClick(ev) {
+    const b = ev.target.closest("[data-gw]"); if (!b || b.tagName !== "BUTTON") return;
+    const k = b.dataset.gw, tell = (r) => { W.msg = (r && r.말) || ""; W.bad = !(r && r.ok); };
+    if (k === "close") return wClose();
+    if (k === "recheck") { W.chk = null; W.busy = "check"; wDraw(); try { W.chk = await jpost("/api/workpc/check", {}); } catch (_) {} W.busy = ""; return wDraw(); }
+    if (k === "start") { W.busy = "start"; wDraw(); const r = await jpost("/api/workpc/start", {동의: W.agree === true, 선택: Object.keys(W.pick).filter((x) => W.pick[x])}); W.busy = ""; tell(r); if (r && r.ok) W.msg = ""; return wLoad(); }
+    if (k === "cont") { tell(await jpost("/api/workpc/continue", {})); if (!W.bad) W.msg = ""; return wLoad(); }
+    if (k === "reboot1") { W.reboot = true; return wDraw(); }
+    if (k === "reboot0") { W.reboot = false; return wDraw(); }
+    if (k === "reboot2") { W.reboot = false; tell(await jpost("/api/workpc/reboot", {확인: true})); return wDraw(); }
+    if (k === "del" || k === "redo") { const r = await jpost("/api/workpc/delete", {다시깔기: k === "redo"}); if (!(r && r.ok)) { tell(r); return wDraw(); } W.msg = ""; W.del = Object.assign(r, {다시깔기: k === "redo", name: "", focus: true}); return wDraw(); }
+    if (k === "del0") { W.del = null; W.msg = ""; return wDraw(); }
+    if (k === "del2") { const r = await jpost("/api/workpc/delete", {토큰: W.del.토큰, 이름: W.del.name || ""}); if (!(r && r.ok)) { tell(r); W.del.focus = true; return wDraw(); } W.msg = ""; W.del.토큰2 = r.토큰; W.del.말2 = r.말; return wDraw(); }
+    if (k === "del3") { const r = await jpost("/api/workpc/delete", {토큰2: W.del.토큰2}); W.del = null; W.chk = null; tell(r); await wLoad(); if (W.st && W.st.단계 === "없음") { try { W.chk = await jpost("/api/workpc/check", {}); } catch (_) {} wDraw(); } }
+  }
+  if (wOn) {
+    const ai = document.getElementById("aiSet");
+    if (ai) {
+      const row = document.createElement("div"); row.className = "set"; row.id = "workPcSet";
+      row.innerHTML = `<div>작업 PC<small id="workPcNote">검색·크롬 같은 웹 일을 이 PC 안의 구름 전용 우분투에서 하게 준비해요.</small></div><button class="sbtn" id="workPcBtn" type="button">작업 PC 준비</button>`;
+      ai.parentNode.insertBefore(row, ai.nextSibling);
+      row.querySelector("#workPcBtn").addEventListener("click", wOpen);
+    }
+    // 하던 준비가 있으면(다시 시작한 뒤 포함) 켜자마자 카드를 띄워 이어서 보여 줌
+    jget("/api/workpc/state").then((st) => { W.st = st; wNote(); if (st && st.단계 && st.단계 !== "없음" && st.단계 !== "끝") wOpen(); }).catch(() => {});
+  }
+  window.GureumWork = {open: wOpen, close: wClose, state: () => W};
   window.GureumSetup = {open: () => check(), state: () => G};
   // 설정 화면에서 AI 를 저장하면(처음 설정이 떠 있는 동안) 카드를 닫음
   setInterval(() => { if (G.wrap && eng.S.ui && eng.S.ui["두뇌"]) close(true); }, 800);

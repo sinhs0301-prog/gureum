@@ -8,6 +8,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("GUREUM_DATA", tempfile.mkdtemp(prefix="gureum_web_"))
 
 import 기본도구  # noqa: E402
@@ -94,6 +95,38 @@ def test_tools_do_not_bypass_the_place():
     assert not re.search(r"웹도구\.(web_search|read_page|youtube_search|_pc_|naver_|danawa_)", src), "검색·읽기·영상 검색은 웹자리를 거쳐야 함"
     body = open(os.path.join(ROOT, "구름_본체.py"), encoding="utf-8").read()
     assert "웹도구" not in body, "본체는 웹도구를 직접 부르지 않음"
+
+
+def test_chrome_places_tell_the_truth_and_auto_falls_back():
+    """크롬 자리 둘: 환경이 안 됐으면 그 까닭, 됐어도 크롬을 부리는 길이 안 붙었으면 '아직' — 거짓으로 준비됐다고 하지 않는다. '자동'은 쓸 수 있는 첫 자리."""
+    import 작업PC
+    from 가짜작업PC import 가짜바깥
+    p = 작업PC.준비(바깥=가짜바깥(wsl=True), 폴더=tempfile.mkdtemp(prefix="gureum_wp_"), log=lambda *_: None)
+    p.기다림 = 0
+    old, old_flag, old_find = 작업PC._하나["값"], 웹자리.크롬길_붙음, 웹자리.깔린크롬
+    작업PC._하나["값"] = p
+    try:
+        assert set(웹자리.등록부) == {"이PC", "우분투크롬", "전용크롬"}
+        ok, why = 웹자리.자리({"자리": "우분투크롬"}).준비됨()
+        assert ok is False and "작업 PC 준비" in why
+        웹자리.깔린크롬 = lambda: None
+        ok, why = 웹자리.자리({"자리": "전용크롬"}).준비됨()
+        assert ok is False and "찾지 못했어요" in why
+        assert type(웹자리.자리({"자리": "자동"})).__name__ == "이PC"
+        p.시작(True, [])
+        p.기다리기(60)
+        assert p.상태()["단계"] == "끝"
+        ok, why = 웹자리.자리({"자리": "우분투크롬"}).준비됨()
+        assert ok is False and "아직" in why, "우분투는 준비됐어도 크롬을 부리는 길이 안 붙었으면 준비됐다고 하지 않음"
+        assert type(웹자리.자리({"자리": "자동"})).__name__ == "이PC"
+        웹자리.크롬길_붙음 = True            # 길이 붙은 뒤의 차례: 우분투 → 전용 크롬 → 이 PC
+        assert type(웹자리.자리({"자리": "자동"})).__name__ == "우분투크롬"
+        p._저장(단계="없음")
+        assert type(웹자리.자리({"자리": "자동"})).__name__ == "이PC"
+        웹자리.깔린크롬 = lambda: r"C:\가짜\chrome.exe"
+        assert type(웹자리.자리({"자리": "자동"})).__name__ == "전용크롬", "우분투가 안 되는 PC 는 전용 크롬으로 대신"
+    finally:
+        작업PC._하나["값"], 웹자리.크롬길_붙음, 웹자리.깔린크롬 = old, old_flag, old_find
 
 
 if __name__ == "__main__":
