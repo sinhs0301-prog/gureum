@@ -24,7 +24,7 @@
       "path": "NOTICE_초안.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "95453a69aee8b3d6473fb3b3327421de4e19f14e3cbb0b8f669364a702092b37",
+      "sha256": "7756ad0ca2ce69cad8069467c6469b09c225ac93feca6791970605808872d427",
       "exceptions": [
         {
           "line": null,
@@ -37,7 +37,115 @@
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "d988dd1d91d43457575ffdad5f3e33394b30f9ddea909e08b6d88295e0f380be"
+      "sha256": "0ef097e44af9b113444a928d7af37b8161679b95ddb328a90f8b317808d5091c"
+    },
+    {
+      "path": "android/README.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "89a337d10c67362ee2d2d0b709fe6de5778f27d4d51d1f06ea478202ec84215b"
+    },
+    {
+      "path": "android/app/build.gradle.kts",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "0a5f7ded3e46fd278d70adf853a454ebd6b18a0b0d9bb9cf58ed244123374541"
+    },
+    {
+      "path": "android/app/src/main/AndroidManifest.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f853020ce41e06cd349cffab62be06c540a41a776c3ab8fa4b558f312c09089c"
+    },
+    {
+      "path": "android/app/src/main/java/kr/kimbiseo/phone/Gate.kt",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "6307f9e94bb0ebb5ec18ae493611bb451256335601bfb2816888b29d00112979"
+    },
+    {
+      "path": "android/app/src/main/java/kr/kimbiseo/phone/Link.kt",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "c8aafb49a582c2f733d237b3c9cc2b846eddcae34e61eaea640aafbd8277c43f"
+    },
+    {
+      "path": "android/app/src/main/java/kr/kimbiseo/phone/MainActivity.kt",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "8436e4cdc13ada03c0704faf8b10347ed77a4bda79bb4c38017d84c7975b5b74"
+    },
+    {
+      "path": "android/app/src/main/java/kr/kimbiseo/phone/Store.kt",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "3abb3e964bff6606d211e02540e7521d647c82869d8c73d490e1b1396900b02a"
+    },
+    {
+      "path": "android/app/src/main/res/drawable-nodpi/ic_launcher_background.png",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "a91f1fe53a3acebb91d3b90bf5c539fe1ee4476fd17441e11d419ef966c3c286"
+    },
+    {
+      "path": "android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "723e2955fb27276276404bd3f0e68cce8e06e59882b8794eba35b62eb7d5504d"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "1c832bf194d8eecd439a92bcced0df144c9f566b934b3d7865e983d8ee8dbdeb"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "1c832bf194d8eecd439a92bcced0df144c9f566b934b3d7865e983d8ee8dbdeb"
+    },
+    {
+      "path": "android/app/src/main/res/values/strings.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "4f47715e2f4d4922f32e3b95a59ff97ffb9dffb520291269b0a52ed732e143ca"
+    },
+    {
+      "path": "android/app/src/main/res/xml/no_backup.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "ee6772f60e5698f4a920e8ad9b5779652e0f4a1c538534775b3feecf68ae6ea1"
+    },
+    {
+      "path": "android/app/src/test/java/kr/kimbiseo/phone/LinkTest.kt",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "41482ddb75dbe41c5123f09a493184bb1464c56eba2befb507b4753ef7130efd"
+    },
+    {
+      "path": "android/build.gradle.kts",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f67c818a028d15052085ad87f5ed3d7a430602e89201edbf68ec3f66e8a23147"
+    },
+    {
+      "path": "android/build_apk.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "c9fa0bfd8b9d2a24604de1dd14d4175f61afb73aed430a0ea76cc5d7f0512c3a"
+    },
+    {
+      "path": "android/gradle.properties",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "0117454be559befab95375318f728ff4e18ca0790731fa1f0362b8c7db6bd22f"
+    },
+    {
+      "path": "android/settings.gradle.kts",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "4bc91cb9510c79448d98c2d0b6224cbf12255a400f37a662af549ad5a1619546"
     },
     {
       "path": "qrcodegen.py",
@@ -104,7 +212,7 @@
       "path": "기기관문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "2a6d279b4e44492d57928dbd02509fd0e5a902f2bb622177b067fa303ed861f6"
+      "sha256": "3a314c8a8766fcad956dbc8c62b223d273eccebdcbfa0995f425085c8f1fdf0c"
     },
     {
       "path": "기기연결_방화벽_닫기.bat",
@@ -182,7 +290,7 @@
       "path": "배포전_확인목록.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "6fa5dd6a258afb19718fe642fc1e4eb671239879746e4476af59b935f4df57f4"
+      "sha256": "aba88f82dd6afc337c04ab366a88007484afdd264417531a0a0e439fe255d665"
     },
     {
       "path": "보호저장.py",
@@ -237,7 +345,7 @@
       "path": "시험/test_매장낱말.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "0a33184aedfe786dfce545e574564d390d40eb157edfb6a14e4e011d377badc7"
+      "sha256": "2bd64ad834320816f0945d8bb9b6109a4ea6704a6d182d3de0c8aed8f117b56d"
     },
     {
       "path": "시험/test_메일.py",
@@ -382,7 +490,7 @@
       "path": "시험/본체_가짜바깥.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "167cad24956900be9bd1f3451c693465ba96e71fe0f537e04960a3787f8b0fcf"
+      "sha256": "c2481d9085e1b20d31253ae43dcece016ad30df1135a6332447164219d6dfe9b"
     },
     {
       "path": "시험/본체_가짜작업PC.py",
@@ -400,7 +508,7 @@
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "19e87815a56757d38728093e21df8378aa71ea10c9c405b5a78e9e6bf2696222"
+      "sha256": "4c1ff40a54eb6b4090027dca31563fcc77e4ab7513715ffd3a33f96997ab8317"
     },
     {
       "path": "안전값.py",
@@ -547,7 +655,7 @@
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "5de0c6caf8f9dbf7f1d91b5dd53db328fdb3b74564d3ad104df03e9ade6661d0",
+      "sha256": "16243e750c7caa5133c929406efc127df48fab0958f6d46dab383f5038a104aa",
       "exceptions": [
         {
           "line": null,

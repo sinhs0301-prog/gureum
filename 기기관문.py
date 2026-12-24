@@ -750,7 +750,7 @@ def 붙이기(app, gate, log=None):
         if bad:
             return bad
         waiting = [{"이름": w["이름"], "종류": w["종류"], "카드": w["카드"]} for w in gate.장부.wait.values() if w["상태"] == "기다림" and w["카드"] and w["끝"] > time.time()]
-        return {"ok": True, "연결": gate.장부.last_paired, "기다림": waiting[:1]}
+        return {"ok": True, "연결": gate.장부.last_paired, "기다림": waiting[:5]}
 
     @app.post("/api/phone/remove")
     async def phone_remove(request: Request):

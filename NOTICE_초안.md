@@ -65,3 +65,13 @@
 ## 3. 화면
 
 화면의 그림(`화면/구름_로고.png`)과 글꼴은 우리 것 또는 시스템 글꼴입니다. 캐릭터(펫) 그림은 이 저장소에 없습니다.
+
+## 폰 앱(android/)에 묶여 들어가는 부품
+폰 앱을 만들면(APK) 아래 부품이 함께 들어갑니다. 저장소에는 소스가 없고 만들 때 받아 옵니다.
+
+| 부품 | 판 | 사용권 |
+|---|---|---|
+| zxing-android-embedded (JourneyApps) | 4.3.0 | Apache-2.0 |
+| ZXing core | 위 부품이 정한 판 | Apache-2.0 |
+| AndroidX Core 와 그것이 끌어오는 AndroidX 부품 | 1.15.0 | Apache-2.0 |
+| Kotlin 표준 라이브러리 | 만들 때 쓰는 Kotlin 판 | Apache-2.0 |

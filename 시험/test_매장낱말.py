@@ -25,6 +25,7 @@ OUTSIDE_OK = {
     "www.naver.com", "mail.naver.com",                                                 # 사이트 연결: 로그인 쿠키가 있는지 볼 주소(접속 안 함) · 사용자가 로그인해 둔 뒤 읽어 달라고 한 내 메일함
     "imap.naver.com", "smtp.naver.com", "imap.daum.net", "smtp.daum.net",              # 메일: 사용자가 자기 메일을 연결했을 때만 가는 그 회사의 메일 서버(주소는 각 회사 공식 안내의 것 · 인증서 확인)
     "help.naver.com", "cs.daum.net",                                                   # 메일 연결 카드의 '앱 비밀번호 만드는 법' 공식 안내 — 사용자가 단추를 누를 때만 자기 브라우저로 엶
+    "schemas.android.com",                                                             # 안드로이드 화면·설정 파일의 이름표(네임스페이스) — 접속하지 않음
     "www.w3.org", "schemas.openxmlformats.org",                                        # 문서 형식의 이름표(네임스페이스) — 접속하지 않음
 }
 WORDS = os.environ.get("GUREUM_SHOP_WORDS") or os.path.join(ROOT, "..", "..", "자료", "매장낱말_비공개.json")
@@ -32,7 +33,7 @@ SHOP = None
 if os.path.isfile(WORDS):
     with open(WORDS, encoding="utf-8") as _f:
         SHOP = re.compile("|".join(json.load(_f)["낱말"]), re.I)
-CODE = (".py", ".js", ".json", ".bat", ".html", ".css", ".txt", ".md", ".ps1")
+CODE = (".py", ".js", ".json", ".bat", ".html", ".css", ".txt", ".md", ".ps1", ".kt", ".kts", ".xml", ".properties")
 
 
 def shipped():
@@ -80,6 +81,32 @@ def test_nothing_preconnected():
     filled = [(k, v) for k, v in walk(d) if ("주소" in k and v not in ("", None)) or (isinstance(v, str) and re.search(r"https?://|\d+\.\d+\.\d+\.\d+", v))]
     assert not filled, f"기본 설정에 미리 든 주소가 있으면 안 됨(주소 칸은 비워 둠): {filled}"
     assert not os.path.exists(os.path.join(ROOT, "구글_클라이언트.json")), "구글 클라이언트 값 파일은 저장소에 두지 않음(설치 파일 단계에서만 넣음)"
+
+
+def test_phone_app_has_no_relay_login_push():
+    """폰 앱 소스: 만든 곳의 서버(중계)·구글 로그인·푸시·옛 판의 다른 기능이 한 줄도 없어야 하고, 권한은 정해 둔 넷뿐이어야 한다.
+    앱에 적힌 바깥 주소도 없어야 한다(붙는 곳은 QR 로 받은 내 PC 주소뿐)."""
+    src = [(p, t) for p, t in shipped() if p.startswith("android/") and p.endswith((".kt", ".kts", ".xml", ".properties"))]
+    assert len([p for p, _ in src if p.endswith(".kt")]) >= 4, "폰 앱 소스를 못 찾음"
+    banned = re.compile(r"firebase|fcm|com\.google\.android\.gms|googleid|credentials|GoogleLogin|relay|wss?://|kakao|accessibility|litert|okhttp|FOREGROUND_SERVICE|READ_CONTACTS|CALENDAR|POST_NOTIFICATIONS", re.I)
+    bad = [(p, i, m[0]) for p, t in src for i, line in enumerate(t.splitlines(), 1) for m in banned.finditer(line)]
+    assert not bad, f"폰 앱에 들어가면 안 되는 것: {bad[:8]}"
+    urls = [(p, m[0]) for p, t in src for m in re.finditer(r"https?://[A-Za-z0-9.$\-{}:]+", t)
+            if not m[0].startswith(("http://schemas.android.com", "https://$h:", "https://$host:"))]
+    assert not urls, f"폰 앱에 적힌 바깥 주소: {urls[:8]}"
+    manifest = dict(src)["android/app/src/main/AndroidManifest.xml"]
+    perms = sorted(re.findall(r'uses-permission android:name="android\.permission\.([A-Z_]+)"', manifest))
+    assert perms == ["CAMERA", "INTERNET", "MODIFY_AUDIO_SETTINGS", "RECORD_AUDIO", "USE_BIOMETRIC"], perms
+    assert 'usesCleartextTraffic="false"' in manifest and 'allowBackup="false"' in manifest
+    gradle = dict(src)["android/app/build.gradle.kts"]
+    assert 'applicationId = "kr.kimbiseo.phone"' in gradle and "versionCode = 12" in gradle and 'versionName = "0.2.0"' in gradle
+    deps = re.findall(r'implementation\("([^"]+)"\)', gradle)
+    assert sorted(d.rsplit(":", 1)[0] for d in deps) == ["androidx.core:core", "com.journeyapps:zxing-android-embedded"], deps
+    main = dict(src)["android/app/src/main/java/kr/kimbiseo/phone/MainActivity.kt"]
+    assert "addJavascriptInterface" not in main, "웹 화면에 앱 기능을 내주지 않는다"
+    i = main.index("override fun onReceivedSslError"); j = main.index("override fun onPageStarted")
+    ssl = main[i:j]
+    assert ssl.count("handler.proceed()") == 1 and "Link.fingerprint(der) == pc.fp" in ssl and "isGate(u)" in ssl and "handler.cancel()" in ssl, "인증서는 지문이 같을 때만 넘어간다"
 
 
 def test_gate_on_every_brain_path():

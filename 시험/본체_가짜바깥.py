@@ -4,7 +4,8 @@
   · 이름 찾기(DNS): 가짜가 흉내 내는 이름은 공개 주소로 답하고, 그 밖의 바깥 이름은 '모름' → 시험 중에 진짜 인터넷으로 나가지 않는다.
   · httpx·urllib: 127.0.0.1 이 아닌 곳으로 가는 요청은 http://127.0.0.1:<포트>/<원래 호스트>/<경로> 로 바꾼다.
   · 메일(환경변수 GAJJA_MAIL 이 있을 때): 메일 서버로 가는 길 둘을 가짜 메일 서버로 바꾼다.
-  · 기기 관문(환경변수 GAJJA_GATE 가 있을 때): 집 안 주소 대신 127.0.0.1 로만 열고 받는다(시험 중에 집 안 망으로 문을 열지 않음)."""
+  · 기기 관문(환경변수 GAJJA_GATE 가 있을 때): 집 안 주소 대신 127.0.0.1 로만 열고 받는다(시험 중에 집 안 망으로 문을 열지 않음).
+    GAJJA_GATE_AS(에뮬레이터 폰이 이 PC 를 보는 주소) · GAJJA_PC_NAME(지어낸 PC 이름)은 폰 앱 시험·그림용."""
 import os
 import socket
 import sys
@@ -100,6 +101,13 @@ if os.environ.get("GAJJA_GATE"):       # 기기 관문 시험: 실제 집 안 �
     _집안 = 기기관문.집안주소인가
     기기관문.집안주소인가 = lambda ip: ip == "127.0.0.1" or _집안(ip)
     기기관문.테일상태 = lambda: {"깔림": False, "주소": ""}
+    _as = os.environ.get("GAJJA_GATE_AS", "")   # 에뮬레이터 폰 시험: 폰에서는 이 PC 가 다른 주소로 보인다 → 연결 글과 받는 이름에 그 주소를 쓴다(듣는 곳은 그대로 127.0.0.1)
+    if _as:
+        _링크, _호스트 = 기기관문.관문.짝링크, 기기관문.관문._호스트맞나
+        기기관문.관문.짝링크 = lambda self, code: _링크(self, code).replace("h=127.0.0.1", "h=" + _as)
+        기기관문.관문._호스트맞나 = lambda self, scope: 기기관문._머리(scope, b"host").strip().lower() == f"{_as}:{self.port}" or _호스트(self, scope)
+    if os.environ.get("GAJJA_PC_NAME"):         # 그림에 실제 PC 이름이 찍히지 않게 지어낸 이름을 쓴다
+        socket.gethostname = lambda: os.environ["GAJJA_PC_NAME"]
     if os.environ.get("GAJJA_BRIDGE_OPEN"):    # 붙는 다리 시험: 브라우저를 여는 대신, 브라우저에 넘겼을 주소를 이 파일에 적는다(가짜 브라우저가 읽어 감)
         import 붙는다리  # noqa: E402
 

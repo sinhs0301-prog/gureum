@@ -413,6 +413,7 @@
   if (far) {
     set.innerHTML = `<div>폰·다른 기기 연결<small>지금 이 화면은 '${E(far.이름)}'에서 대표 PC 의 구름에 붙어 보고 있어요. 같은 대화가 그대로 보여요.<br>`
       + `기기를 붙이거나 끊는 일, AI 연결, 메일·로그인처럼 비밀번호나 열쇠를 넣는 일, 지우는 일은 구름이 켜져 있는 PC(대표 PC) 화면에서 해 주세요.</small></div>`;
+    if (/GureumPhone\//.test(navigator.userAgent)) set.innerHTML += `<div class="ai-btns"><a class="sbtn" href="gureum://app/settings">폰 앱 설정(앱 잠금 · 연결 지우기)</a></div>`;   // 폰 앱이 이 주소를 가로채 자기 설정을 연다
     window.phoneDevs = async () => {};
     return;
   }
@@ -467,7 +468,7 @@
     if (!r.ok) { box.innerHTML = `<div class="ai-st bad">${E(r.오류 || "QR 을 만들지 못했어요.")}</div>`; return; }
     until = Date.now() + (r.분 || 10) * 60000;
     box.innerHTML = `${r.svg}<div class="qr-sub" id="qrLeft"></div><div class="qr-sub" id="qrWait"></div>`
-      + `<div class="qr-sub">폰: 구름 앱의 [QR 찍어서 연결]로 이 QR 을 찍으세요. 그다음 이 PC 화면에 뜨는 카드에서 [붙이기]를 눌러야 붙어요.<br>`
+      + `<div class="qr-sub">폰: 구름 앱의 [QR 찍기]로 이 QR 을 찍으세요. 그다음 이 PC 화면에 뜨는 카드에서 [붙이기]를 눌러야 붙어요.<br>`
       + `다른 PC: 그 PC 의 구름에서 '대표 PC 에 붙어서 쓰기'를 고르고 아래 연결 글을 붙여 넣으세요.<br>새 QR 을 띄우면 앞의 QR 은 못 써요. ${E(r.주소)}</div>`
       + `<div class="ai-btns" style="justify-content:center"><button class="sbtn" type="button" id="qrCopy">연결 글 복사(다른 PC 용)</button></div>`;
     el("qrCopy").onclick = async () => { try { await navigator.clipboard.writeText(r.링크); el("qrCopy").textContent = "복사했어요 — 10분 안에 한 번만 쓸 수 있어요"; } catch (_) { el("qrCopy").textContent = "복사하지 못했어요"; } };
