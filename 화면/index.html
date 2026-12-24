@@ -1,0 +1,1610 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>구름</title>
+<link rel="icon" href="/ui/구름_로고.png">
+<style>
+  :root {
+
+    --bg: #0E1016; --bg2: #151820; --card: #1B1E26; --line: #2E323D; --text: #F2F3F5; --muted: #9AA0AA; --faint: #6B717D;
+    --me: #D9DCFF; --me-ink: #16182A; --pill: #262A34; --pill-ink: #111318; --tab: #12141B;
+    --accent: #AEB6FF; --accent-ink: #AEB6FF; --accent-dim: rgba(174, 182, 255, .35); --amber: #F5B544; --btn: #3A3F8F;
+    --red: #FF6B6B; --green: #5BD38B;
+    --top: 68px; --tabh: 60px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); overflow: hidden;
+         font: 16px/1.55 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  #app { height: 100%; display: flex; flex-direction: column; max-width: 760px; margin: 0 auto; position: relative; }
+  body.app #app { border: 1px solid #1d1f26; }
+
+  header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--top); padding: 8px 10px; gap: 6px; flex: none; }
+  .hleft { display: flex; align-items: center; justify-self: stretch; align-self: stretch; }
+  .hright { display: flex; align-items: center; justify-self: end; gap: 2px; }
+  .hbtn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer;
+          display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .hbtn:hover { background: var(--card); color: var(--text); }
+  .hbtn svg { width: 22px; height: 22px; }
+  .hright .hbtn { color: var(--muted); width: 38px; height: 38px; }
+  .hright .hbtn svg { width: 16px; height: 16px; }
+  .hspace { flex: 1; align-self: stretch; }
+  .appOnly { visibility: hidden; }
+  body.app .appOnly { visibility: visible; }
+  #hero { display: flex; align-items: center; gap: 10px; padding: 4px 16px 4px 4px; background: var(--pill); border-radius: 30px; min-width: 0; max-width: 100%; }
+  #avatar { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card); flex: none; overflow: hidden;
+            display: flex; align-items: center; justify-content: center; gap: 3px; }
+  #avatar i { display: block; width: 3px; border-radius: 2px; background: var(--accent); height: 8px; transition: height .08s; }
+  #avatar.off i { background: #555a63; }
+
+  #avatar.hasface { background: #fff center/cover no-repeat; align-items: flex-end; padding-bottom: 4px; gap: 2px; }
+  #avatar.hasface i { box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); transition: height .08s, opacity .2s; }
+  #avatar.hasface.quiet i { opacity: 0; }
+  #avatar.hasface.off { filter: grayscale(.5) brightness(.85); }
+  .who { min-width: 0; }
+  .nrow { display: flex; align-items: center; gap: 7px; }
+  #name { font-size: 17px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+  #sline { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; line-height: 1.3; }
+  #stext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+  #sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  #sdot.on { background: var(--green); }
+  #sdot.busy { background: var(--amber); }
+
+  #stage { display: none; height: 240px; position: relative; flex: none; }
+  #stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
+  #msgs { flex: 1 1 auto; overflow-y: auto; padding: 6px 14px 12px; display: flex; flex-direction: column; gap: 0; scrollbar-width: thin;
+          scrollbar-color: #2a2d36 transparent; }
+
+  .row { display: flex; flex-direction: column; max-width: 88%; margin-top: 10px; }
+  .row.me { align-self: flex-end; align-items: flex-end; max-width: 80%; }
+  .row.bot { align-self: flex-start; align-items: flex-start; }
+  .bubble { padding: 14px 18px; border-radius: 24px; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; user-select: text; line-height: 1.5; }
+  .me .bubble { background: var(--me); border: 0; color: var(--me-ink); padding: 12px 18px; border-radius: 26px; }
+  .bot .bubble { background: var(--card); border: 0; }
+  .bot.cut .bubble { opacity: .55; }
+  .time { font-size: 12px; color: var(--muted); margin: 4px 6px 0; }
+  .bot .time { display: none; }
+  .bot.cut .time { display: block; }
+  .sys { align-self: center; color: var(--muted); font-size: 13px; text-align: center; margin: 10px 0 0; max-width: 92%;
+         background: var(--bg2); border-radius: 16px; padding: 6px 14px; }
+  .typing .bubble { color: var(--muted); font-size: 12px; letter-spacing: .1em; padding: 12px 18px; }
+  .empty { margin: 8px auto auto; color: var(--muted); text-align: center; font-size: 14px; line-height: 1.8; }
+  body.app .empty { margin: auto; }
+  footer { padding: 4px 12px 10px; flex: none; }
+
+  #ctl { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #ctl.none { display: none; }
+  #composer { display: flex; align-items: flex-end; gap: 4px; background: var(--pill); border: 1px solid transparent; border-radius: 32px;
+              padding: 6px 6px 6px 16px; }
+  #composer:focus-within { border-color: #3a3f4c; }
+  #input { flex: 1; resize: none; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; max-height: 160px;
+           padding: 10px 4px; min-height: 44px; }
+  #input::placeholder { color: var(--faint); }
+  .round { width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; flex: none; display: inline-flex;
+           align-items: center; justify-content: center; }
+  .round svg { width: 22px; height: 22px; }
+  #send { background: #fff; color: #000; width: 48px; height: 48px; margin-left: 2px; }
+
+  #attachBtn { background: transparent; color: var(--text); width: 40px; height: 40px; margin: 2px 0 2px -10px; }
+  #attachBtn:disabled { opacity: .35; cursor: default; }
+  body.dropping #msgs { outline: 2px dashed #8f98ff; outline-offset: -8px; }
+  body.dropping #msgs::after { content: "여기에 놓으면 구름에게 보내요 (사진·PDF·엑셀·한글·워드·글, 50MB)"; position: fixed; left: 50%; top: 45%;
+    transform: translate(-50%, -50%); background: #262A34; color: #fff; padding: 14px 18px; border-radius: 16px; font-size: 14px; pointer-events: none; }
+  #send:disabled { opacity: .35; cursor: default; }
+  #micBtn { background: var(--pill); color: var(--text); border: 1px solid transparent; }
+
+  #handBtn { width: 56px; height: 44px; margin: 0 1px; padding: 2px 0 0; flex-direction: column; gap: 2px; border-radius: 14px; background: transparent;
+             color: var(--text); border: 1px solid var(--line); font: inherit; font-size: 10.5px; line-height: 1.1; white-space: nowrap; letter-spacing: -.02em; }
+  #handBtn svg { width: 19px; height: 19px; }
+  #handBtn:hover { border-color: #3a3e4a; }
+  #handBtn.busy { background: #C0392B; color: #fff; border-color: transparent; }
+  #handBtn .stopIco { display: none; }
+  #handBtn.busy .goIco { display: none; }
+  #handBtn.busy .stopIco { display: inline; }
+  #micBtn.on { background: #2B1E08; color: var(--amber); border-color: var(--amber); }
+  #micBtn:disabled { opacity: .35; cursor: default; }
+
+  #tabs { display: flex; background: var(--tab); padding: 6px 0 4px; height: var(--tabh); flex: none; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent;
+         color: var(--faint); font: inherit; font-size: 11.5px; line-height: 1.2; cursor: pointer; position: relative; }
+  .tab svg { width: 24px; height: 24px; }
+  .tab.on { color: var(--text); font-weight: 700; }
+  .tab:hover { color: var(--text); }
+  .tab .badge { top: -2px; right: calc(50% - 24px); }
+
+  #scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); display: none; z-index: 20; }
+  #drawer { position: absolute; top: 0; bottom: 0; left: 0; width: min(80%, 320px); background: var(--bg); z-index: 21; display: none;
+            padding: 20px 18px 16px; flex-direction: column; gap: 2px; box-shadow: 8px 0 32px rgba(0, 0, 0, .5); }
+  body.drawer #scrim { display: block; }
+  body.drawer #drawer { display: flex; }
+  .dhead { display: flex; align-items: center; gap: 12px; padding: 4px 4px 16px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  #drawerFace { width: 52px; height: 52px; border-radius: 50%; background: var(--card) center/cover no-repeat; flex: none; }
+  .dhead b { display: block; font-size: 20px; }
+  .dhead small { color: var(--muted); font-size: 13px; }
+  .ditem { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 10px; border: 0; border-radius: 14px; background: transparent;
+           color: var(--text); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+  .ditem:hover { background: var(--card); }
+  .ditem svg { width: 22px; height: 22px; color: var(--muted); flex: none; }
+  .dsep { height: 1px; background: var(--line); margin: 8px 0; }
+  .dfoot { margin-top: auto; color: var(--faint); font-size: 12.5px; padding: 8px 10px 0; }
+
+  #settings { position: absolute; top: var(--top); bottom: var(--tabh); left: 0; right: 0; background: var(--bg); border: 0; border-radius: 0;
+              padding: 8px 20px 16px; overflow-y: auto; display: none; z-index: 5; }
+  body:not(.app) #drawer .appOnly { display: none; }
+  #settings.open { display: block; }
+  #settings h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .set[hidden] { display: none; }
+  .set small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  select { font: inherit; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 5px 10px; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; color: var(--muted); }
+  td, th { border-bottom: 1px solid #1f2128; padding: 4px 5px; text-align: right; font-weight: normal; }
+  td:first-child, th:first-child { text-align: left; }
+  #off { width: 100%; margin-top: 16px; font: inherit; padding: 12px; border-radius: 24px; border: 1px solid rgba(255, 123, 114, .45);
+         background: transparent; color: var(--red); cursor: pointer; }
+  #diag { color: var(--muted); font-size: 13px; margin-top: 8px; word-break: break-all; }
+  .hbtn { position: relative; }
+  .badge { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; border-radius: 9px; background: #D6004C; color: #fff;
+           font-size: 13px; line-height: 18px; text-align: center; padding: 0 4px; font-weight: 600; }
+  .panel { position: absolute; top: var(--top); bottom: var(--tabh); left: 0; right: 0; background: var(--bg); border: 0; border-radius: 0;
+           padding: 8px 20px 16px; overflow-y: auto; display: none; z-index: 6; }
+  .panel.open { display: block; }
+  .panel h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .job { border: 0; border-radius: 18px; padding: 10px 14px; margin: 8px 0; background: var(--card); }
+  .job .t { font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+  .job .s { font-size: 13px; color: var(--muted); }
+  .job .s.ok { color: var(--green); } .job .s.bad { color: var(--red); } .job .s.run { color: var(--accent-ink); }
+  .job .m { font-size: 13px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; word-break: break-all; max-height: 120px; overflow-y: auto; }
+  .bar { height: 4px; border-radius: 2px; background: #23262e; margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  .bar.ind i { width: 30%; animation: ind 1.4s ease-in-out infinite; }
+  @keyframes ind { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+  .sbtn { font: inherit; font-size: 13px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 16px;
+          padding: 4px 12px; cursor: pointer; }
+  .sbtn:hover { color: var(--text); border-color: #3a3e4a; }
+
+  #aiSet [hidden], #phoneSet [hidden] { display: none !important; }
+  .ai-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .ai-row select { flex: 1; min-width: 160px; }
+  .ai-role { margin-top: 14px; } .ai-role > b { display: block; font-size: 14px; font-weight: 600; } .ai-role .ai-row { margin-top: 6px; }
+  .ai-role small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; line-height: 1.5; } .ai-role small.bad { color: var(--red, #d9534f); }
+  .ai-adv { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .ai-add { margin-top: 10px; color: var(--accent-ink); border-color: var(--accent-ink); }
+  .ai-form { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+  .ai-h { font-weight: 700; margin-bottom: 8px; }
+  .ai-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ai-kinds .sbtn.on { color: var(--text); border-color: var(--accent-ink); background: rgba(127, 110, 255, .12); font-weight: 600; }
+  .ai-kinds .sbtn[disabled] { opacity: .45; cursor: not-allowed; }
+  .ai-keyk { margin-top: 8px; font-size: 13px; color: var(--muted); } .ai-keyk summary, #aiLocalKey summary { cursor: pointer; }
+  #aiLocalKey { margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .ai-note { font-size: 13px; color: var(--muted); margin: 8px 0 2px; white-space: pre-wrap; }
+  .ai-f { display: block; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .ai-f input[type=text], .ai-f input[type=password] { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 14px; }
+  .ai-chk { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; }
+  .ai-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .sbtn.ai-pri { color: #fff; background: var(--btn, #6b5cff); border-color: transparent; } .sbtn[disabled] { opacity: .5; cursor: default; }
+  .ai-st, .ai-res { font-size: 13px; margin-top: 8px; white-space: pre-wrap; line-height: 1.5; }
+  .ai-res.ok { color: var(--green, #2e9d5b); } .ai-res.bad, .ai-st.bad { color: var(--red, #d9534f); }
+  .ai-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px dashed var(--line); font-size: 14px; }
+  .ai-item small { display: block; color: var(--muted); font-size: 12px; } .ai-item .ai-btns { margin-top: 0; flex-shrink: 0; }
+  .qr-box { margin-top: 10px; text-align: center; } .qr-box svg { width: 210px; height: 210px; background: #fff; border-radius: 10px; }
+  .qr-code { font-size: 26px; letter-spacing: 3px; font-weight: 700; margin-top: 6px; } .qr-sub { font-size: 13px; color: var(--muted); }
+  .qr-ok { font-size: 16px; font-weight: 700; color: var(--green, #2e9d5b); margin-top: 8px; }
+
+  #vdetail { padding: 12px 0; border-bottom: 1px solid #1f2128; }
+  #vdetail summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  #vdetail summary::-webkit-details-marker { display: none; }
+  #vdetail summary small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  #vdetail .vd-arrow { color: var(--muted); font-size: 13px; flex-shrink: 0; }
+  #vdetail[open] .vd-arrow { transform: rotate(180deg); }
+  .vd-row { margin: 12px 0 2px; }
+  .vd-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+  .vd-head output { color: var(--accent-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .vd-row input[type="range"] { width: 100%; height: 26px; margin: 2px 0 0; accent-color: var(--accent); background: transparent; }
+  .vd-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .vd-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+  .vd-foot small { color: var(--muted); font-size: 13px; }
+  .fact { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #1f2128; font-size: 14px; }
+  .fact small { display: block; color: var(--muted); font-size: 13px; }
+  .diary { border-bottom: 1px solid #1f2128; padding: 8px 0; }
+  .diary summary { cursor: pointer; color: var(--text); font-size: 14px; }
+  .diary pre { white-space: pre-wrap; font: 13px/1.6 inherit; color: var(--muted); margin: 8px 0; }
+  .addrow { display: flex; gap: 8px; margin: 8px 0 12px; }
+  .addrow input { flex: 1; font: inherit; font-size: 14px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 12px 0 4px; }
+
+  #voBtn { display: flex; align-items: center; gap: 8px; width: fit-content; height: 36px; margin: 0; padding: 0 14px; border-radius: 18px;
+           font: inherit; font-size: 13px; font-weight: 500; color: var(--text); background: var(--bg2); border: 1px solid var(--line); cursor: pointer;
+           transition: background-color .15s, border-color .15s; }
+  .dfoot kbd { font: inherit; font-size: 12px; color: var(--text); border: 1px solid #343843; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--bg2); }
+  #voBtn:hover { background: var(--card); border-color: #343844; }
+  #voBtn:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
+  #voBtn .dt { display: block; flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 4px; background: #81C995; }
+  #voBtn.off .dt { background: none; border: 1.5px solid #E3B65C; }
+  #voBtn[hidden] { display: none; }
+
+  body { font-size: 17px; line-height: 1.6; }
+  .bubble { line-height: 1.65; }
+  .row.bot:has(> .bubble.ez) { max-width: 100%; width: 100%; }
+  .row.bot .bubble.ez { background: none; padding: 4px 4px 2px; border-radius: 0; white-space: normal; align-self: stretch; }
+  .typing .bubble { display: flex; align-items: center; gap: 10px; }
+  body.light { --bg: #F7F8FC; --bg2: #FFFFFF; --card: #FFFFFF; --line: #E3E5EF; --text: #16182A; --muted: #5A6072; --faint: #8A90A0;
+    --me: #E7E4FF; --me-ink: #1C1F4A; --pill: #FFFFFF; --pill-ink: #16182A; --tab: #FFFFFF; --accent: #4A55C8; --accent-ink: #3346C4;
+    --accent-dim: rgba(74, 85, 200, .3); --btn: #2C3482; --red: #E04848; --green: #1F8A57;
+    --ez-ink: #16182A; --ez-sub: #5A6072; --ez-card: #FFFFFF; --ez-line: #E3E5EF; --ez-acc: #4A55C8; --ez-acc2: #2C3482; --ez-accbg: #ECEEFF; --ez-link: #3346C4; --ez-chipbg: #F0F1F8; }
+  body:not(.light) { --ez-ink: #F2F3F5; --ez-sub: #A3A9B5; --ez-card: #1B1E26; --ez-line: #2E323D; --ez-acc: #8F9BFF; --ez-acc2: #C3C9FF; --ez-accbg: #262B45; --ez-link: #A9B8FF; --ez-chipbg: #252933; --ez-strong: #fff; }
+  body.light .bot .bubble { border: 1px solid var(--line); }
+  body.light .row.bot .bubble.ez { border: 0; }
+  body.light #composer { border-color: var(--line); box-shadow: 0 2px 14px rgba(30, 36, 90, .10); }
+  body.light #composer:focus-within { border-color: #B9BEE8; }
+  body.light #send { background: #2C3482; color: #fff; }
+  body.light #handBtn { border-color: rgba(20, 24, 60, .18); }
+  body.light #handBtn.busy { background: #C0392B; color: #fff; border-color: transparent; }
+  body.light #tabs { border-top: 1px solid var(--line); }
+  body.light #hero { border: 1px solid var(--line); }
+  body.light .sys { border: 1px solid var(--line); }
+  body.light #msgs { scrollbar-color: #c9ccd8 transparent; }
+  body.light #micBtn { border-color: var(--line); }
+  body.light #micBtn.on { background: #FFF4E0; color: #A35D00; border-color: #E8A33A; }
+  body.light .kc .chip, body.light .kc button.g, body.light .kc .opt, body.light .kc details.rep { background: rgba(20, 24, 60, .06); }
+  body.light .kc input[type=text], body.light .kc input[type=password] { border-color: rgba(20, 24, 60, .18); background: #fff; }
+  body.light .kc .cand, body.light .kc .fr, body.light .kc button.arow { border-top-color: rgba(20, 24, 60, .10); }
+  body.light .kc .exp { border-top-color: rgba(20, 24, 60, .2); }
+  body.light .kc .quote { border-left-color: rgba(20, 24, 60, .25); }
+  body.light td, body.light th, body.light .fact, body.light .diary, body.light #vdetail { border-bottom-color: var(--line); }
+  body.light .bar { background: #E3E5EF; }
+  body.light body.app #app, body.light.app #app { border-color: var(--line); }
+
+  body.chatResize #app { max-width: none; --gutter: calc((100% - 720px) / 2); }
+  body.chatResize #msgs { margin-inline: 5px; padding-inline: max(9px, calc(var(--gutter) - 5px)); }
+  body.chatResize footer { padding-inline: max(12px, var(--gutter)); }
+  body.chatResize #tabs { padding-inline: max(5px, var(--gutter)); padding-bottom: 5px; }
+  body.chatResize :is(#settings, .panel) { right: 5px; padding-right: 15px; }
+  body.chatResize #input { min-width: 0; }
+  body.chatResize #roomPanel { left: 5px; }
+  body.chatResize .bubble { max-width: 100%; }
+</style>
+<script src="/api/pan.js"></script>
+<link rel="stylesheet" href="/ui/공개판.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="pywebview-drag-region">
+    <div class="hleft pywebview-drag-region">
+      <button class="hbtn" id="menuBtn" title="메뉴" aria-label="메뉴" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3,18h18v-2H3v2zM3,13h18v-2H3v2zM3,6v2h18V6H3z"/></svg></button>
+      <div class="hspace pywebview-drag-region"></div>
+    </div>
+    <section id="hero" class="pywebview-drag-region">
+      <div id="avatar" class="off"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="who">
+        <div class="nrow"><span id="name">구름</span><span id="sdot"></span></div>
+        <div id="sline"><span id="stext">확인 중…</span></div>
+      </div>
+    </section>
+    <div class="hright">
+      <button class="hbtn appOnly" id="minBtn" title="작업 표시줄로 내리기" type="button">
+        <svg viewBox="0 0 20 20"><path d="M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <button class="hbtn appOnly" id="closeBtn" title="대화창 닫기 (얼굴은 계속 켜져 있음)" type="button">
+        <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+  </header>
+  <div id="stage"></div>
+  <div id="msgs"><div class="empty" id="empty">마이크 단추를 누르고 말씀하시거나<br>아래에 글로 써서 보내세요.</div></div>
+  <footer>
+    <div id="ctl" class="none">
+      <button id="voBtn" type="button" title="누르면 바뀝니다. 켜짐 = 내 목소리만 알아들음 / 꺼짐 = 다른 분·스피커 소리도 알아들음(저장·발송·삭제 같은 실행 확인은 내 목소리로만)" hidden></button>
+    </div>
+    <div id="composer">
+      <button class="round" id="attachBtn" title="사진·파일 보내기 (PDF·엑셀·한글·워드·글, 50MB · 창에 끌어 놓거나 Ctrl+V 로 그림 붙여넣기도 돼요)" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <input type="file" id="attachFile" multiple hidden accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.gif,.bmp,.pdf,.xlsx,.xlsm,.xls,.csv,.tsv,.hwp,.hwpx,.docx,.txt,.md,.log">
+      <textarea id="input" rows="1" placeholder="메시지 보내기" title="Enter 보내기 · Shift+Enter 줄바꿈"></textarea>
+      <button class="round" id="handBtn" type="button" title="화면 조작 — 구름에게 이 PC 화면 일을 시켜요 (Ctrl+Shift+G)" style="display:none">
+        <svg class="goIco" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.3 16.6h8.4a3.7 3.7 0 0 0 .5-7.36A5.1 5.1 0 0 0 5.3 8.5a4.05 4.05 0 0 0 1 8.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.2 11.2v9.6l2.3-2.2 1.7 3.5 1.7-.8-1.7-3.4 3.2-.2z" fill="currentColor" stroke="var(--pill)" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <svg class="stopIco" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+        <span id="handTxt">화면 조작</span></button>
+      <button class="round" id="micBtn" title="말로 대화 켜기/끄기" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z"/></svg></button>
+      <button class="round" id="send" title="보내기 (Enter · 줄바꿈은 Shift+Enter)" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4,12l1.41,1.41L11,7.83V20h2V7.83l5.58,5.59L20,12l-8,-8 -8,8z"/></svg></button>
+    </div>
+  </footer>
+  <nav id="tabs">
+    <button class="tab on" id="chatTab" type="button" title="대화">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20,2H4C2.9,2 2,2.9 2,4v18l4,-4h14c1.1,0 2,-0.9 2,-2V4C22,2.9 21.1,2 20,2zM20,16H6l-2,2V4h16V16z"/></svg>대화</button>
+    <button class="tab" id="roomBtn" title="AI 단톡방" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 4h12v9H8l-3 3v-3H3Z"/><path d="M18 8h3v9h-2v3l-3-3h-5v-1.500"/></svg>단톡방</button>
+    <button class="tab" id="jobsBtn" title="작업 센터 (오래 걸리는 일)" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/>
+      <path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>작업<span id="jobsBadge" class="badge" hidden></span></button>
+    <button class="tab" id="memBtn" title="기억" type="button">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.54,5.23l-1.39,-1.68C18.88,3.21 18.47,3 18,3H6c-0.47,0 -0.88,0.21 -1.16,0.55L3.46,5.23C3.17,5.57 3,6.02 3,6.5V19c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V6.5c0,-0.48 -0.17,-0.93 -0.46,-1.27zM12,17.5L6.5,12H10v-2h4v2h3.5L12,17.5zM5.12,5l0.81,-1h12l0.94,1H5.12z"/></svg>기억</button>
+    <button class="tab" id="gearBtn" title="설정" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>설정</button>
+  </nav>
+  <div id="scrim"></div>
+  <nav id="drawer" aria-label="메뉴">
+    <div class="dhead"><div id="drawerFace"></div><div><b>구름</b><small id="tagline"><span id="taglineText">내 음성 비서</span></small></div></div>
+    <button class="ditem" type="button" data-go="">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20,2H4C2.9,2 2,2.9 2,4v18l4,-4h14c1.1,0 2,-0.9 2,-2V4C22,2.9 21.1,2 20,2zM20,16H6l-2,2V4h16V16z"/></svg>대화</button>
+    <button class="ditem appOnly" id="screenDesk" type="button" data-go="@screen" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M7 21h10M12 18v3M9 8l6 3-3 1-1 3Z"/></svg>화면동행 · 이 PC</button>
+    <button class="ditem" type="button" data-go="jobsPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>작업 센터</button>
+    <button class="ditem" type="button" data-go="memPanel">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.54,5.23l-1.39,-1.68C18.88,3.21 18.47,3 18,3H6c-0.47,0 -0.88,0.21 -1.16,0.55L3.46,5.23C3.17,5.57 3,6.02 3,6.5V19c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V6.5c0,-0.48 -0.17,-0.93 -0.46,-1.27zM12,17.5L6.5,12H10v-2h4v2h3.5L12,17.5zM5.12,5l0.81,-1h12l0.94,1H5.12z"/></svg>기억</button>
+    <button class="ditem" type="button" data-go="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>설정</button>
+    <div class="dsep appOnly"></div>
+    <button class="ditem appOnly" type="button" data-go="@min">
+      <svg viewBox="0 0 20 20"><path d="M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>작업 표시줄로 내리기</button>
+    <button class="ditem appOnly" type="button" data-go="@close">
+      <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>대화창 닫기</button>
+    <div class="dfoot"><kbd>Enter</kbd> 보내기 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 줄바꿈</div>
+  </nav>
+  <div class="panel" id="roomPanel" style="padding:0;overflow:hidden"><iframe id="roomFrame" title="단톡방" data-src="/ui/room.html" style="display:block;width:100%;height:100%;border:0"></iframe></div>
+  <div id="settings">
+    <h2>설정 <button class="hbtn" id="setClose" type="button" title="닫기">
+      <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></h2>
+
+    <div class="set"><div>화면 밝기<small>밝게 = 흰 바탕·잘 보이는 글씨(기본) / 어둡게 = 밤에 눈부시지 않게. 이 기기에만 기억해요.</small></div><select id="themeSel" onchange="try{localStorage.setItem('jv_theme',this.value)}catch(e){};themeApply()"><option value="light">밝게(기본)</option><option value="dark">어둡게</option></select></div>
+    <div class="set" hidden><div>모습(스타일)<small>얼굴 / 구슬 / 파티클 / HUD</small></div><select id="style"></select></div>
+
+    <div class="set" style="display:block" id="aiSet"><div>AI 모델<small>대화에 쓰는 AI 를 골라요. 내 그래픽카드로 돌리는 AI 나 클라우드 AI 열쇠를 연결할 수 있어요.</small></div>
+
+      <div class="ai-role"><b><label for="brain">구름 대화 AI</label></b>
+        <div class="ai-row"><select id="brain"></select><label class="ai-adv"><input type="checkbox" id="brainAdv"> 고급 모델도 보기</label></div>
+        <small id="brainNote">바꾸면 다음 말부터 바로 적용돼요.</small></div>
+      <div class="ai-role"><b><label for="screenBrain">화면 조작 AI</label></b>
+        <div class="ai-row"><select id="screenBrain" disabled></select></div>
+        <small id="screenBrainNote">확인 중…</small></div>
+      <div class="ai-role"><b><label for="phoneBrain">전화 AI</label></b>
+        <div class="ai-row"><select id="phoneBrain" disabled></select></div>
+        <small id="phoneBrainNote">확인 중…</small></div>
+      <div id="myAiList"></div>
+      <button class="sbtn ai-add" id="myAiAdd" type="button">+ 내 AI 모델 추가</button>
+      <div id="myAiForm" class="ai-form" hidden>
+        <div class="ai-h">어떤 AI 를 연결할까요?</div>
+        <div class="ai-kinds" id="aiKinds"></div>
+        <details class="ai-keyk" id="aiKeyKinds" open><summary>클라우드 AI — 내 열쇠(API 키)로 연결</summary><div class="ai-kinds" id="aiKinds2"></div></details>
+        <div id="aiKindNote" class="ai-note"></div>
+        <div id="aiSubBox" hidden><div id="aiSubSt" class="ai-st"></div>
+          <div class="ai-btns"><button class="sbtn" type="button" id="aiSubLogin">로그인 창 열기</button><button class="sbtn" type="button" id="aiSubRe">다시 확인</button></div></div>
+        <label class="ai-f" id="aiAddrRow">주소<input type="text" id="aiAddr" placeholder="예: localhost:8080 (http·/v1 은 빼도 돼요)" autocomplete="off" spellcheck="false"></label>
+        <label class="ai-f" id="aiKeyRow">API 키<input type="password" id="aiKey" placeholder="키를 붙여 넣으세요 — 이 PC 구름에만 잠가 저장" autocomplete="off"></label>
+        <details id="aiLocalKey"><summary>고급: 열쇠(API 키)가 필요한 서버</summary><label class="ai-f">열쇠<input type="password" id="aiKey2" placeholder="없으면 비워 두세요" autocomplete="off"></label></details>
+        <div class="ai-f" id="aiModelRow">모델<div class="ai-row"><select id="aiModelSel"><option value="">(불러오기를 눌러 주세요)</option></select><button class="sbtn" type="button" id="aiLoad">모델 불러오기</button></div>
+          <input type="text" id="aiModel" placeholder="목록에 없으면 직접 입력" autocomplete="off" spellcheck="false"></div>
+        <label class="ai-f">별명<input type="text" id="aiName" placeholder="예: 내 PC AI" maxlength="24" autocomplete="off"></label>
+        <label class="ai-chk"><input type="checkbox" id="aiThink" checked> 생각 켜기(최대로 — 서버가 못 받으면 자동으로 꺼요)</label>
+        <div class="ai-btns"><button class="sbtn" type="button" id="aiTest">연결 시험</button><button class="sbtn ai-pri" type="button" id="aiSave" disabled>저장</button><button class="sbtn" type="button" id="aiCancel">닫기</button></div>
+        <div id="aiResult" class="ai-res"></div>
+      </div>
+    </div>
+
+    <div class="set" style="display:block" id="phoneSet"><div>핸드폰 연결<small>폰에 깐 구름 앱을 이 구름과 이어요. 구름 앱의 [QR 찍어서 연결](앱 0.1.62부터)이나 폰 기본 카메라로 QR 을 찍으면 바로 연결돼요. (구름 설치가 끝날 때 나오는 QR 은 플레이스토어 설치용이고, 이 QR 은 이미 깐 앱을 연결하는 용도예요.)</small></div>
+      <div class="ai-btns"><button class="sbtn" type="button" id="phoneQrBtn">QR 띄우기</button></div>
+      <div id="phoneQrBox" class="qr-box" hidden></div>
+      <div id="phoneDevs"></div>
+    </div>
+    <div class="set"><div>이름 부르기 모드<small>대화를 켜 둔 채 '구름아'라고 부른 말에만 대답합니다(문장 어디서든). 구름이 답한 뒤 잠깐은 이름 없이도 대답. 부르지 않은 주변 말은 2분만 메모리에 두고 저장하지 않습니다.</small></div><input type="checkbox" id="wake"></div>
+    <div class="set"><div>목소리 인증 <small id="voiceNote">내 목소리일 때만 알아듣습니다. 엄격 = 더 깐깐하게 / 끄기 = 다른 분도 대화 가능. 끄기여도 저장·발송 같은 쓰기의 마지막 '응'은 내 목소리로만.</small></div><select id="voiceMode"><option>보통</option><option>엄격</option><option>끄기</option></select></div>
+    <div class="set"><div>말 속도<small id="speedNote">구름이 말하는 빠르기(목소리 높이는 그대로). 폰·노트북 모두 같게, 다음 문장부터 바로. 말로 '1.2배로'·'원래 속도로'도 됩니다.</small></div><span id="speedBtns" style="display:flex;gap:6px;flex-shrink:0"><button class="sbtn" type="button" data-speed="1.0">1.0</button><button class="sbtn" type="button" data-speed="1.2">1.2</button><button class="sbtn" type="button" data-speed="1.4">1.4</button></span></div>
+    <details id="vdetail"><summary><div>목소리 세부 설정<small id="vdNote">억양 변화·소리 잔결·같은 소리 되풀이 줄이기·문장 사이 쉼. 바꾸면 다음 문장부터 바로(다시 켜지 않음).</small></div><span class="vd-arrow" aria-hidden="true">▼</span></summary>
+      <div class="vd-row"><div class="vd-head"><label for="vdTemp">억양 변화(온도)</label><output id="vdTempV"></output></div>
+        <input type="range" id="vdTemp" data-key="temperature" min="0.3" max="1.0" step="0.05"><div class="vd-ends"><span>늘 비슷하게</span><span>변화 많게</span></div></div>
+      <div class="vd-row"><div class="vd-head"><label for="vdSub">소리 잔결(세부 온도)</label><output id="vdSubV"></output></div>
+        <input type="range" id="vdSub" data-key="sub_temperature" min="0.5" max="1.1" step="0.05"><div class="vd-ends"><span>매끈하게</span><span>거칠게</span></div></div>
+      <div class="vd-row"><div class="vd-head"><label for="vdRep">되풀이 줄이기(반복 벌점)</label><output id="vdRepV"></output></div>
+        <input type="range" id="vdRep" data-key="repetition_penalty" min="1.0" max="1.3" step="0.01"><div class="vd-ends"><span>약하게</span><span>강하게</span></div></div>
+      <div class="vd-row"><div class="vd-head"><label for="vdGap">문장 사이 쉼</label><output id="vdGapV"></output></div>
+        <input type="range" id="vdGap" data-key="문장_쉼_초" min="0" max="1" step="0.05"><div class="vd-ends"><span>0초(예전과 같음)</span><span>1초</span></div></div>
+      <div class="vd-foot"><small id="vdMsg"></small><button class="sbtn" id="vdReset" type="button">기본값으로</button></div>
+    </details>
+    <div class="set"><div>끼어들기 감도<small id="bargeNote">구름이 말하는 중에 옆 사람 말소리가 들리면 멈추는 정도. 숫자가 클수록 주변 말에 덜 멈춥니다 — 0.3 보통 · 0.4 시끄러운 곳 · 0.5 아주 시끄러운 곳(0.5 는 내 말도 작게 하시면 덜 멈출 수 있어요). '그만'·'멈춰'·'잠깐'은 어느 단계든 항상 멈춥니다. 말로 '끼어들기 감도 0.4로'도 됩니다.</small></div><span id="bargeBtns" style="display:flex;gap:6px;flex-shrink:0"><button class="sbtn" type="button" data-barge="0.3" title="보통">0.3</button><button class="sbtn" type="button" data-barge="0.4" title="시끄러운 곳">0.4</button><button class="sbtn" type="button" data-barge="0.5" title="아주 시끄러운 곳">0.5</button></span></div>
+    <div class="set hwOnly" style="display:none"><div><span id="hwTitle">호출어 '구름'</span><small id="hwNote">대기 중엔 소리를 본체로 보내지 않고 이 노트북 안에서 '구름'만 기다립니다. 부르면 삑 소리 뒤 대화. '조용히 해'·'대기'·'그만 들어'라고 하면 다시 대기.</small></div><input type="checkbox" id="hwOn"></div>
+    <div class="set hwOnly" style="display:none"><div>이름으로 깨우기<small id="hwNameNote">대기 중 비서 이름('구름아')으로 불러도 깨어납니다. 이 노트북 가까이의 말소리 마디를 본체(구름 PC)로 보내 이름을 부른 말인지 확인합니다(저장하지 않음). 끄면 예전처럼 '구름'만.</small></div><input type="checkbox" id="hwName"></div>
+    <div class="set hwOnly" style="display:none"><div>호출어 감도<small>낮음 = 잘못 깨는 일 적음 / 높음 = 작게 불러도 깸</small></div><select id="hwLevel"><option>낮음</option><option>보통</option><option>높음</option></select></div>
+    <div class="set hwOnly" style="display:none"><div>자동 대기<small>대화 중 말이 없으면 이 시간 뒤 대기로 돌아갑니다(작업이 진행 중이면 기다림).</small></div><select id="hwIdle"><option value="30">30초</option><option value="60">1분</option><option value="120">2분</option><option value="300">5분</option><option value="0">안 함</option></select></div>
+    <div class="set appOnly"><div>받아쓰기 단축키<small id="dictNote">키를 누른 채 말하고 떼면, 그 말을 지금 커서 자리에 붙여 넣습니다.</small></div><span id="dictKey" style="color:var(--accent-ink);font-size:14px">F9</span></div>
+    <div class="set appOnly" id="handSet" style="display:none"><div>화면 조작 단축키<small id="handNote">누르면 화면 위 가운데에 '구름에게 시킬 일' 칸이 떠요. 구름이 이 PC 화면을 조작하는 동안 ■ 또는 Esc 로 바로 멈춰요. 대화창 '화면 조작' 단추나 알림 영역 구름 아이콘 → '화면 조작 시작'으로도 열려요.</small></div><span id="handKey" style="color:var(--accent-ink);font-size:14px;white-space:nowrap">Ctrl+Shift+G</span></div>
+    <div class="set"><div>글 답도 소리로 읽기<small>끄면(기본) 글로 보낸 말의 답은 글로만 와요(소리 없음 — 공공장소에서도 안심). 마이크로 말하면 소리로 답해요.</small></div><input type="checkbox" id="typedVoice"></div>
+    <div class="set"><div>이어폰 모드<small>이어폰을 쓰면 켜 주세요. 말씀하시면 구름이 바로 멈춥니다.</small></div><input type="checkbox" id="headset"></div>
+    <div class="set"><div>켜지면 바로 대화 시작<small>구름이 준비되면 마이크를 자동으로 켭니다.</small></div><input type="checkbox" id="autostart"></div>
+    <div class="set appOnly" id="faceShowRow"><div><span id="faceShowT">얼굴 창 보이기</span><small id="faceShowN">화면 오른쪽 아래 떠 있는 얼굴</small></div><input type="checkbox" id="faceShow" checked></div>
+    <div class="set" style="display:block"><div>응답 시간 <small id="lat">아직 응답 없음 — 말을 마친 순간부터 구름 첫 소리까지</small></div>
+      <table id="lt"><thead><tr><th>턴</th><th>받아쓰기</th><th>말끝 판단</th><th>두뇌 첫 글자</th><th>첫 소리</th></tr></thead><tbody></tbody></table></div>
+    <div id="diag"></div>
+    <div class="set" style="display:block"><div>앱·서비스 연결<small>모든 기기 공통 — 연결 정보는 이 PC 구름 한 곳에만 있어요. 어느 기기(PC·폰)에서 연결하거나 끊어도 모든 기기 구름에 바로 똑같이 보이고 쓸 수 있어요.</small></div><div id="kcSites" style="margin-top:6px"></div></div>
+    <div class="set" style="display:block"><div>저장된 로그인<small>로그인 카드에서 '저장해 두기'를 켠 곳이에요. 비밀번호는 구름 PC 에만 윈도우 계정 열쇠(DPAPI)로 암호화돼 있고, 구름 크롬 로그인 칸에 넣을 때만 풀어요. 화면·기록·알림·두뇌에는 보이지 않아요.</small></div><div id="kcLogins" style="margin-top:6px"></div></div>
+    <div class="set" style="display:block"><div>연결해 둔 소셜 계정<small>카카오·네이버·구글 같은 계정으로 한 번 로그인해 두면 다른 사이트도 그 계정으로 바로 연결돼요. 로그인 기록은 구름 PC 에만 윈도우 계정 열쇠(DPAPI)로 암호화돼 있어요. 지우면 다음엔 다시 로그인해요.</small></div><div id="kcSocials" style="margin-top:6px"></div></div>
+    <div class="set" style="display:block"><div>간편인증 정보(정부24)<small>정부24 보조금24 같은 간편인증 때 구름이 이름·생년월일·휴대폰 번호를 넣고 '인증 요청'만 눌러요. 승인은 늘 내 폰에서 해요. 구름 PC 에만 윈도우 계정 열쇠(DPAPI)로 암호화돼 있고, 두뇌·기록·알림에는 가린 것만 보여요.</small></div><div id="kcProf" style="margin-top:6px"></div></div>
+    <button id="off" type="button">구름 끄기</button>
+  </div>
+  <div id="jobsPanel" class="panel">
+    <h2>작업 센터 <button class="hbtn" data-close="jobsPanel" type="button" title="닫기">
+      <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></h2>
+    <div class="sub">오래 걸리는 일이 여기에 보여요. 끝나면 구름이 알려 드립니다.</div>
+    <div id="jobList"><div class="empty">아직 작업이 없습니다.</div></div>
+  </div>
+  <div id="memPanel" class="panel">
+    <h2>기억 <button class="hbtn" data-close="memPanel" type="button" title="닫기">
+      <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></h2>
+    <div class="sub">구름이 기억하는 것 — 말로 "○○ 기억해" / "○○ 잊어". 비밀번호·카드번호는 가려서 저장됩니다.</div>
+    <div class="addrow"><input id="memAdd" placeholder="직접 적어서 기억시키기"><button class="sbtn" id="memAddBtn" type="button">추가</button></div>
+    <div id="factList"></div>
+    <div class="sub">대화 일기 (대화가 끝나면 짧게 요약해 날짜별로 저장)</div>
+    <div id="diaryList"></div>
+  </div>
+</div>
+<script src="/ui/engine.js?v=20261224a"></script>
+<script src="/ui/easy.js?v=20261224a"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const IS_APP = Q.get("app") === "1";
+const REMOTE = Q.get("remote") === "1";
+document.body.classList.add(IS_APP ? "app" : "browser");
+function themeApply() { let t = "light"; try { t = localStorage.getItem("jv_theme") || "light"; } catch (e) {} document.body.classList.toggle("light", t !== "dark");
+  const m = document.querySelector('meta[name=color-scheme]'); if (m) m.content = t !== "dark" ? "light" : "dark"; const sel = document.getElementById("themeSel"); if (sel) sel.value = t; }
+themeApply();
+if (REMOTE) {
+  document.getElementById("off").textContent = "구름 접속 프로그램 끄기 (본체는 그대로)";
+  document.getElementById("taglineText").textContent = "원격 접속";
+}
+const LS = JarvisEngine.LS;
+const api = () => (window.pywebview && window.pywebview.api) || null;
+
+let stageOrb = null;
+const eng = JarvisEngine.create({autostart: Q.get("auto") === "1"});
+window.__chat = eng;
+
+const msgs = $("msgs"), rows = new Map();
+const hhmmss = (ts) => { const d = new Date(ts), z = (n) => String(n).padStart(2, "0"); return z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()); };
+const hhmm = (ts) => hhmmss(ts).slice(0, 5);
+let lastMe = null;
+function timeText(ts, cut, read) { return hhmm(ts) + (cut ? " · 말 끊음" : "") + (read ? " · 읽음" : ""); }
+function markRead() { if (lastMe && lastMe.isConnected) { lastMe.dataset.read = "1"; const it = eng.history.find((x) => x.id === lastMe.dataset.id); lastMe.querySelector(".time").textContent = timeText(it ? it.ts : Date.now(), false, true); } lastMe = null; }
+function nearBottom() { return msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80; }
+function renderItem(it) {
+  const stick = nearBottom();
+  $("empty") && $("empty").remove();
+  let el;
+  if (it.kind === "sys") { el = document.createElement("div"); el.className = "sys"; el.textContent = it.text; }
+  else {
+    el = document.createElement("div"); el.className = "row " + it.kind + (it.cut ? " cut" : "");
+    const b = document.createElement("div"); b.className = "bubble"; bbSet(b, it.text, it.kind);
+    const t = document.createElement("div"); t.className = "time"; t.textContent = timeText(it.ts, it.cut, it.kind === "me" && !!it.sync) + (it.dev && it.kind === "me" ? " · " + it.dev : "");
+    b.title = hhmmss(it.ts); el.dataset.id = it.id;
+    el.append(b, t);
+    if (it.kind === "me") lastMe = it.sync ? null : el; else if (it.kind === "bot" && !it.sync) markRead();
+  }
+  msgs.appendChild(el); rows.set(it.id, el);
+  while (msgs.children.length > 220) { msgs.removeChild(msgs.firstChild); }
+  typingSync(); chipSync();
+  if (stick) msgs.scrollTop = msgs.scrollHeight;
+}
+function updateItem(id, text, cut) {
+  const el = rows.get(id); if (!el) return;
+  const stick = nearBottom();
+  bbSet(el.querySelector(".bubble"), text, el.classList.contains("bot") ? "bot" : "");
+  el.classList.toggle("cut", !!cut);
+  const it = eng.history.find((x) => x.id === id);
+  if (it) el.querySelector(".time").textContent = timeText(it.ts, cut, el.dataset.read === "1");
+  if (it && it.lead) { el.querySelector(".bubble").style.cssText = "opacity:.62;font-size:.86em"; el.querySelector(".time").textContent = ""; }
+  if (stick) msgs.scrollTop = msgs.scrollHeight;
+}
+function bbSet(b, text, kind) { const t = text || "…";
+  if (kind === "bot" && window.EasyAnswer && text) { b.classList.add("ez"); b.innerHTML = EasyAnswer.render(t, {chips: false}); setTimeout(chipSync, 0); return; }
+  if (kind === "bot" && t.includes("**")) b.innerHTML = kcE(t).replace(/\*\*([^*\n]{1,80}?)\*\*/g, "<strong>$1</strong>").replace(/\*\*/g, ""); else b.textContent = t; }
+function chipSync() {
+  if (!window.EasyAnswer) return;
+  document.querySelectorAll("#msgs .ez-chips").forEach((x) => x.remove());
+  const S = eng.S; if (S && ["think", "helper"].includes(S.vstate)) return;
+  const lb = [...document.querySelectorAll("#msgs .row.bot .bubble.ez")].pop(); const last = lb && lb.closest(".row"); if (!last) return;
+  const it = eng.history.find((x) => String(x.id) === last.dataset.id); if (!it) return;
+  const h = EasyAnswer.render(it.text || "", {chips: true}); const m = h.match(/<div class="ez-chips">[\s\S]*<\/div>$/);
+  if (m) last.querySelector(".bubble").insertAdjacentHTML("beforeend", m[0]);
+}
+if (window.EasyAnswer) { EasyAnswer.onChip = (t) => { if (eng.S.ready) eng.sendText(t); }; EasyAnswer.onConn = () => { if (eng.S.ready) eng.sendText("연결할 수 있는 것 알려 줘"); }; }
+function renderAll() { msgs.innerHTML = ""; rows.clear(); lastMe = null; eng.history.forEach(renderItem); typingSync(); msgs.scrollTop = msgs.scrollHeight; }
+function typingSync() {
+  const S = eng.S, on = !!S.connected && ["think", "helper"].includes(S.vstate);
+  let el = document.getElementById("typing");
+  if (!on) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "typing"; el.className = "row bot typing"; el.setAttribute("aria-label", "생각 중");
+             const b = document.createElement("div"); b.className = "bubble"; b.textContent = "● ● ●"; el.appendChild(b); }
+  if (window.EasyAnswer) { const st = S.searchLab ? 2 : (S.turnText ? 3 : 1);
+    const h = "<span>● ● ●</span>" + EasyAnswer.steps(st, S.searchLab || "") ; const b = el.querySelector(".bubble"); if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; } }
+  if (msgs.lastChild !== el) { const stick = nearBottom(); msgs.appendChild(el); if (stick) msgs.scrollTop = msgs.scrollHeight; }
+}
+function showLatency(L) {
+  if (!L) return;
+  $("lat").textContent = "이번 응답: 말 끝 → 첫 소리 " + (L.total_ms / 1000).toFixed(2) + "초";
+  const p = L.parts || {}, tr = document.createElement("tr");
+  [L.turn, p.asr, p.turn_end, p.llm_first, p.first_audio].forEach(v => { const td = document.createElement("td"); td.textContent = (v ?? "-"); tr.appendChild(td); });
+  $("lt").tBodies[0].prepend(tr);
+}
+
+const LABEL = { offline: "", idle: "온라인 · 대기", listen: "온라인 · 듣는 중", user: "말씀 듣는 중", think: "생각 중",
+                helper: "도우미에게 확인 중", speak: "말하는 중" };
+function renderState() {
+  const S = eng.S, v = S.vstate;
+  $("stext").textContent = S.connecting ? "연결 중…" : v === "offline" ? (S.readyText || "꺼짐")
+                         : (v === "idle" && S.standby) ? "대기 · '" + (window.callForm || String)((S.hw && S.hw.name) || "구름") + "'라고 부르세요"
+                         : (S.textOnly && S.connected && (v === "listen" || v === "speak" || v === "user")) ? "글 대화 · 소리 없음" : LABEL[v];
+  $("sdot").className = v === "offline" ? "" : (["think", "helper", "speak", "user"].includes(v) || S.connecting) ? "busy" : "on";
+  $("avatar").classList.toggle("off", v === "offline");
+  $("avatar").classList.toggle("quiet", !["speak", "user", "listen"].includes(v));
+  typingSync();
+  const busyNow = ["think", "helper"].includes(v); if (busyNow !== window.__chipBusy) { window.__chipBusy = busyNow; chipSync(); }
+  $("micBtn").classList.toggle("on", !!(S.connected || S.connecting) && !S.textOnly);
+  $("micBtn").disabled = !S.ready && !S.connected;
+  $("micBtn").title = S.connected && !S.textOnly ? "말로 대화 끄기" : (S.textOnly ? "말로 대화로 바꾸기(지금은 글 대화 — 소리 없음)" : "말로 대화 켜기");
+  $("send").disabled = (!S.ready && !deskCommand($("input").value.trim())) || !$("input").value.trim();
+  $("headset").checked = !!S.headset;
+  const g = S.gum;
+  $("diag").textContent = (g ? (g.ok ? `마이크: ${g.label || "켜짐"} · 에코제거 ${g.settings && g.settings.echoCancellation ? "켬" : "끔"}` : `마이크 오류: ${g.err}`) : "마이크: 아직 안 켬")
+    + (S.brain ? ` · AI 모델 ${brainLabel(S.brain)}` : "")
+    + (S.link ? ` · 본체 ${S.link["주소"]} (${S.link["방식"]})` + (S.link["버전"] ? ` · 접속 프로그램 ${S.link["버전"]}` : "") : "")
+    + (stageOrb ? ` · 화면 ${stageOrb.fps}fps` : "") + (REMOTE ? " · 원격 접속 프로그램" : IS_APP ? " · 프로그램 모드" : " · 브라우저 모드");
+  if (S.ui && S.ui["두뇌목록"]) brainFill(S.ui);
+}
+eng.on((ev) => {
+  if (ev.type === "state") renderState();
+  else if (ev.type === "sync") { renderAll(); renderState(); showLatency(eng.S.lastLatency); }
+  else if (ev.type === "item") renderItem(ev.item);
+  else if (ev.type === "item_update") updateItem(ev.id, ev.text, ev.cut);
+  else if (ev.type === "latency") showLatency(ev.latency);
+  else if (ev.type === "viz") viz = ev;
+});
+
+let faceVer = null;
+async function faceRefresh() {
+  try {
+    const j = await (await fetch("/api/face/state", {cache: "no-store"})).json();
+    if (!j || !j.ok || !j["버전"] || j["버전"] === faceVer) return;
+    const url = "/api/face.png?v=" + encodeURIComponent(j["버전"]);
+    const im = new Image();
+    im.onload = () => { faceVer = j["버전"]; const a = $("avatar"); a.style.backgroundImage = 'url("' + url + '")'; a.classList.add("hasface");
+                        a.title = "구름" + (j["이름"] ? " · " + j["이름"] : "");
+                        const df = $("drawerFace"); if (df) df.style.backgroundImage = 'url("' + url + '")'; };
+    im.src = url;
+  } catch (e) { }
+}
+faceRefresh(); setInterval(faceRefresh, 15000);
+
+let viz = {mic: 0, out: 0};
+const bars = Array.from(document.querySelectorAll("#avatar i"));
+(function anim(t) {
+  requestAnimationFrame(anim);
+  const S = eng.S;
+  let lv = 0;
+  if (!IS_APP && S.connected) viz = eng.levels();
+  if (S.vstate === "speak") lv = viz.out; else if (S.vstate === "user" || S.vstate === "listen") lv = viz.mic * 0.8;
+  const base = S.vstate === "offline" ? 0.15 : 0.25;
+  bars.forEach((b, i) => {
+    const wob = 0.5 + 0.5 * Math.sin(t / 180 + i * 1.3);
+    const think = (S.vstate === "think" || S.vstate === "helper") ? 0.35 * (0.5 + 0.5 * Math.sin(t / 120 - i * 0.9)) : 0;
+    const h = [0.45, 0.75, 1, 0.75, 0.45][i] * (base + lv * 0.9 * (0.6 + 0.4 * wob) + think);
+    const cap = faceVer ? 10 : 24;
+    b.style.height = Math.max(3, Math.min(cap, cap * h)) + "px";
+  });
+})(0);
+
+const input = $("input");
+function fitInput() { input.style.height = "auto"; input.style.height = Math.min(110, input.scrollHeight) + "px"; }
+function autosize() { fitInput(); renderState(); }
+function initChatResize() {
+  const a = api();
+  if (!IS_APP || typeof a?.resize_chat !== "function" || document.body.classList.contains("chatResize")) return;
+  document.body.classList.add("chatResize");
+  function edge(e) {
+    const x = e.clientX, y = e.clientY, r = innerWidth - x, b = innerHeight - y;
+    if (x >= 6 && y >= 6 && r > 6 && b > 6) return "";
+    if (e.target.closest("button, a, input, textarea, select, label, [role=button]")) return "";
+    return (y < 14 ? "n" : b <= 14 ? "s" : "") + (x < 14 ? "w" : r <= 14 ? "e" : "");
+  }
+  window.addEventListener("mousemove", (e) => {
+    const dir = edge(e);
+    document.body.style.cursor = dir ? dir + "-resize" : "";
+  }, true);
+  window.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const dir = edge(e);
+    if (!dir) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    a.resize_chat(dir).catch(console.warn);
+  }, true);
+  document.querySelector("header").addEventListener("dblclick", (e) => {
+    if (e.button !== 0 || edge(e) || e.target.closest("button, #hero") || typeof a.toggle_chat_maximize !== "function") return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    a.toggle_chat_maximize().catch(console.warn);
+  }, true);
+  window.addEventListener("resize", fitInput);
+}
+window.addEventListener("pywebviewready", initChatResize);
+initChatResize();
+input.addEventListener("input", autosize);
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
+function deskCommand(t) {
+  return IS_APP && !REMOTE && /^(?:구름아\s*)?화면\s*동행(?:\s|$|[:：])/.test(t);
+}
+if (IS_APP && !REMOTE) $("screenDesk").style.display = "flex";
+async function openScreenDesk(t) {
+  const bridge = api();
+  if (!bridge || !bridge.screen_companion) {
+    attSys("구름을 다시 열어 주세요. 일반 대화로 전달하지 않았습니다."); return;
+  }
+  const goal = t.replace(/^(?:구름아\s*)?화면\s*동행\s*[:：]?\s*/, "").trim();
+  try {
+    const code = await bridge.screen_companion(goal);
+    if (code === "sent") {
+      if (t && input.value.trim() === t) { input.value = ""; autosize(); }
+      attSys("화면동행에서 창을 고르고 공유를 시작하세요. 목표를 확인한 뒤 Enter를 누르세요.");
+    } else if (code === "already") attSys("이미 열린 화면동행에서 목표를 입력하세요.");
+    else if (code === "invalid") attSys("목표는 280자 이내 한 줄로 입력하세요.");
+    else attSys("이 PC에서 화면동행을 시작할 수 없습니다.");
+  } catch (_) { attSys("화면동행 연결을 확인하세요. 일반 대화로 전달하지 않았습니다."); }
+}
+function send() {
+  const t = input.value.trim();
+  if (deskCommand(t)) { openScreenDesk(t); return; }
+  if (!t || !eng.S.ready) return;
+  eng.sendText(t); input.value = ""; autosize();
+}
+$("send").onclick = send;
+$("micBtn").onclick = () => eng.toggle();
+
+const ATT_MAX = 50 * 1024 * 1024;
+const ATT_KIND = {"사진": "jpg jpeg png webp heic heif gif bmp", "PDF": "pdf", "엑셀": "xlsx xlsm xls csv tsv", "한글": "hwp hwpx", "워드": "docx", "글": "txt md log"};
+function attKind(name) { const e = String(name || "").split(".").pop().toLowerCase(); return Object.keys(ATT_KIND).find((k) => ATT_KIND[k].split(" ").includes(e)) || null; }
+function attSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : n >= 1024 ? Math.round(n / 1024) + "KB" : n + "B"; }
+function attSys(t) { if (eng.sys) eng.sys(t); else alert(t); }
+let attBusy = false;
+async function sendFiles(list) {
+  const files = Array.from(list || []).slice(0, 5);
+  if (!files.length || attBusy) return;
+  if (!eng.S.ready) { attSys("구름이 아직 준비 중입니다. 잠시 후 다시 보내 주세요."); return; }
+  if ((list.length || 0) > 5) attSys("한 번에 5개까지만 보내요 — 앞 5개만 보낼게요.");
+  attBusy = true; $("attachBtn").disabled = true;
+  const text = input.value.trim();
+  const done = [];
+  try {
+    for (const f of files) {
+      const kind = attKind(f.name);
+      if (!kind) { attSys(`'${f.name}' 은(는) 아직 못 읽는 형식이에요. 사진·PDF·엑셀(xlsx·xls·csv)·한글(hwp·hwpx)·워드(docx)·글(txt)`); continue; }
+      if (f.size > ATT_MAX) { attSys(`'${f.name}' 이(가) 너무 커요(${attSize(f.size)}, 50MB 까지)`); continue; }
+      if (!f.size) { attSys(`'${f.name}' 은(는) 빈 파일이에요`); continue; }
+      $("stext").textContent = `파일 올리는 중… ${f.name}`;
+      try {
+        let r = await fetch("/api/attach", {method: "POST", headers: {"Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(f.name)}, body: f});
+        if (r.status === 415 && f.size <= 8 * 1048576) {
+          const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1] || ""); fr.onerror = () => no(fr.error); fr.readAsDataURL(f); });
+          r = await fetch("/api/attach", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"이름": f.name, "내용": b64})});
+        }
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok && j.id) done.push({id: j.id, label: `${j["이름"] || f.name} · ${kind} · ${attSize(j["크기"] || f.size)}`});
+        else attSys(`'${f.name}' 을(를) 못 보냈어요: ` + (j["오류"] || (r.status === 404 || r.status === 415 ? "구름 본체가 아직 옛 판이에요(본체 다시 켜기 필요)" : "오류 " + r.status)));
+      } catch (e) { attSys(`'${f.name}' 을(를) 못 보냈어요(연결 확인): ` + e.message); }
+    }
+    if (done.length) { eng.sendText(text, done); if (text) { input.value = ""; autosize(); } }
+  } finally { attBusy = false; $("attachBtn").disabled = false; renderState(); }
+}
+$("attachBtn").onclick = () => $("attachFile").click();
+$("attachFile").onchange = (e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; sendFiles(fs); };
+let dragDepth = 0;
+const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+window.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; document.body.classList.add("dropping"); });
+window.addEventListener("dragover", (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+window.addEventListener("dragleave", (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dropping"); } });
+window.addEventListener("drop", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; document.body.classList.remove("dropping"); sendFiles(e.dataTransfer.files); });
+input.addEventListener("paste", (e) => {
+  const items = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => /^image\//.test(f.type));
+  if (!items.length) return;
+  e.preventDefault();
+  const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
+  sendFiles(items.map((f, i) => new File([f], f.name && f.name !== "image.png" ? f.name : `붙여넣은 그림_${stamp}${i ? "_" + i : ""}.` + ((f.type.split("/")[1] || "png").replace("jpeg", "jpg")), {type: f.type})));
+});
+
+["얼굴", "구슬", "파티클", "HUD"].forEach((s) => { const o = document.createElement("option"); o.value = o.textContent = s; $("style").appendChild(o); });
+$("style").value = LS.get("style", "얼굴");
+let styleSynced = false;
+eng.on((ev) => {
+  if (ev.type === "state" && !styleSynced && ev.state.ui && ev.state.ui["스타일"]) {
+    styleSynced = true; $("style").value = ev.state.ui["스타일"];
+    if (stageOrb && !Q.get("style") && stageOrb.style !== ev.state.ui["스타일"]) stageOrb.setStyle(ev.state.ui["스타일"]);
+  }
+});
+$("style").onchange = async () => {
+  const s = $("style").value; LS.set("style", s);
+  if (stageOrb) stageOrb.setStyle(s);
+  if (eng.command) eng.command({cmd: "style", style: s});
+  try { await fetch("/api/ui", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"스타일": s})}); } catch (_) {}
+};
+var AI = {sig: "", kind: "", tested: null, editId: null, models: [], kinds: []};
+var aiE = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+async function aiPost(path, body) {
+  try {
+    const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+    let j = {}; try { j = await r.json(); } catch (_) { j = {}; }
+    if (!r.ok && !j.오류 && !j.안내) j.오류 = r.status === 403 ? "이 기기에서는 할 수 없어요(구름 본체가 있는 PC 화면에서 해 주세요)." : `오류 ${r.status}`;
+    return j;
+  } catch (e) { return {ok: false, 오류: "구름 본체에 연결 안 됨"}; }
+}
+function brainLabel(n) {
+  const xs = (eng.S.ui && eng.S.ui["두뇌표시"]) || [];
+  const x = xs.find((v) => v.값 === n);
+  return x ? x.이름 : n;
+}
+function brainFill(ui, force) {
+  const xs = ui["두뇌표시"] || (ui["두뇌목록"] || []).map((n) => ({값: n, 이름: n, 설명: ""}));
+  const adv = $("brainAdv").checked;
+  const sig = JSON.stringify([xs.map((x) => [x.값, x.이름, x.숨김, x.쓸수있음]), ui["두뇌"], adv]);
+  if (sig === AI.sig && !force) return;
+  AI.sig = sig;
+  const sel = $("brain"); sel.innerHTML = "";
+  const cur = ui["두뇌"];
+  const grp = (label, list) => {
+    if (!list.length) return;
+    const g = document.createElement("optgroup"); g.label = label;
+    list.forEach((x) => { const o = document.createElement("option"); o.value = x.값; o.textContent = x.이름 + (x.내AI && x.쓸수있음 === false ? " (지금 못 씀)" : ""); g.appendChild(o); });
+    sel.appendChild(g);
+  };
+  grp("기본 모델", xs.filter((x) => !x.내AI && !x.숨김));
+  grp("내 AI 모델", xs.filter((x) => x.내AI));
+  grp("고급", xs.filter((x) => !x.내AI && x.숨김 && (adv || x.값 === cur)));
+  sel.value = cur || (xs[0] && xs[0].값) || "";
+  brainNoteSet(ui);
+  myAiList(ui);
+}
+function brainNoteSet(ui, extra) {
+  const xs = ui["두뇌표시"] || [];
+  const x = xs.find((v) => v.값 === $("brain").value);
+  const now = ui["지금두뇌"] && eng.S.connected ? ` · 지금 대화: ${brainLabel(ui["지금두뇌"])}` : "";
+  if (!xs.length) { $("brainNote").textContent = "연결된 AI가 없어요. 아래 [+ 내 AI 모델 추가]로 먼저 연결해 주세요."; return; }
+  $("brainNote").textContent = (extra ? extra + " " : "") + (x && x.설명 ? x.설명 + " · " : "") + "바꾸면 다음 말부터 바로 적용돼요." + now
+    + (x && x.내AI && ui["예비두뇌"] ? ` 안 되면 '${brainLabel(ui["예비두뇌"])}'(으)로 대신 답해요.` : "");
+}
+$("brainAdv").onchange = () => { if (eng.S.ui) brainFill(eng.S.ui, true); };
+$("brain").onchange = async () => {
+  const b = $("brain").value;
+  const r = await aiPost("/api/ui", {"두뇌": b});
+  if (r.ok) { eng.S.ui = Object.assign(eng.S.ui || {}, r); brainFill(eng.S.ui, true); brainNoteSet(eng.S.ui, `'${brainLabel(b)}' 로 바꿨어요.`); }
+  else $("brainNote").textContent = "저장 실패: " + (r["오류"] || "");
+};
+var ROLE = {seq: 0, last: null};
+function roleOpt(sel, list, cur, curName) {
+  sel.innerHTML = "";
+  const add = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); };
+  if (!cur) add("", curName ? curName + " (따로 정한 AI)" : "없음");
+  list.forEach((x) => add(x.값, x.이름));
+  sel.value = cur || "";
+}
+function roleShow(d, msg, bad) {
+  ROLE.last = d;
+  const s = d.화면 || {}, p = d.전화 || {}, S = $("screenBrain"), P = $("phoneBrain"), sn = $("screenBrainNote");
+  roleOpt(S, s.목록 || [], s.지금, s.지금이름);
+  S.disabled = !(s.목록 || []).length;
+  const x = (s.목록 || []).find((v) => v.값 === s.지금);
+  sn.className = bad ? "bad" : "";
+  sn.textContent = (msg ? msg + " " : "") + (s.있음 ? (x && x.설명 ? x.설명 + " · " : "") + "이 PC 화면을 조작할 때 써요. 바꾸면 다음 화면 일부터 적용돼요(지금 하던 화면 일은 그대로)."
+    + (s.막힐때 ? ` 막히면 '${s.막힐때}'에게 물어봐요.` : "") : (s.말 || "지금은 확인할 수 없어요."));
+  roleOpt(P, [], "", ""); P.options[0].textContent = p.있음 ? p.지금이름 : "없음"; P.disabled = true;
+  $("phoneBrainNote").textContent = p.있음 ? `지금 구름 전화가 쓰는 AI 예요${p.확인때 ? "(" + p.확인때 + " 확인)" : ""}. 전화는 따로 도는 프로그램이라 아직 여기서는 못 바꿔요.` : (p.말 || "지금은 확인할 수 없어요.");
+}
+async function rolesLoad() {
+  const n = ++ROLE.seq;
+  let d = null;
+  try { const r = await fetch("/api/brains/roles", {cache: "no-store"}); if (r.ok) d = await r.json(); } catch (_) {}
+  if (n !== ROLE.seq) return;
+  roleShow(d && d.ok ? d : {});
+}
+$("screenBrain").onchange = async () => {
+  const S = $("screenBrain"), v = S.value, t = S.options[S.selectedIndex].textContent, sn = $("screenBrainNote");
+  if (!v) return;
+  const n = ++ROLE.seq;
+  S.disabled = true; sn.className = ""; sn.textContent = `'${t}' 이(가) 화면을 볼 수 있는지 시험하고 저장해요…`;
+  const r = await aiPost("/api/brains/roles", {"화면": v});
+  if (n !== ROLE.seq) return;
+  if (r.화면) roleShow(r, r.ok ? `'${t}' 로 바꿨어요.${r.능력 === "사진" ? " 이 AI는 영상 대신 사진 여러 장으로 봐요." : ""}` : "바꾸지 못했어요 — " + (r.오류 || "까닭을 모름"), !r.ok);
+  else roleShow(ROLE.last || {}, "바꾸지 못했어요 — " + (r.오류 || "까닭을 모름"), true);
+};
+function myAiList(ui) {
+  const box = $("myAiList"); const xs = (ui["두뇌표시"] || []).filter((x) => x.내AI);
+  box.innerHTML = xs.map((x) => {
+    const t = x.시험 || {};
+    const tl = t.때 ? `시험 ${aiE(t.때)} · 첫 글자 ${aiE(t.첫글자_초)}초` : "";
+    return `<div class="ai-item"><div>${aiE(x.이름)}<small>${aiE(x.설명)}${x.모델 ? " · " + aiE(x.모델) : ""}${x.주소 ? " · " + aiE(x.주소) : ""}${x.열쇠 ? " · 열쇠 " + aiE(x.열쇠) : ""}${x.생각표시 ? " · 생각 " + aiE(x.생각표시) : ""}${x.도구 === false ? " · 도구 없음(글 답만)" : ""}${tl ? " · " + tl : ""}${x.쓸수있음 === false ? " · 지금 이 판에서 못 씀" : ""}</small></div>`
+      + `<div class="ai-btns"><button class="sbtn" type="button" data-aiedit="${aiE(x.id)}">고치기</button><button class="sbtn" type="button" data-aidel="${aiE(x.id)}" data-ainame="${aiE(x.이름)}">지우기</button></div></div>`;
+  }).join("");
+  box.querySelectorAll("[data-aidel]").forEach((bt) => { bt.onclick = async () => {
+    if (!confirm(`'${bt.dataset.ainame}' AI 모델을 지울까요? 고르고 있었다면 기본 모델로 돌아가요.`)) return;
+    const r = await aiPost("/api/brains/delete", {id: bt.dataset.aidel});
+    if (r.ok) { eng.S.ui = Object.assign(eng.S.ui || {}, r); brainFill(eng.S.ui, true); rolesLoad(); } else alert(r.오류 || "지우지 못했어요.");
+  }; });
+  box.querySelectorAll("[data-aiedit]").forEach((bt) => { bt.onclick = () => {
+    const x = xs.find((v) => v.id === bt.dataset.aiedit); if (x) aiFormOpen(x);
+  }; });
+}
+function aiKindBtns() {
+  const ks = (eng.S.ui && eng.S.ui["내AI종류"]) || [];
+  AI.kinds = ks;
+  const mk = (x) => `<button class="sbtn${AI.kind === x.값 ? " on" : ""}" type="button" data-aikind="${aiE(x.값)}"${x.끔 ? ` disabled title="${aiE(x.까닭)}"` : ""}>${aiE(x.이름.replace(/^(.*?) — /, "$1 · "))}</button>`;
+  $("aiKinds").innerHTML = ks.filter((x) => !x.키).map(mk).join("");
+  $("aiKinds2").innerHTML = ks.filter((x) => x.키).map(mk).join("");
+  document.querySelectorAll("[data-aikind]").forEach((bt) => { bt.onclick = () => aiKindSet(bt.dataset.aikind); });
+  const off = ks.filter((x) => x.끔);
+  if (off.length && !AI.kind) $("aiKindNote").textContent = off.map((x) => `· ${x.이름.split(" — ")[0]}(${x.구독 ? "구독" : "키"}): ${x.까닭}`).join("\n");
+}
+async function aiKindSet(k) {
+  AI.kind = k; AI.tested = null; $("aiSave").disabled = true; $("aiResult").textContent = ""; $("aiResult").className = "ai-res";
+  if (AI.kindPrev !== k) { $("aiModelSel").innerHTML = '<option value="">(불러오기를 눌러 주세요)</option>'; $("aiModel").value = ""; }
+  AI.kindPrev = k;
+  aiKindBtns();
+  const x = AI.kinds.find((v) => v.값 === k) || {};
+  const sub = !!x.구독, key = !!x.키, local = k === "로컬";
+  $("aiAddrRow").hidden = !local; $("aiLocalKey").hidden = !local;
+  $("aiKeyRow").hidden = !key; $("aiSubBox").hidden = !sub;
+  $("aiLoad").hidden = sub; $("aiModelSel").hidden = sub;
+  $("aiModel").placeholder = sub ? "비워 두면 그 구독의 기본 모델" : "목록에 없으면 직접 입력";
+  $("aiKindNote").textContent = local ? "내 그래픽카드로 돌리는 AI(llama.cpp·vLLM·LM Studio 같은 OpenAI 호환 서버)의 주소를 넣으세요. 이 PC 에서 켜 뒀으면 localhost:포트 예요. 다른 PC 면 그 서버를 0.0.0.0 으로 열고 방화벽에서 포트를 허용해야 해요."
+    : sub ? "이 PC 에 그 회사 공식 프로그램을 깔고 본인 구독 계정으로 로그인하면, 구름이 그 프로그램으로 답을 받아요. 구름은 계정·비밀번호·토큰을 보지 않아요. (구독 연결은 날씨·검색 같은 구름 도구는 못 쓰고 글 답만 해요.)"
+    : key ? "그 회사 API 키로 연결해요(쓴 만큼 그 회사에 요금이 나가요). 키는 이 PC 구름에만 윈도우 열쇠로 잠가 저장하고 화면·기록에는 가려요." : "";
+  if (!$("aiName").value || $("aiName").dataset.auto === "1") { $("aiName").value = (x.이름 || "").split(" — ")[0].replace(/^내 PC·내부망 AI.*/, "내 PC AI"); $("aiName").dataset.auto = "1"; }
+  if (sub) aiSubCheck(false);
+}
+async function aiSubCheck(fresh) {
+  $("aiSubSt").className = "ai-st"; $("aiSubSt").textContent = "확인 중…";
+  const r = await aiPost("/api/brains/sub/status", {종류: AI.kind, 새로: !!fresh});
+  if (r.끔) { $("aiSubSt").className = "ai-st bad"; $("aiSubSt").textContent = r.안내; return; }
+  if (r.ok === false && r.오류) { $("aiSubSt").className = "ai-st bad"; $("aiSubSt").textContent = r.오류; return; }
+  $("aiSubSt").className = "ai-st" + (r.있음 && r.로그인 ? "" : " bad");
+  $("aiSubSt").textContent = (r.있음 ? `✓ ${r.프로그램} 있음${r.판 ? " (" + r.판 + ")" : ""}` : `✗ ${r.프로그램} 없음`)
+    + (r.있음 ? (r.로그인 ? " · ✓ 로그인됨" : r.로그인 === false ? " · ✗ 로그인 안 됨" : " · 로그인 확인 못 함") : "") + "\n" + (r.안내 || "");
+  $("aiSubLogin").textContent = r.있음 ? "로그인 창 열기" : "설치 방법 보기";
+}
+$("aiSubLogin").onclick = async () => {
+  const r = await aiPost("/api/brains/sub/login", {종류: AI.kind});
+  $("aiSubSt").className = "ai-st" + (r.ok ? "" : " bad");
+  $("aiSubSt").textContent = (r.말 || r.안내 || r.오류 || "") + (r.bat ? `\n(직접 열기: ${r.bat})` : "");
+};
+$("aiSubRe").onclick = () => aiSubCheck(true);
+function aiBody() {
+  const local = AI.kind === "로컬";
+  const key = local ? $("aiKey2").value.trim() : $("aiKey").value.trim();
+  return {종류: AI.kind, 주소: local ? $("aiAddr").value.trim() : "", 열쇠: key || undefined, id: AI.editId || undefined,
+          모델: $("aiModel").value.trim() || (local || AI.kind.startsWith("키_") ? $("aiModelSel").value : "") || "", 생각: $("aiThink").checked, 이름: $("aiName").value.trim()};
+}
+$("aiLoad").onclick = async () => {
+  if (!AI.kind) { $("aiResult").textContent = "먼저 종류를 골라 주세요."; return; }
+  $("aiLoad").disabled = true; $("aiResult").className = "ai-res"; $("aiResult").textContent = "모델 목록 받는 중…";
+  const r = await aiPost("/api/brains/models", aiBody());
+  $("aiLoad").disabled = false;
+  if (!r.ok) { $("aiResult").className = "ai-res bad"; $("aiResult").textContent = "✗ " + (r.오류 || "모델 목록을 못 받았어요."); return; }
+  const sel = $("aiModelSel"); sel.innerHTML = "";
+  (r.모델 || []).forEach((m) => { const o = document.createElement("option"); o.value = o.textContent = m; sel.appendChild(o); });
+  if (!(r.모델 || []).length) sel.innerHTML = '<option value="">(서버가 모델을 안 알려 줘요 — 직접 입력)</option>';
+  if (AI.kind === "로컬" && r.주소) $("aiAddr").value = r.주소;
+  $("aiResult").textContent = `✓ 모델 ${(r.모델 || []).length}개를 받았어요. 고른 뒤 [연결 시험]을 눌러 주세요.`;
+};
+$("aiModelSel").onchange = () => { $("aiModel").value = ""; AI.tested = null; $("aiSave").disabled = true; };
+["aiAddr", "aiKey", "aiKey2", "aiModel"].forEach((id) => { $(id).oninput = () => { AI.tested = null; $("aiSave").disabled = true; }; });
+$("aiThink").onchange = () => { AI.tested = null; $("aiSave").disabled = true; };
+$("aiName").oninput = () => { $("aiName").dataset.auto = "0"; };
+$("aiTest").onclick = async () => {
+  if (!AI.kind) { $("aiResult").textContent = "먼저 종류를 골라 주세요."; return; }
+  $("aiTest").disabled = true; $("aiSave").disabled = true; $("aiResult").className = "ai-res";
+  $("aiResult").textContent = "짧은 질문 하나로 시험 중이에요… (생각하는 모델·구독은 30초~1분 걸릴 수 있어요)";
+  const r = await aiPost("/api/brains/test", aiBody());
+  $("aiTest").disabled = false;
+  if (!r.ok) { AI.tested = null; $("aiResult").className = "ai-res bad"; $("aiResult").textContent = "✗ 연결이 안 돼요 — " + (r.오류 || "까닭을 모름"); return; }
+  AI.tested = r; $("aiSave").disabled = false; $("aiResult").className = "ai-res ok";
+  if (r.모델 && !$("aiModel").value && !$("aiModelSel").value) $("aiModel").value = r.모델 === "기본" ? "" : r.모델;
+  $("aiResult").textContent = `✓ 연결됨 · 모델 ${r.모델} · 첫 글자 ${r.첫글자_초}초 · 전체 ${r.전체_초}초 · 스트리밍 됨\n생각: ${r.생각표시}\n답: "${(r.답 || "").slice(0, 120)}"`
+    + ((r.알림 || []).length ? "\n" + r.알림.map((a) => "· " + a).join("\n") : "") + "\n[저장]을 누르면 위 'AI 모델'에서 고를 수 있어요.";
+};
+$("aiSave").onclick = async () => {
+  $("aiSave").disabled = true; $("aiResult").className = "ai-res"; $("aiResult").textContent = "저장 전에 한 번 더 시험하고 저장해요…";
+  const r = await aiPost("/api/brains/save", aiBody());
+  if (!r.ok) { $("aiResult").className = "ai-res bad"; $("aiResult").textContent = "✗ " + (r.오류 || "저장하지 못했어요."); $("aiSave").disabled = false; return; }
+  eng.S.ui = Object.assign(eng.S.ui || {}, r); brainFill(eng.S.ui, true); rolesLoad();
+  $("aiResult").className = "ai-res ok";
+  $("aiResult").innerHTML = `✓ '${aiE(r.항목.이름)}' 저장했어요. <button class="sbtn ai-pri" type="button" id="aiUse">지금부터 이걸로 대화</button>`;
+  $("aiUse").onclick = async () => { $("brain").value = r.항목.이름; await $("brain").onchange(); aiFormClose(); };
+  $("aiKey").value = ""; $("aiKey2").value = "";
+};
+function aiFormOpen(x) {
+  $("myAiForm").hidden = false; $("myAiAdd").hidden = true;
+  AI.editId = x ? x.id : null; AI.kind = ""; AI.kindPrev = ""; AI.tested = null;
+  ["aiAddr", "aiKey", "aiKey2", "aiModel", "aiName"].forEach((id) => { $(id).value = ""; });
+  $("aiModelSel").innerHTML = '<option value="">(불러오기를 눌러 주세요)</option>';
+  $("aiThink").checked = true; $("aiSave").disabled = true; $("aiResult").textContent = ""; $("aiKindNote").textContent = "";
+  ["aiAddrRow", "aiKeyRow", "aiSubBox", "aiLocalKey"].forEach((id) => { $(id).hidden = true; });
+  aiKindBtns();
+  if (x) {
+    aiKindSet(x.종류).then(() => {});
+    $("aiAddr").value = x.주소 || ""; $("aiModel").value = x.모델 === "기본" ? "" : (x.모델 || ""); $("aiName").value = x.이름; $("aiName").dataset.auto = "0";
+    $("aiThink").checked = x.생각 !== false;
+    if (x.열쇠) { $("aiKey").placeholder = $("aiKey2").placeholder = "저장된 열쇠 그대로 쓰려면 비워 두세요"; }
+    if (x.종류 && x.종류.startsWith("키_")) $("aiKeyKinds").open = true;
+  }
+  $("myAiForm").scrollIntoView({block: "nearest"});
+}
+function aiFormClose() { $("myAiForm").hidden = true; $("myAiAdd").hidden = false; AI.editId = null; $("aiKey").value = ""; $("aiKey2").value = ""; }
+$("myAiAdd").onclick = () => aiFormOpen(null);
+$("aiCancel").onclick = aiFormClose;
+
+var QR = {timer: null, until: 0};
+async function phoneDevs() {
+  const box = $("phoneDevs");
+  let xs = null;
+  try { const r = await fetch("/api/phone/devices", {cache: "no-store"}); if (r.ok) xs = ((await r.json()) || {}).기기 || []; } catch (_) {}
+  if (xs === null) { box.innerHTML = '<div class="qr-sub" style="margin-top:8px">연결된 폰 목록은 구름 본체가 있는 PC 화면에서 볼 수 있어요.</div>'; return; }
+  box.innerHTML = xs.length ? '<div class="qr-sub" style="margin-top:10px">연결된 폰</div>' + xs.map((d) => `<div class="ai-item"><div>${aiE(d.이름 || "폰")}<small>등록 ${aiE(d.등록 || "-")} · 마지막 ${aiE(d.마지막 || "-")}</small></div>`
+    + `<div class="ai-btns"><button class="sbtn" type="button" data-phonedel="${aiE(d.기기)}" data-phonename="${aiE(d.이름 || "폰")}">연결 끊기</button></div></div>`).join("")
+    : '<div class="qr-sub" style="margin-top:8px">연결된 폰이 아직 없어요.</div>';
+  box.querySelectorAll("[data-phonedel]").forEach((bt) => { bt.onclick = async () => {
+    if (!confirm(`'${bt.dataset.phonename}' 연결을 끊을까요? 그 폰은 다시 QR 이나 코드로 연결해야 해요.`)) return;
+    await aiPost("/api/phone/remove", {device: bt.dataset.phonedel}); phoneDevs();
+  }; });
+}
+function qrStop() { if (QR.timer) clearInterval(QR.timer); QR.timer = null; }
+$("phoneQrBtn").onclick = async () => {
+  qrStop();
+  const box = $("phoneQrBox"); box.hidden = false; box.innerHTML = '<div class="qr-sub">QR 만드는 중…</div>';
+  const r = await aiPost("/api/phone/qr", {});
+  if (!r.ok) { box.innerHTML = `<div class="ai-st bad">${aiE(r.오류 || "QR 을 만들지 못했어요.")}</div>`; return; }
+  QR.until = Date.now() + (r.분 || 10) * 60000;
+  const code = String(r.코드 || "").replace(/(\d{4})(\d{4})/, "$1 $2");
+  box.innerHTML = `${r.svg}<div class="qr-code">${aiE(code)}</div><div class="qr-sub" id="qrLeft"></div>`
+    + `<div class="qr-sub">폰 기본 카메라로 QR 을 찍고 뜨는 링크를 누르세요 → '구름 앱으로 열기'. 카메라가 안 되면 구름 앱 연결 화면에 위 8자리를 넣으세요.<br>새 QR 을 띄우면 앞의 QR·코드는 못 써요. 연결 주소: ${aiE(r.주소)}</div>`;
+  const tick = async () => {
+    const left = Math.max(0, Math.round((QR.until - Date.now()) / 1000));
+    const el = $("qrLeft"); if (el) el.textContent = left ? `${Math.floor(left / 60)}분 ${left % 60}초 동안 쓸 수 있어요` : "시간이 지났어요 — QR 을 다시 띄워 주세요";
+    if (!left) { qrStop(); box.querySelector("svg") && (box.querySelector("svg").style.opacity = ".25"); return; }
+    if ($("settings").offsetParent === null) return;
+    try {
+      const st = await (await fetch("/api/phone/qr/status", {cache: "no-store"})).json();
+      if (st && st.연결) { qrStop(); box.innerHTML = `<div class="qr-ok">✓ ${aiE(st.연결.이름 || "폰")} 연결됨</div>`; phoneDevs(); }
+    } catch (_) {}
+  };
+  tick(); QR.timer = setInterval(tick, 2000);
+};
+$("headset").onchange = () => eng.setHeadset($("headset").checked);
+$("typedVoice").checked = LS.get("typedVoice", "0") === "1";
+$("typedVoice").onchange = () => LS.set("typedVoice", $("typedVoice").checked ? "1" : "0");
+$("autostart").checked = LS.get("autostart", "0") === "1";
+$("autostart").onchange = () => LS.set("autostart", $("autostart").checked ? "1" : "0");
+let handOn = false, handBusy = false, handPoll = null;
+function handPaint(st) {
+  const b = $("handBtn");
+  handBusy = !!(st && st.일하는중);
+  b.classList.toggle("busy", handBusy);
+  $("handTxt").textContent = handBusy ? "멈추기" : "화면 조작";
+  const key = (st && st.단축키) || "";
+  b.title = handBusy ? "구름 멈추기 (Esc)" : "화면 조작 — 구름에게 이 PC 화면 일을 시켜요" + (key ? ` (${key})` : "");
+  $("handKey").textContent = key ? key : "꺼짐";
+  if (key && st && st.단축키됨 === false)
+    $("handNote").textContent = `이 PC 에서는 다른 프로그램이 ${key} 를 쓰고 있어 단축키가 안 돼요. 입력칸 옆 '화면 조작' 단추나 알림 영역 구름 아이콘 → '화면 조작 시작'을 눌러 주세요.`;
+}
+function handState() {
+  const a = api(); if (!a || typeof a.float_state !== "function") return;
+  a.float_state().then((st) => { if (st && st.있음) handPaint(st); }).catch(() => {});
+}
+function handInit() {
+  const a = api(); if (handOn || !a || typeof a.float_button !== "function") return;
+  handOn = true;
+  $("handBtn").style.display = "inline-flex"; $("handSet").style.display = "";
+  handState();
+  handPoll = setInterval(() => { if (document.visibilityState === "visible") handState(); }, 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") handState(); });
+}
+$("handBtn").onclick = () => {
+  const a = api(); if (!a || typeof a.float_button !== "function") return;
+  a.float_button(handBusy ? "대화창 ■" : "대화창 단추").then((r) => {
+    handState();
+    if (r && r.ok === false && r.말) attSys(r.말);
+  }).catch(() => {});
+};
+window.addEventListener("pywebviewready", handInit);
+handInit();
+$("faceShow").onchange = () => { if (api()) api().show_face($("faceShow").checked).catch(() => {}); };
+function petShownLoad() { const a = api(); if (!a || typeof a.pet_shown !== "function") return;
+  a.pet_shown().then((r) => { if (r && r.없음) { $("faceShowRow").style.display = "none"; return; } if (!r || !r.펫모드) return; $("faceShowT").textContent = "펫 보이기";
+    $("faceShowN").textContent = "끄면 바탕화면 펫만 숨겨요(구름 대화·목소리·화면손·알림은 그대로). 이 PC 에 기억 — 알림 영역 구름 아이콘에서도 켜고 끌 수 있어요.";
+    $("faceShow").checked = !!r.보임; }).catch(() => {}); }
+window.addEventListener("pywebviewready", petShownLoad);
+$("setClose").onclick = () => showTab(null);
+$("minBtn").onclick = () => { if (api()) api().minimize_chat().catch(() => {}); };
+$("closeBtn").onclick = () => { if (api()) api().hide_chat().catch(() => {}); };
+$("gearBtn").onclick = () => { showTab("settings"); petShownLoad(); kcSites(); kcLogins(); kcSocials(); kcProfLoad(); phoneDevs(); if (eng.S.ui) brainFill(eng.S.ui, true); rolesLoad(); };
+$("jobsBtn").onclick = () => showTab("jobsPanel");
+$("memBtn").onclick = () => showTab("memPanel");
+$("chatTab").onclick = () => showTab(null);
+$("roomBtn").onclick = () => { const f = $("roomFrame"); if (!f.getAttribute("src")) f.src = f.dataset.src; showTab("roomPanel"); };
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.source !== $("roomFrame").contentWindow) return;
+  if (e.data?.type !== "gureum-handoff" || typeof e.data.text !== "string" || !e.data.text.trim()) return;
+  showTab(null); input.value += (input.value ? "\n" : "") + e.data.text; autosize();
+});
+function drawer(on) { document.body.classList.toggle("drawer", !!on); }
+$("menuBtn").onclick = () => drawer(!document.body.classList.contains("drawer"));
+$("scrim").onclick = () => drawer(false);
+document.querySelectorAll("#drawer [data-go]").forEach((b) => { b.onclick = () => {
+  drawer(false); const g = b.dataset.go;
+  if (g === "@screen") { openScreenDesk(""); return; }
+  if (g === "@min") $("minBtn").click(); else if (g === "@close") $("closeBtn").click();
+  else if (g === "settings") $("gearBtn").click(); else showTab(g || null);
+}; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("drawer")) drawer(false); });
+$("off").onclick = async () => {
+  if (!confirm(REMOTE ? "구름 접속 프로그램을 끌까요? (구름 본체 노트북은 그대로 켜져 있습니다)"
+                      : "구름을 완전히 끌까요? 다시 쓰려면 구름을 다시 켜 주세요.")) return;
+  if (api()) { try { await api().quit(); } catch (_) {} return; }
+  eng.stop && eng.stop();
+  try { await fetch("/api/shutdown", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"}); } catch (_) {}
+  $("stext").textContent = "대화를 끊었습니다.";
+};
+window.setFaceShown = (on) => { $("faceShow").checked = !!on; return true; };
+
+$("wake").onchange = () => { if (eng.setWake) eng.setWake($("wake").checked); };
+eng.on((ev) => { if (ev.type === "state" && document.activeElement !== $("wake")) $("wake").checked = !!eng.S.wake; });
+$("voiceMode").onchange = async () => {
+  try { await fetch("/api/ui", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"목소리인증": $("voiceMode").value})}); } catch (_) {}
+};
+eng.on((ev) => {
+  if (ev.type !== "state" && ev.type !== "sync") return;
+  const S = eng.S;
+  const m = S.voiceMode || (S.ui && S.ui["목소리인증"]);
+  if (m && document.activeElement !== $("voiceMode")) $("voiceMode").value = m;
+});
+const VO = {mode: null, busy: false};
+function voShow(m) {
+  const b = $("voBtn");
+  if (!m || !b) return;
+  VO.mode = m;
+  const on = m !== "끄기";
+  b.innerHTML = '<i class="dt"></i>' + (on ? "나만 듣기" : "모두 듣기");
+  b.setAttribute("aria-label", on ? "내 목소리만 듣는 중. 누르면 다른 목소리도 들음" : "다른 목소리도 듣는 중. 누르면 내 목소리만 들음");
+  b.className = on ? "" : "off";
+  b.hidden = false;
+  const ctl = $("ctl"); if (ctl) ctl.classList.remove("none");
+}
+eng.on((ev) => {
+  if (ev.type !== "state" && ev.type !== "sync") return;
+  const S = eng.S;
+  if (!VO.busy) voShow((S.connected && S.voiceMode) || (S.ui && S.ui["목소리인증"]) || S.voiceMode);
+});
+const voBtnEl = $("voBtn");
+if (voBtnEl) voBtnEl.onclick = async () => {
+  if (VO.busy || !VO.mode) return;
+  const want = VO.mode === "끄기";
+  VO.busy = true;
+  try {
+    const r = await fetch("/api/ui", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"내목소리만": want})});
+    const d = await r.json();
+    if (r.ok && d && d.ok) {
+      voShow(d["목소리인증"]);
+      if (eng.S) { eng.S.voiceMode = d["목소리인증"]; if (eng.S.ui) eng.S.ui["목소리인증"] = d["목소리인증"]; }
+      if (eng.sys) eng.sys(want ? "이제 내 목소리만 들어요." : "이제 다른 분 목소리도 들어요. 저장·발송·삭제 같은 실행 확인은 내 목소리로만 받아요.");
+    }
+  } catch (_) {}
+  VO.busy = false;
+};
+const VD = {temperature: ["vdTemp", (v) => v.toFixed(2)], sub_temperature: ["vdSub", (v) => v.toFixed(2)],
+            repetition_penalty: ["vdRep", (v) => v.toFixed(2)], "문장_쉼_초": ["vdGap", (v) => v.toFixed(2) + "초"]};
+let vdTimer = null;
+function vdShow(d) {
+  if (!d) return;
+  const vals = Object.assign({}, d.values || {}, {"문장_쉼_초": d["문장_쉼_초"]});
+  for (const [k, [id, fmt]] of Object.entries(VD)) {
+    const el = $(id); if (!el) continue;
+    const v = Number(vals[k]);
+    el.disabled = k !== "문장_쉼_초" && !d.서버;
+    if (Number.isFinite(v) && document.activeElement !== el) el.value = String(v);
+    $(id + "V").textContent = fmt(Number(el.value));
+  }
+  if (d.알림) $("vdMsg").textContent = d.알림;
+}
+async function vdLoad() {
+  try { vdShow(await (await fetch("/api/voice/detail", {cache: "no-store"})).json()); } catch (e) { $("vdMsg").textContent = "불러오기 실패: " + e.message; }
+}
+async function vdSend(body) {
+  try {
+    const r = await (await fetch("/api/voice/detail", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})).json();
+    if (r.ok) { vdShow(r); $("vdMsg").textContent = body.reset ? "기본값으로 돌렸어요 — 다음 문장부터." : "저장했어요 — 다음 문장부터 이 값으로 말합니다."; }
+    else { $("vdMsg").textContent = "저장 안 됨: " + (r["오류"] || ""); vdLoad(); }
+  } catch (e) { $("vdMsg").textContent = "저장 실패: " + e.message; }
+}
+for (const [k, [id, fmt]] of Object.entries(VD)) {
+  const el = $(id);
+  el.addEventListener("input", () => { $(id + "V").textContent = fmt(Number(el.value)); });
+  el.addEventListener("change", () => { clearTimeout(vdTimer); vdTimer = setTimeout(() => vdSend({[k]: Number(el.value)}), 150); });
+}
+$("vdReset").onclick = () => vdSend({reset: true});
+$("vdetail").addEventListener("toggle", () => { if ($("vdetail").open) vdLoad(); });
+let speedNow = null;
+function showSpeed(v) {
+  if (v == null) return;
+  speedNow = Number(v);
+  document.querySelectorAll("#speedBtns [data-speed]").forEach((b) => {
+    const on = Math.abs(Number(b.dataset.speed) - speedNow) < 0.01;
+    b.style.color = on ? "var(--text)" : ""; b.style.borderColor = on ? "var(--accent)" : ""; b.style.fontWeight = on ? "600" : "";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+document.querySelectorAll("#speedBtns [data-speed]").forEach((b) => {
+  b.onclick = async () => {
+    try {
+      const r = await (await fetch("/api/ui", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"말속도": Number(b.dataset.speed)})})).json();
+      if (r.ok) { showSpeed(r["말속도"]); $("speedNote").textContent = `${Number(r["말속도"]).toFixed(1)}배로 저장 — 다음 문장부터 이 빠르기로 말합니다.`; }
+      else $("speedNote").textContent = "저장 실패: " + (r["오류"] || "");
+    } catch (e) { $("speedNote").textContent = "저장 실패: " + e.message; }
+  };
+});
+eng.on((ev) => {
+  if ((ev.type === "state" || ev.type === "sync") && eng.S.ui && "말속도" in eng.S.ui && Number(eng.S.ui["말속도"]) !== speedNow) showSpeed(eng.S.ui["말속도"]);
+});
+const BARGE_NAMES = {"0.3": "보통", "0.4": "시끄러운 곳", "0.5": "아주 시끄러운 곳"};
+let bargeNow = null;
+function showBarge(v) {
+  if (v == null) return;
+  bargeNow = Number(v);
+  document.querySelectorAll("#bargeBtns [data-barge]").forEach((b) => {
+    const on = Math.abs(Number(b.dataset.barge) - bargeNow) < 0.01;
+    b.style.color = on ? "var(--text)" : ""; b.style.borderColor = on ? "var(--accent)" : ""; b.style.fontWeight = on ? "600" : "";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+document.querySelectorAll("#bargeBtns [data-barge]").forEach((b) => {
+  b.onclick = async () => {
+    try {
+      const r = await (await fetch("/api/ui", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"끼어들기감도": Number(b.dataset.barge)})})).json();
+      if (r.ok && "끼어들기감도" in r) { const v = Number(r["끼어들기감도"]).toFixed(1); showBarge(v); $("bargeNote").textContent = `${v}(${BARGE_NAMES[v] || ""})로 저장 — 다음 말부터 적용. 숫자가 클수록 주변 말에 덜 멈추고, '그만'·'멈춰'는 항상 멈춥니다.`; }
+      else $("bargeNote").textContent = "저장 실패: " + (r["오류"] || "본체를 다시 켜야 할 수 있어요");
+    } catch (e) { $("bargeNote").textContent = "저장 실패: " + e.message; }
+  };
+});
+eng.on((ev) => {
+  if ((ev.type === "state" || ev.type === "sync") && eng.S.ui && "끼어들기감도" in eng.S.ui && Number(eng.S.ui["끼어들기감도"]) !== bargeNow) showBarge(eng.S.ui["끼어들기감도"]);
+});
+function hwConf() { return {on: $("hwOn").checked, level: $("hwLevel").value, idle_s: Number($("hwIdle").value), name_on: $("hwName").checked}; }
+["hwOn", "hwLevel", "hwIdle", "hwName"].forEach((id) => { $(id).onchange = () => { if (eng.setHotword) eng.setHotword(hwConf()); }; });
+eng.on((ev) => {
+  if (ev.type !== "state" && ev.type !== "sync") return;
+  const hw = eng.S.hw;
+  document.querySelectorAll(".hwOnly").forEach((el) => { el.style.display = hw ? "" : "none"; });
+  if (!hw || ["hwOn", "hwLevel", "hwIdle", "hwName"].includes(document.activeElement && document.activeElement.id)) return;
+  $("hwOn").checked = !!hw.on; $("hwLevel").value = hw.level || "보통"; $("hwIdle").value = String(hw.idle_s ?? 60);
+  $("hwName").checked = hw.name_on !== false;
+  $("hwTitle").textContent = hw.name && hw.name !== "구름" ? "호출어 '" + hw.name + "'·'구름'" : "호출어 '구름'";
+  $("hwNote").textContent = hw.error ? ("호출어 오류: " + hw.error)
+    : hw.name && hw.name !== "구름" ? "대기 중 '" + (window.callForm || String)(hw.name) + "' 또는 '구름'라고 부르면 삑 소리 뒤 대화. '조용히 해'·'대기'·'그만 들어'라고 하면 다시 대기."
+    : "대기 중엔 소리를 본체로 보내지 않고 이 노트북 안에서 '구름'만 기다립니다. 부르면 삑 소리 뒤 대화. '조용히 해'·'대기'·'그만 들어'라고 하면 다시 대기.";
+});
+window.setDictKey = (name) => { $("dictKey").textContent = name || "없음"; return true; };
+window.dictate = (on) => { if (eng.dictate) eng.dictate(!!on); return true; };
+
+function openPanel(id) { showTab(id && !$(id).classList.contains("open") ? id : null); }
+function showTab(id) {
+  ["settings", "jobsPanel", "memPanel", "roomPanel"].forEach((p) => $(p).classList.toggle("open", p === id));
+  const T = {settings: "gearBtn", jobsPanel: "jobsBtn", memPanel: "memBtn", roomPanel: "roomBtn"};
+  ["chatTab", "gearBtn", "jobsBtn", "memBtn", "roomBtn"].forEach((t) => $(t).classList.toggle("on", t === (T[id] || "chatTab")));
+  if ($("jobsPanel").classList.contains("open")) loadJobs();
+  if ($("memPanel").classList.contains("open")) loadMem();
+  if (!id) setTimeout(() => { try { input.focus(); } catch (_) {} }, 0);
+}
+document.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => showTab(null); });
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const hm = (sec) => { if (!sec) return ""; const d = new Date(sec * 1000), z = (n) => String(n).padStart(2, "0"); return (d.getMonth() + 1) + "/" + d.getDate() + " " + z(d.getHours()) + ":" + z(d.getMinutes()); };
+let jobsCache = [];
+async function loadJobs() {
+  try { jobsCache = (await (await fetch("/api/jobs", {cache: "no-store"})).json())["작업"] || []; } catch (_) {}
+  renderJobs();
+}
+function renderJobs() {
+  const L = $("jobList");
+  const running = jobsCache.filter((j) => !["완료", "실패", "취소", "중단됨"].includes(j["상태"])).length;
+  $("jobsBadge").hidden = !running; $("jobsBadge").textContent = running || "";
+  if (!$("jobsPanel").classList.contains("open")) return;
+  if (!jobsCache.length) { L.innerHTML = '<div class="empty">아직 작업이 없습니다.</div>'; return; }
+  L.innerHTML = jobsCache.map((j) => {
+    const st = j["상태"], cls = st === "완료" ? "ok" : (st === "진행중" || st === "대기") ? "run" : "bad";
+    const pr = j["진행률"], run = cls === "run";
+    const el = ((j["끝"] || Date.now() / 1000) - j["시작"]) / 60;
+    return `<div class="job"><div class="t"><span>${esc(j["제목"])}</span><span class="s ${cls}">${esc(st)}${pr != null ? " " + pr + "%" : ""}</span></div>
+      <div class="s">${esc(j["종류"])} · ${hm(j["시작"])} 시작 · ${el.toFixed(1)}분${(j["파일"] || []).length ? " · 결과 파일 " + j["파일"].length + "개" : ""}</div>
+      ${run ? `<div class="bar ${pr == null ? "ind" : ""}"><i style="width:${pr || 0}%"></i></div>` : ""}
+      ${j["메시지"] ? `<div class="m">${esc(j["메시지"])}</div>` : ""}
+      ${!run && j["결과"] ? `<div class="m">${esc(j["결과"])}</div>` : ""}
+      ${run ? `<div style="margin-top:6px;text-align:right"><button class="sbtn" data-cancel="${esc(j.id)}" type="button">취소</button></div>` : ""}</div>`;
+  }).join("");
+  L.querySelectorAll("[data-cancel]").forEach((b) => b.onclick = async () => {
+    if (!confirm("이 작업을 취소할까요?")) return;
+    try { await fetch("/api/jobs/cancel", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: b.dataset.cancel})}); } catch (_) {}
+    loadJobs();
+  });
+}
+eng.on((ev) => {
+  if (ev.type === "job" && ev.job) {
+    const i = jobsCache.findIndex((x) => x.id === ev.job.id);
+    if (i >= 0) jobsCache[i] = ev.job; else jobsCache.unshift(ev.job);
+    renderJobs();
+  }
+});
+setInterval(() => { if ($("jobsPanel").classList.contains("open")) loadJobs(); }, 3000);
+setTimeout(loadJobs, 1500);
+
+async function loadMem() {
+  let d = {};
+  try { d = await (await fetch("/api/memory", {cache: "no-store"})).json(); } catch (_) { $("factList").innerHTML = '<div class="empty">기억을 불러오지 못했습니다.</div>'; return; }
+  const F = d["지식"] || [];
+  $("factList").innerHTML = F.length ? F.map((f) => `<div class="fact"><div>${esc(f["내용"])}<small>${esc(f["만든때"])} · ${esc(f["출처"])}</small></div>
+      <button class="sbtn" data-del="${esc(f.id)}" type="button">지우기</button></div>`).join("") : '<div class="empty" style="margin:10px 0">아직 기억한 것이 없습니다.</div>';
+  $("factList").querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    try { await fetch("/api/memory/delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: b.dataset.del})}); } catch (_) {}
+    loadMem();
+  });
+  const D = d["일기"] || [];
+  $("diaryList").innerHTML = D.length ? D.map((e, i) => `<details class="diary" ${i === 0 ? "open" : ""}><summary>${esc(e["날짜"])}
+      <button class="sbtn" data-dday="${esc(e["날짜"])}" type="button" style="float:right">이 날 지우기</button></summary><pre>${esc(e["내용"])}</pre></details>`).join("")
+    : '<div class="empty" style="margin:10px 0">아직 일기가 없습니다.</div>';
+  $("diaryList").querySelectorAll("[data-dday]").forEach((b) => b.onclick = async (e) => {
+    e.preventDefault();
+    if (!confirm(b.dataset.dday + " 일기를 지울까요?")) return;
+    try { await fetch("/api/memory/diary_delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"날짜": b.dataset.dday})}); } catch (_) {}
+    loadMem();
+  });
+}
+$("memAddBtn").onclick = async () => {
+  const t = $("memAdd").value.trim(); if (!t) return;
+  try { await fetch("/api/memory/add", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"내용": t})}); } catch (_) {}
+  $("memAdd").value = ""; loadMem();
+};
+JarvisEngine.clog("page", {ua: navigator.userAgent, app: IS_APP});
+renderState();
+
+const KC = {cards: [], els: new Map(), pw: {}, f: {}, busy: false, end: {}, pf: {}, open: {}, pinPick: null, pinShut: {}};
+const KC_PIN_END = ["끝", "그만"];
+function kcBorn(c) { return Number(c.생긴초 || c.시작초 || 0); }
+function kcPinned(c, all) {
+  all = all || KC.cards || [];
+  if (!c || ["반송", "검색", "승인"].includes(c.종류) || /^m[0-9a-f]{16}$/.test(c.id || "") || KC_PIN_END.includes(c.상태)) return false;
+  const k = c.곳 || c.제목;
+  return !all.some((x) => x.id !== c.id && (x.곳 || x.제목) === k && kcBorn(x) > kcBorn(c));
+}
+function kcPins() { const all = KC.cards || []; return all.filter((c) => kcPinned(c, all)).sort((a, b) => kcBorn(a) - kcBorn(b)); }
+function kcPinOpen(pins) { if (!pins.length) return null; if (pins.length === 1) return KC.pinShut[pins[0].id] ? null : pins[0].id; const p = KC.pinPick; return p && pins.some((c) => c.id === p) && !KC.pinShut[p] ? p : null; }
+function kcPinBox() {
+  let b = document.getElementById("kcPin");
+  if (!b) { b = document.createElement("div"); b.id = "kcPin"; b.setAttribute("aria-label", "진행 중인 연결 카드"); const cp = $("composer"); cp.parentNode.insertBefore(b, cp); }
+  return b;
+}
+function kcPinRow(c) {
+  const id = kcE(c.id), cls = c.상태 === "끝" ? "ok" : ["멈춤", "로그인실패", "그만", "직접", "만료"].includes(c.상태) ? "no" : "go";
+  return `<div class="kh pinrow" role="button" tabindex="0" data-ka="pinopen" data-c="${id}" title="눌러서 펼치기"><span>${c.종류 === "탈퇴" ? "🧹" : c.종류 === "정리" ? "🔎" : c.종류 === "간편인증" ? "🏛️" : c.종류 === "연결" ? "🔗" : "🌊"}</span><span class="t">${kcE(c.제목)}</span><span class="chip ${cls}">${kcE(c.상태글 || c.상태)}</span><span class="el">${kcEl(c)}</span><span>›</span></div>`;
+}
+function kcPinSync() {
+  const box = kcPinBox(), pins = kcPins(), ids = pins.map((c) => c.id);
+  [...box.children].forEach((el) => { const id = el.dataset.kc; if (!ids.includes(id)) { const s = msgs.querySelector(`.kcslot[data-kc="${CSS.escape(id || "")}"]`); if (s) s.replaceWith(el); else msgs.appendChild(el); } });
+  ids.forEach((id, i) => { const el = KC.els.get(id); if (el && el.parentNode === box && box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+}
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `#kcPin{max-height:38vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:0 0 8px}#kcPin:empty{display:none}#kcPin .kcrow{margin:0}#kcPin .kc{max-width:none;border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 14px rgba(0,0,0,.25)}#kcPin .pinrow{cursor:pointer;margin:0}#kcPin .pinrow .t{flex:1;min-width:4em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kcPin .kcpinfold{float:right;margin:0 0 0 8px;padding:2px 6px;background:none;opacity:.7}
+  .kc{white-space:normal;max-width:440px}.kc .kh{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:6px}.kc .chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:9px;background:rgba(255,255,255,.08)}
+  .kc .chip.ok{color:var(--green)}.kc .chip.no{color:var(--red)}.kc .chip.go{color:var(--accent-ink)}.kc .el{margin-left:auto;font-weight:500;opacity:.7;font-size:12px}.kc .pr{opacity:.75;font-size:14px;margin:2px 0}.kc .pr.now{opacity:1}
+  .kc input[type=text],.kc input[type=password]{width:100%;box-sizing:border-box;margin:4px 0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);color:inherit;font-size:15px}
+  .kc button{margin:4px 6px 0 0;padding:8px 14px;border-radius:12px;border:0;background:var(--btn);color:#fff;cursor:pointer;font-size:14px}.kc button.g{background:rgba(255,255,255,.1)}.kc button.l{background:none;color:var(--accent-ink);padding:4px 0}
+  .kc .err{color:var(--red);font-size:14px}.kc .prot{opacity:.55;font-size:12px;margin-top:4px}.kc .opt{display:block;width:100%;text-align:left;background:rgba(255,255,255,.07)}.kc .opt small{display:block;opacity:.7}
+  .kc .exp{opacity:.5;font-size:13px;border-top:1px dashed rgba(255,255,255,.2);margin-top:6px;padding-top:4px}.kc img{max-width:200px;border-radius:10px;margin-top:6px;cursor:zoom-in;display:block}.kc .sug{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:14px}
+  .kc .quote{font-size:12px;opacity:.65;border-left:3px solid rgba(255,255,255,.25);padding-left:8px;margin-bottom:4px}.kc .cand{border-top:1px solid rgba(255,255,255,.1);padding:6px 0;font-size:14px}
+  .kc .grp{margin-top:10px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)}.kc .gh{display:flex;align-items:center;gap:8px;font-weight:700}.kc .gh button{margin-left:auto}.kc .gs{opacity:.65;font-size:12.5px;margin:2px 0 4px}
+  .kc label.cand{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.kc label.cand small{display:block;opacity:.65}.kc .warn{color:#ffb86b;font-size:12.5px}
+  .kc .fl{margin-top:8px}.kc .fs{font-size:12px;opacity:.7;margin:4px 0}.kc .fr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.1);color:inherit;text-decoration:none}.kc .fr .fi{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:20px}.kc .fr .ft{flex:1;min-width:0}.kc .fr .ft b{display:block;font-size:14.5px}.kc .fr .ft small{display:block;opacity:.75;font-size:12.5px;margin-top:2px}.kc .fr .go{opacity:.6;font-size:18px}.kc details.fm summary{cursor:pointer;text-align:center;padding:7px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:600;list-style:none;margin-top:6px}
+  .kc details.rep{margin-top:8px;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px}.kc details.rep summary{cursor:pointer;font-weight:600}.kc details.rep div{opacity:.75;margin-top:4px}
+  .kc .left{font-size:14px;margin-top:6px}.kc .left b{font-variant-numeric:tabular-nums}
+  .kc .acct{margin-top:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(0,0,0,.2)}.kc .acct .ah{display:flex;align-items:center;gap:8px;margin-bottom:4px}.kc button.back{background:none;color:inherit;font-size:22px;padding:0 6px 0 0;margin:0}
+  .kc button.arow{font-family:inherit;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 8px;margin:0;border-radius:0;border-top:1px solid rgba(255,255,255,.1);background:none;color:inherit;font-size:15px}.kc .arow .tx{flex:1}.kc .arow small{display:block;opacity:.65;font-size:12px}.kc .arow .chev{opacity:.6;font-size:20px}.kc .arow.other .tx{color:var(--accent-ink)}
+  .kc .sb{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:11px;flex:none;border:0;padding:0;margin:0;white-space:nowrap;font-family:inherit;letter-spacing:-.3px}.kc button.sb.big{width:46px;height:46px;font-size:15px;margin:0;padding:0;border-radius:50%}
+  .kc .s-kakao{background:#FEE500;color:#191600}.kc .s-naver{background:#03C75A;color:#fff}.kc .s-google{background:#fff;color:#4285F4;border:1px solid #ddd}.kc .s-apple{background:#000;color:#fff;border:1px solid #444}.kc .s-fb{background:#1877F2;color:#fff}.kc .s-etc{background:rgba(255,255,255,.12);color:inherit}
+  .kc .socrow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}.kc .socbig{display:flex;flex-direction:column;gap:8px;margin-top:6px}.kc .socbig button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;margin:0;border-radius:14px;font-size:15px;font-weight:700}.kc .socbig .sb{width:22px;height:22px;font-size:9px;background:transparent}
+  .kc .pwrow{display:flex;gap:6px;align-items:center}.kc .pwrow input{flex:1}.kc button.eye{background:none;color:inherit;opacity:.7;padding:4px;margin:0;font-size:16px}.kc details.prot summary{cursor:pointer;list-style:none}.kc .nextq{margin-top:8px;font-weight:600}
+  .kc .bigno{margin-top:10px;font-size:30px;font-weight:700;letter-spacing:6px;text-align:center}`;
+  document.head.appendChild(st);
+})();
+function kcFindRow(x) {
+  const 리뷰 = x.리뷰 ? (String(x.리뷰).match(/[\d,]+/) || [x.리뷰])[0] : "";
+  const meta = [x.종류, x.평점 ? `평점 ${x.평점}${리뷰 ? ` (${리뷰})` : ""}` : (리뷰 ? `리뷰 ${리뷰}` : ""), x.도보 || x.거리, x.판정글 ? "" : x.영업, x.광고].filter(Boolean).map(kcE).join(" · ");
+  const img = /^https?:\/\//i.test(x.사진 || "") ? `<img class="fi" src="${kcE(x.사진)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="fi">📍</span>`;
+  const ln = /^https?:\/\//i.test(x.링크 || "");
+  return (ln ? `<a class="fr" href="${kcE(x.링크)}" target="_blank" rel="noopener noreferrer">` : `<div class="fr">`) + img
+    + `<span class="ft"><b>${kcE(x.이름)}</b><small>${meta}</small>${x.판정글 ? `<small style="font-weight:600;color:${x.판정 === "열림" ? "#1a8f4c" : x.판정 === "모름" ? "var(--sub)" : "#d9480f"}">${kcE(x.판정글)}</small>` : ""}</span>` + (ln ? `<span class="go">›</span></a>` : `</div>`);
+}
+function kcFind(c) {
+  const xs = c.목록 || [];
+  let h = `<div class="fl"><div class="fs">${xs.length}개 항목${c.출처 && !(c.진행 || []).some(p => String(p.글 || "").includes(c.출처)) ? " · " + kcE(c.출처) : ""}</div>${xs.slice(0, 4).map(kcFindRow).join("")}`;
+  if (xs.length > 4) h += `<details class="fm" data-krep="${c.id}" ${KC.open[c.id] ? "open" : ""}><summary>모두 보기</summary>${xs.slice(4).map(kcFindRow).join("")}</details>`;
+  return h + `<div class="fs">읽기만 했어요 — 예약·찜·저장은 하나도 안 눌렀어요.</div></div>`;
+}
+function kcE(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c])); }
+function kcEl(c) { const a = Number(c.시작초 || 0) * 1000, b = c.끝초 ? Number(c.끝초) * 1000 : Date.now(); if (!a) return ""; const s = Math.max(0, Math.round((b - a) / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function kcHtml(c) {
+  const id = kcE(c.id), cls = c.상태 === "끝" ? "ok" : ["멈춤", "로그인실패", "그만", "직접", "만료"].includes(c.상태) ? "no" : "go";
+  let h = (c.답장 ? `<div class="quote">나에게 답장 · ${kcE(c.답장.글)}</div>` : "") + `<div class="kh"><span>${c.종류 === "탈퇴" ? "🧹" : c.종류 === "정리" ? "🔎" : c.종류 === "간편인증" ? "🏛️" : c.종류 === "연결" ? "🔗" : "🌊"}</span><span>${kcE(c.제목)}</span><span class="chip ${cls}">${kcE(c.상태글)}</span><span class="el">${kcEl(c)}</span></div>`;
+  (c.진행 || []).slice(-3).forEach((p, i, a) => { h += `<div class="pr ${i === a.length - 1 ? "now" : ""}">${kcE(p.글)}</div>`; });
+  if (c.결제정보 && !(c.진행 || []).slice(-3).some((p) => (p.글 || "").includes(c.결제정보))) h += `<div class="pr">화면에서 읽은 결제: ${kcE(c.결제정보)}</div>`;
+  if (c.계정고르기) {
+    const g = c.계정고르기, m = kcE(g.방식), sc = kcSocCls(g.방식), mk = kcSocMark(g.방식);
+    h += `<div class="acct"><div class="ah"><button class="back" aria-label="뒤로" data-ka="방식" data-c="${id}" data-v="아이디">‹</button><span class="sb ${sc}">${mk}</span><b>${kcE(g.제목)}</b></div>`
+      + `<div class="pr">${kcE(g.안내 || "")}</div>`
+      + (g.계정 || []).map((a) => `<button class="arow" data-ka="pick" data-c="${id}" data-v="${m}"><span class="sb ${sc}">${mk}</span><span class="tx">${kcE(a.표시)}<small>${a.세션 ? "연결해 둔 계정 · 바로 로그인" : "저장해 둔 계정"}</small></span><span class="chev">›</span></button>`).join("")
+      + `<button class="arow other" data-ka="other" data-c="${id}" data-v="${m}"><span class="tx">${kcE(g.다른)}</span><span class="chev">›</span></button></div>`;
+  }
+  if (c.로그인폼) {
+    const v = KC.f[c.id] || {}, soc = c.방식 === "아이디" ? (c.소셜 || []) : [], form = c.아이디폼 !== false || c.방식 !== "아이디";
+    const mem = `<button class="l" style="font-size:13px" data-ka="기억안남" data-c="${id}">${kcE(c.기억링크 || "기억이 안 나요")}</button>`;
+    h += `<div class="pr now">${kcE(c.안내 || "")}</div>` + (c.상태 === "로그인실패" && c.오류글 ? `<div class="err">사이트: “${kcE(c.오류글)}”</div>` : "") + (c.메일폼 && c.오류글 ? `<div class="err">${kcE(c.오류글)}</div>` : "");
+    if (form) h += `<input type="text" autocomplete="off" data-kid="${id}" placeholder="${kcE(c.아이디칸)}" value="${kcE(v.아이디 != null ? v.아이디 : c.아이디 || "")}">`
+      + `<div class="pwrow"><input type="password" autocomplete="new-password" data-kpw="${id}" placeholder="${kcE(c.비번칸 || "비밀번호")}"><button class="eye" type="button" title="보기" aria-label="비밀번호 보기" data-ka="eye">👁</button></div>`
+      + (c.메일폼 ? "" : `<div style="text-align:right">${mem}</div>`)
+      + `<label style="font-size:13px;display:block"><input type="checkbox" data-ksave="${id}" ${v.저장 === false ? "" : "checked"}> 저장해 두기(구름 PC 에만 암호화 — 다음부터 바로 처리)</label>`
+      + `<button data-ka="login" data-c="${id}">${c.메일폼 ? "연결" : c.방식 === "아이디" ? "로그인" : kcE(c.방식) + "계정으로 로그인"}</button>`;
+    if (c.방식 !== "아이디" && !c.메일폼) h += `<br><button class="l" data-ka="방식" data-c="${id}" data-v="아이디">‹ 다른 방식으로 로그인</button>`;
+    if (soc.length) h += soc.length <= 3 && c.아이디폼 === false
+      ? `<div class="socbig">${soc.map((s) => `<button class="${kcSocCls(s)}" data-ka="방식" data-c="${id}" data-v="${kcE(s)}"><span class="sb ${kcSocCls(s)}">${kcSocMark(s)}</span>${kcE(kcSocName(s))}로 계속하기</button>`).join("")}</div>`
+      : `<div class="socrow">${soc.map((s) => `<button class="sb big ${kcSocCls(s)}" title="${kcE(kcSocName(s))}로 로그인" aria-label="${kcE(kcSocName(s))}로 로그인" data-ka="방식" data-c="${id}" data-v="${kcE(s)}">${kcSocMark(s)}</button>`).join("")}</div>`;
+    if (!form) h += `<div>${mem}</div>`;
+    if (c.저장있음 && !c.메일폼) h += `<br><button class="l" data-ka="saved" data-c="${id}">저장해 둔 로그인 정보로 들어가기</button>`;
+    if (c.예비화면 || (c.예비화면 === undefined && c.상태 === "로그인실패")) h += `<br><button class="l" style="opacity:.6;font-size:13px" data-ka="화면" data-c="${id}">안 되면: 화면 보고 직접 로그인</button>`;
+    h += `<details class="prot"><summary>🔒 ${kcE(c.보호짧게 || c.보호)} ›</summary>${kcE(c.보호)}</details>`;
+    if (c.안내2) h += `<div class="pr" style="margin-top:8px">${kcE(c.안내2)}</div>`;
+  }
+  if (c.권한단추) h += `<div class="pr now" style="margin-top:6px">📱 ${kcE(c.안내 || "")}</div>`;
+  if (c.상태 === "공식안내") h += `<div class="pr now" style="margin-top:6px">${kcE(c.안내 || "")}</div>`;
+  if (c.상태 === "만료") h += `<div class="exp">로그인 만료됨 <button class="l" data-ka="다시" data-c="${id}">다시 열기</button></div>`;
+  if (c.상태 === "폰확인" && c.번호표시 && c.번호) h += `<div class="bigno">${kcE(c.번호)}</div>` + (c.남은시간 ? `<div style="text-align:center;opacity:.75">남은 시간 ${kcE(c.남은시간)}</div>` : "");
+  if (c.상태 === "폰확인") h += `<button data-ka="했어" data-c="${id}">${c.번호표시 ? "폰에서 넣었어요" : "눌렀어요(했어)"}</button>`;
+  if (c.상태 === "코드") h += `<input type="text" inputmode="numeric" data-kcode="${id}" placeholder="문자로 온 인증번호"><button data-ka="code" data-c="${id}">넣기</button>`;
+  if (c.상태 === "새비번") h += `<input type="password" autocomplete="new-password" data-kpw="${id}" placeholder="새 비밀번호"><label style="font-size:13px;display:block"><input type="checkbox" data-ksave="${id}" checked> 저장해 두기</label><button data-ka="newpw" data-c="${id}">이 비밀번호로 바꾸기</button>`;
+  if (c.허락) h += `<div class="pr now"><b>${kcE(c.허락.문구)}</b></div><button data-ka="yes" data-c="${id}">네, 진행해 주세요</button><button class="g" data-ka="no" data-c="${id}">아니요</button>`;
+  if (c.선택지 && !["끝", "그만", "앱안내"].includes(c.상태)) {
+    const s = c.선택지;
+    h += `<div class="pr now"><b>${kcE(s.질문)}</b></div>` + (s.목록 || []).map((o) => `<button class="g opt" ${s.만료 ? "disabled" : `data-ka="고르기" data-c="${id}" data-v="${o.번호}"`}>${s.고름 === o.번호 ? "✓ " : ""}${o.번호}. ${kcE(o.제목)}${o.추천 ? " 👍" : ""}<small>${kcE(o.설명 || "")}</small></button>`).join("")
+      + (s.근거 || []).map((x) => `<div class="pr">· ${kcE(x)}</div>`).join("") + (s.만료 ? `<div class="exp">만료됨 — 다시 말씀해 주시면 새로 골라 드려요.</div>` : "");
+  }
+  if (c.상태 === "앱안내") h += `<div class="pr now">${(c.안내단계 || []).map(kcE).join(" › ")}</div>` + (c.링크 ? `<button data-ka="open" data-v="${kcE(c.링크)}">정기 결제 화면 열기</button>` : "") + `<button class="g" data-ka="완료" data-c="${id}">해지했어요(완료)</button>`;
+  if (c.전화 && c.전화.번호) h += `<div class="pr now">📞 ${kcE(c.전화.번호)}${c.전화.시간 ? " · " + kcE(c.전화.시간) : ""} <a class="l" href="tel:${kcE(String(c.전화.번호).replace(/[^0-9+]/g, ""))}">전화 걸기</a></div>`;
+  if (c.초안) h += `<div class="pr now">✉️ 문의 메일 초안${c.초안.받는이 ? " → " + kcE(c.초안.받는이) : ""} <span class="l">보낼 메일에서 보기(PC·폰)</span></div>`;
+  if (c.종류 === "정리" && (c.묶음 || []).length) {
+    const ok = c.고름가능;
+    (c.묶음 || []).forEach((g) => {
+      h += `<div class="grp"><div class="gh">${kcE(g.제목)} <span class="chip">${g.목록.length}곳</span>${ok ? `<button class="l" data-ka="묶음" data-c="${id}" data-v="${g.군}" data-on="${g.모두고름 ? "0" : "1"}">${g.모두고름 ? "모두 빼기" : "모두 고르기"}</button>` : ""}</div><div class="gs">${kcE(g.설명)}</div>`;
+      g.목록.forEach((x) => {
+        h += `<label class="cand"><input type="checkbox" data-kchk="${kcE(x.키)}" data-c="${id}" ${x.고름 ? "checked" : ""} ${ok ? "" : "disabled"}><span><b>${kcE(x.이름)}</b>${x.유출 ? ` <span class="chip no">유출 이력</span>` : ""}${x.업무 ? ` <span class="chip">업무</span>` : ""}${x.탈퇴상태글 ? ` <span class="chip ${x.탈퇴상태 === "탈퇴함" ? "ok" : x.탈퇴상태 === "진행" ? "go" : x.탈퇴상태 === "대기" ? "" : "no"}">${kcE(x.탈퇴상태글)}</span>` : ""}<small>${kcE(x.키)} · 마지막 메일 ${kcE(x.마지막 || "모름")}${x.지난일 != null ? ` (${x.지난일}일 전)` : ""} · ${kcE(x.까닭 || "")}</small>${x.경고 ? `<span class="warn">⚠️ ${kcE(x.경고)}</span>` : ""}</span></label>`;
+      });
+      h += `</div>`;
+    });
+    if (ok) h += `<button data-ka="여러탈퇴" data-c="${id}" ${c.고른수 ? "" : "disabled"}>고른 ${c.고른수}곳 탈퇴 맡기기</button>`;
+  }
+  const kcFindOn = c.종류 === "검색" && (c.목록 || []).length > 0;
+  if (kcFindOn) h += kcFind(c);
+  if (!kcFindOn && c.보고 && (c.보고.줄들 || []).length) h += `<details class="rep" data-krep="${id}" ${KC.open[c.id] ? "open" : ""}><summary>📋 ${kcE(c.보고.제목)}</summary>${c.보고.줄들.map((x) => `<div>· ${kcE(x)}</div>`).join("")}</details>`;
+  if (c.프로필폼) {
+    const v = KC.pf[c.id] || {};
+    h += (c.오류글 ? `<div class="err">사이트: “${kcE(c.오류글)}”</div>` : "") + (c.프로필칸 || []).map((f) => `<input type="text" autocomplete="off" data-kpf="${kcE(f.키)}" data-c="${id}" ${f.키 !== "이름" ? 'inputmode="numeric"' : ""} placeholder="${kcE(f.글)}" value="${kcE(v[f.키] || "")}">`).join("")
+      + `<label style="font-size:13px;display:block"><input type="checkbox" data-kpfsave="${id}" ${v.저장 === false ? "" : "checked"}> 저장해 두기(구름 PC 에만 암호화 — 다음부터 바로 요청)</label>`
+      + `<button data-ka="정보" data-c="${id}">이 정보로 인증 요청</button><div class="prot">🔒 ${kcE(c.프로필보호)}</div>`;
+  }
+  if (c.상태 === "승인대기" && c.인증) h += `<div class="left">⏱ 남은 시간 <b data-kcleft="${id}">${kcLeft(c.id)}</b> · 폰 ${kcE(c.인증.앱)}에서 승인해 주세요</div><button data-ka="했어2" data-c="${id}">승인했어요(했어)</button>`;
+  if (c.상태 === "인증만료") h += `<div class="exp">인증 시간이 지났어요. 다시 요청할까요? <button class="l" data-ka="다시요청" data-c="${id}">다시 요청</button></div>`;
+  if (c.결과 && c.끝남 && !kcFindOn) h += `<div class="pr now">${kcE(c.결과)}</div>`;
+  if (c.다음질문) h += `<div class="pr now nextq">${kcE(c.다음질문)}</div>`;
+  if (c.사진) h += `<img src="${c.사진}" alt="사이트 화면" data-ka="shot">`;
+  if ((["멈춤", "직접", "끝"].includes(c.상태) || (c.종류 === "간편인증" && ["정보입력", "인증만료"].includes(c.상태))) && c.화면가능 && c.종류 !== "정리") h += `<button class="l" data-ka="화면" data-c="${id}">화면 열기</button>`;
+  if (c.진행중) h += `<div class="pr">💬 그동안 다른 얘기 하셔도 돼요</div>`;
+  if ((!c.끝남 && c.상태 !== "만료") || kcPinned(c)) h += `<button class="l" style="opacity:.6" data-ka="그만" data-c="${id}">그만두기</button>`;
+  (c.제안 || []).forEach((p) => { h += `<div class="sug">💡 ${kcE(p.설명)}<br><button class="g" data-ka="say" data-v="${kcE(p.글)}">${kcE(p.글)}</button></div>`; });
+  return h;
+}
+function kcSocName(s) { return s === "애플" ? "Apple" : s === "카카오" ? "카카오" : s; }
+function kcSocCls(s) { return {"카카오": "s-kakao", "네이버": "s-naver", "구글": "s-google", "애플": "s-apple", "페이스북": "s-fb"}[s] || "s-etc"; }
+function kcSocMark(s) { return {"카카오": "TALK", "네이버": "N", "구글": "G", "애플": "", "페이스북": "f"}[s] || kcE(String(s || "").slice(0, 1)); }
+function kcMe(t) {
+  const el = document.createElement("div"); el.className = "row me";
+  const b = document.createElement("div"); b.className = "bubble"; b.textContent = t;
+  const tm = document.createElement("div"); tm.className = "time"; tm.textContent = hhmm(Date.now());
+  el.append(b, tm); const em = $("empty"); if (em) em.remove();
+  msgs.appendChild(el); msgs.scrollTop = msgs.scrollHeight;
+}
+function kcLeft(id) { const e = KC.end[id]; if (!e) return ""; const s = Math.max(0, Math.round((e - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function kcPut(c) {
+  if (c.상태 === "승인대기" && c.인증) KC.end[c.id] = Date.now() + Number(c.인증.남은초 || 0) * 1000; else delete KC.end[c.id];
+  const ci = (KC.cards || []).findIndex((x) => x.id === c.id); if (ci >= 0) KC.cards[ci] = c;
+  let el = KC.els.get(c.id);
+  const pin = kcPinned(c), box = kcPinBox();
+  if (!el || !el.isConnected) {
+    el = document.createElement("div"); el.className = "row bot kcrow"; el.dataset.kc = c.id;
+    const b = document.createElement("div"); b.className = "bubble kc"; el.appendChild(b);
+    const em = $("empty"); if (em) em.remove();
+    msgs.appendChild(el); KC.els.set(c.id, el); msgs.scrollTop = msgs.scrollHeight;
+  }
+  if (pin && el.parentNode !== box) {
+    if (el.parentNode === msgs && !msgs.querySelector(`.kcslot[data-kc="${CSS.escape(c.id)}"]`)) { const s = document.createElement("div"); s.className = "kcslot"; s.dataset.kc = c.id; s.hidden = true; el.before(s); }
+    box.appendChild(el); el.dataset.sig = "";
+  } else if (!pin && el.parentNode === box) {
+    const s = msgs.querySelector(`.kcslot[data-kc="${CSS.escape(c.id)}"]`); if (s) s.replaceWith(el); else msgs.appendChild(el);
+    el.dataset.sig = "";
+  }
+  const fold = pin && kcPinOpen(kcPins()) !== c.id;
+  const a = document.activeElement;
+  if (a && el.contains(a) && /INPUT/.test(a.tagName)) return;
+  const sig = JSON.stringify([c.상태, c.상태글, (c.진행 || []).length, c.선택지 && c.선택지.만료, c.선택지 && c.선택지.고름, !!c.사진, c.허락 && c.허락.문구, c.결과, (c.후보 || []).map((x) => [x.맡김, x.고름, x.탈퇴상태]), c.고른수, c.오류글,
+    c.방식, c.계정고르기, c.소셜, c.아이디폼, c.메일폼, c.안내, c.안내2, c.예비화면, c.권한단추, c.저장있음, c.번호표시, c.번호, c.남은시간, c.다음질문]);
+  const sig2 = sig + (pin ? (fold ? "|pf" : "|p") : "");
+  if (el.dataset.sig === sig2) { const t = el.querySelector(".el"); if (t) t.textContent = kcEl(c); return; }
+  el.dataset.sig = sig2; el.firstChild.innerHTML = fold ? kcPinRow(c) : (pin ? `<button class="l kcpinfold" data-ka="pinfold" data-c="${kcE(c.id)}">접기</button>` : "") + kcHtml(c);
+  el.querySelectorAll("[data-kpw]").forEach((e) => { if (KC.pw[c.id]) e.value = KC.pw[c.id]; e.oninput = () => { KC.pw[c.id] = e.value; }; });
+  el.querySelectorAll("[data-kid]").forEach((e) => { e.oninput = () => { (KC.f[c.id] = KC.f[c.id] || {}).아이디 = e.value; }; });
+  el.querySelectorAll("[data-ksave]").forEach((e) => { e.onchange = () => { (KC.f[c.id] = KC.f[c.id] || {}).저장 = e.checked; }; });
+  el.querySelectorAll("[data-kpf]").forEach((e) => { e.oninput = () => { (KC.pf[c.id] = KC.pf[c.id] || {})[e.dataset.kpf] = e.value; }; });
+  el.querySelectorAll("[data-kpfsave]").forEach((e) => { e.onchange = () => { (KC.pf[c.id] = KC.pf[c.id] || {}).저장 = e.checked; }; });
+  el.querySelectorAll("[data-krep]").forEach((e) => { e.ontoggle = () => { KC.open[c.id] = e.open; }; });
+  el.querySelectorAll("[data-kchk]").forEach((e) => { e.onchange = () => kcAct(c.id, "체크", {키: e.dataset.kchk, 켬: e.checked}); });
+}
+setInterval(() => { document.querySelectorAll("[data-kcleft]").forEach((e) => { e.textContent = kcLeft(e.dataset.kcleft); }); }, 1000);
+async function kcProfLoad() {
+  const box = $("kcProf"); if (!box) return;
+  let p = {};
+  try { p = (await (await fetch("/api/kbs/profile", {cache: "no-store"})).json()) || {}; } catch (_) { box.innerHTML = '<div class="empty">불러오지 못했어요.</div>'; return; }
+  const g = p.가림 || {};
+  box.innerHTML = (p.있음 ? `<div class="set" style="padding:6px 0"><div>${kcE(g.이름 || "")}<small>${kcE(g.생일 || "")} · ${kcE(g.전화 || "")} · ${kcE(String(p.때 || "").slice(0, 16))}</small></div><button class="sbtn" type="button" id="kcProfDel">지우기</button></div>` : '<div class="empty">아직 없어요.</div>')
+    + `<div class="kc" style="max-width:none"><input type="text" id="kcP_이름" autocomplete="off" placeholder="이름"><input type="text" id="kcP_생일" inputmode="numeric" autocomplete="off" placeholder="생년월일 8자리 (예: 19800101)"><input type="text" id="kcP_전화" inputmode="numeric" autocomplete="off" placeholder="휴대폰 번호 (- 없이)"><button type="button" id="kcProfSave">${p.있음 ? "바꿔서 저장" : "저장"}</button></div>`;
+  const d = $("kcProfDel");
+  if (d) d.onclick = async () => {
+    if (!confirm("간편인증 정보(이름·생년월일·휴대폰)를 지울까요?")) return;
+    try { await fetch("/api/kbs/profile/delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"}); } catch (_) {}
+    kcProfLoad();
+  };
+  $("kcProfSave").onclick = async () => {
+    const v = {이름: $("kcP_이름").value, 생일: $("kcP_생일").value, 전화: $("kcP_전화").value};
+    let r = {};
+    try { r = await (await fetch("/api/kbs/profile", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(v)})).json(); } catch (_) { r = {말: "본체에 못 닿았어요."}; }
+    ["이름", "생일", "전화"].forEach((k) => { $("kcP_" + k).value = ""; });
+    if (r && r.말) E_sys(r.말);
+    kcProfLoad();
+  };
+}
+async function kcLoad() {
+  try {
+    const j = await (await fetch("/api/kbs/cards", {cache: "no-store"})).json();
+    if (!j || !j.ok) return;
+    KC.cards = (j.카드 || []).filter(Boolean).reverse();
+    KC.cards.forEach(kcPut);
+    kcPinSync();
+    kcHead();
+  } catch (_) {}
+}
+async function kcLogins() {
+  const box = $("kcLogins"); if (!box) return;
+  let xs = [];
+  try { const j = await (await fetch("/api/kbs/logins", {cache: "no-store"})).json(); xs = (j && j.목록) || []; } catch (_) { box.innerHTML = '<div class="empty">불러오지 못했어요.</div>'; return; }
+  box.innerHTML = xs.length ? xs.map((x) => `<div class="set" style="padding:6px 0"><div>${kcE(x.이름)}<small>${kcE(x.아이디)} · ${kcE(String(x.때 || "").slice(0, 16))}</small></div><button class="sbtn" type="button" data-kcdel="${kcE(x.곳)}" data-kcname="${kcE(x.이름)}">지우기</button></div>`).join("") : '<div class="empty">아직 없어요.</div>';
+  box.querySelectorAll("[data-kcdel]").forEach((b) => { b.onclick = async () => {
+    if (!confirm(`${b.dataset.kcname || b.dataset.kcdel} 로그인 정보를 지울까요?`)) return;
+    try { await fetch("/api/kbs/logins/delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({곳: b.dataset.kcdel})}); } catch (_) {}
+    kcLogins();
+  }; });
+}
+async function kcSites() {
+  const box = $("kcSites"); if (!box) return;
+  let xs = [];
+  try { const j = await (await fetch("/api/kbs/sites", {cache: "no-store"})).json(); if (!j || !j.ok) { box.innerHTML = `<div class="empty">${kcE((j && j.말) || "목록을 못 받았어요.")}</div>`; return; } xs = j.사이트 || []; }
+  catch (_) { box.innerHTML = '<div class="empty">불러오지 못했어요.</div>'; return; }
+  xs.sort((a, b) => (b.연결됨 === true) - (a.연결됨 === true));
+  box.innerHTML = xs.length ? xs.map((x) => {
+    const on = x.연결됨 === true, bad = x.건강 === "다시연결필요";
+    const st = bad ? "다시 연결 필요" : on ? "연결됨" : x.연결중 ? "연결 중" : "연결 안 됨";
+    return `<div class="set" style="padding:6px 0"><div>${kcE(x.이름 || x.id)}<small>${kcE(x.분류 || "")} · <b style="color:${on && !bad ? "#2e9d5b" : bad ? "#d9822b" : "#888"}">${kcE(st)}</b></small></div>`
+      + `<button class="sbtn" type="button" data-kcsite="${kcE(x.id)}" data-kcsitename="${kcE(x.이름 || x.id)}" data-kcsiteon="${on && !bad ? 1 : 0}">${on && !bad ? "확인" : "연결"}</button></div>`;
+  }).join("") : '<div class="empty">연결할 수 있는 앱·서비스가 없어요.</div>';
+  box.querySelectorAll("[data-kcsite]").forEach((b) => { b.onclick = async () => {
+    const on = b.dataset.kcsiteon === "1";
+    b.disabled = true;
+    let r = {};
+    try { r = await (await fetch(on ? "/api/kbs/check" : "/api/kbs/connect", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: b.dataset.kcsite})})).json(); } catch (_) { r = {말: "본체에 못 닿았어요."}; }
+    b.disabled = false;
+    E_sys(r.말 || (on ? (r.연결됨 ? `${b.dataset.kcsitename} 연결 정상이에요.` : `${b.dataset.kcsitename} 연결을 확인하지 못했어요.`) : `${b.dataset.kcsitename} 연결 카드를 대화에 띄웠어요.`));
+    if (!on) showTab(null);
+    setTimeout(kcSites, 1500);
+  }; });
+}
+async function kcSocials() {
+  const box = $("kcSocials"); if (!box) return;
+  let xs = [];
+  try { const j = await (await fetch("/api/kbs/socials", {cache: "no-store"})).json(); xs = (j && j.목록) || []; } catch (_) { box.innerHTML = '<div class="empty">불러오지 못했어요.</div>'; return; }
+  box.innerHTML = xs.length ? xs.map((x) => `<div class="set" style="padding:6px 0"><div><span class="kc" style="display:inline"><span class="sb ${kcSocCls(x.방식)}" style="width:22px;height:22px;font-size:9px;vertical-align:middle">${kcSocMark(x.방식)}</span></span> ${kcE(kcSocName(x.방식))}<small>${kcE(x.계정)} · ${kcE(String(x.때 || "").slice(0, 16))}</small></div><button class="sbtn" type="button" data-kcsoc="${kcE(x.방식)}">지우기</button></div>`).join("") : '<div class="empty">아직 없어요.</div>';
+  box.querySelectorAll("[data-kcsoc]").forEach((b) => { b.onclick = async () => {
+    if (!confirm(`${kcSocName(b.dataset.kcsoc)} 계정 연결을 지울까요? 다음엔 그 계정으로 다시 로그인해요.`)) return;
+    try { await fetch("/api/kbs/socials/delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({방식: b.dataset.kcsoc})}); } catch (_) {}
+    kcSocials();
+  }; });
+}
+function kcHead() {
+  const c = KC.cards.find((x) => x.진행중 || x.상태 === "허락대기");
+  if (c && eng.S.vstate !== "offline") $("stext").textContent = c.제목 + " · 생각 중…";
+}
+async function kcAct(cid, 동작, 값) {
+  if (KC.busy) return; KC.busy = true;
+  try {
+    const r = await (await fetch("/api/kbs/card/act", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: cid, 동작, ...(값 || {})})})).json();
+    if (r && r.말 && !r.확인필요) E_sys(r.말);
+    if (r && r.원격 && r.링크) window.open(r.링크, "_blank", "noopener");
+    if (r && r.카드) kcPut(r.카드);
+    return r;
+  } catch (e) { E_sys("구름 카드: 본체에 못 닿았어요."); }
+  finally { KC.busy = false; }
+}
+function E_sys(t) { try { eng.sys(t); } catch (_) {} }
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-ka]"); if (!b || !b.closest(".kc")) return;
+  const k = b.dataset.ka, cid = b.dataset.c || "", v = b.dataset.v, c = KC.cards.find((x) => x.id === cid) || {};
+  if (k === "pinopen" || k === "pinfold") {
+    if (k === "pinfold") { KC.pinShut[cid] = 1; if (KC.pinPick === cid) KC.pinPick = null; } else { delete KC.pinShut[cid]; KC.pinPick = cid; }
+    kcPins().forEach(kcPut); return;
+  }
+  if (k === "login") {
+    const pw = KC.pw[cid] || ""; if (!pw) { E_sys("비밀번호를 넣어 주세요."); return; }
+    const f = KC.f[cid] || {}; KC.pw[cid] = "";
+    b.closest(".kc").querySelectorAll("[data-kpw]").forEach((e) => { e.value = ""; e.blur(); });
+    kcAct(cid, "로그인", {아이디: f.아이디 != null ? f.아이디 : c.아이디, 비번: pw, 저장: f.저장 !== false, 방식: c.방식});
+  } else if (k === "newpw") {
+    const pw = KC.pw[cid] || ""; if (pw.length < 4) return; KC.pw[cid] = "";
+    b.closest(".kc").querySelectorAll("[data-kpw]").forEach((e) => { e.value = ""; e.blur(); });
+    kcAct(cid, "새비번", {비번: pw, 저장: (KC.f[cid] || {}).저장 !== false});
+  } else if (k === "code") { const e = b.closest(".kc").querySelector("[data-kcode]"); const x = e ? e.value.trim() : ""; if (x) { e.value = ""; kcAct(cid, "코드", {코드: x}); } }
+  else if (k === "saved") kcAct(cid, "로그인", {저장된것: true, 방식: c.방식});
+  else if (k === "방식") kcAct(cid, "방식", {방식: v});
+  else if (k === "pick") { if (!KC.busy) kcMe(`✓ ${kcSocName(v)}로 로그인`); kcAct(cid, "로그인", {저장된것: true, 방식: v}); }
+  else if (k === "other") kcAct(cid, "방식", {방식: v, 글: "다른계정"});
+  else if (k === "eye") { const i = b.previousElementSibling; if (i) i.type = i.type === "password" ? "text" : "password"; }
+  else if (k === "고르기") kcAct(cid, "고르기", {번호: Number(v)});
+  else if (k === "탈퇴") kcAct(cid, "탈퇴", {키: v});
+  else if (k === "묶음") kcAct(cid, "묶음체크", {군: Number(v), 켬: b.dataset.on === "1"});
+  else if (k === "여러탈퇴") { kcAct(cid, "여러탈퇴", {}).then((r) => { if (r && r.확인필요 && confirm(r.말)) kcAct(cid, "여러탈퇴", {업무확인: true}); }); }
+  else if (k === "정보") {
+    const f = KC.pf[cid] || {};
+    if (!f.이름 || !f.생일 || !f.전화) { E_sys("이름·생년월일·휴대폰 번호를 모두 넣어 주세요."); return; }
+    b.closest(".kc").querySelectorAll("[data-kpf]").forEach((e) => { e.value = ""; e.blur(); });
+    KC.pf[cid] = {};
+    kcAct(cid, "정보", {이름: f.이름, 생일: f.생일, 전화: f.전화, 저장: f.저장 !== false});
+  }
+  else if (k === "했어2") { eng.sendText("했어"); }
+  else if (k === "yes" || k === "no") kcAct(cid, "답", {허락: k === "yes"});
+  else if (k === "완료") { eng.sendText("완료"); }
+  else if (k === "say") { eng.sendText(v); }
+  else if (k === "open") { window.open(v, "_blank", "noopener"); }
+  else if (k === "shot") { window.open(b.src, "_blank"); }
+  else kcAct(cid, k, {});
+});
+eng.on((ev) => {
+  if (ev.type === "kbs_card") kcLoad();
+  else if (ev.type === "sync") { KC.els.clear(); kcLoad(); }
+  else if (ev.type === "state") kcHead();
+});
+setInterval(() => { if (eng.S.ready) kcLoad(); }, 2500);
+</script>
+<script src="/ui/공개판.js"></script>
+</body>
+</html>

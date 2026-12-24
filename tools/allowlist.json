@@ -1,0 +1,229 @@
+{
+  "schema": "gureum-allowlist/2",
+  "note": "이 저장소에 들어가도 되는 파일 전부. 목록 밖 파일·sha256 다른 파일이 하나라도 있으면 공개 전 검사 실패. 줄을 더하는 것은 사람이 직접.",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f15de59314ce41efae129b109776d844a6b254f6c6fc399f1035244a767b100c"
+    },
+    {
+      "path": ".gitignore",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "5139fdc4bd8953831fcb21be675d42ab1865e79c163d3500e2923778edf7ce8d"
+    },
+    {
+      "path": "README.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "5a86873a8bf336d6c7cf61093ed6250d550f99edfab442f1d8ad3fb08333604e"
+    },
+    {
+      "path": "tools/allowlist.json",
+      "origin": "new",
+      "treatment": "new",
+      "self": true,
+      "note": "허용 목록 자신 — sha256 을 자기 안에 적을 수 없어 self"
+    },
+    {
+      "path": "tools/package_guard.py",
+      "origin": "kimbiseo:tools/package_guard.py",
+      "treatment": "modified",
+      "sha256": "535e23e3deed2994f34a34cca8b3a23eb715f8832ceed98a41f2e0c43f867fed"
+    },
+    {
+      "path": "tools/release_check.py",
+      "origin": "kimbiseo:tools/release_check.py",
+      "treatment": "modified",
+      "sha256": "9d68e161f9e7d8daed845a1a060f9a5e684c7a6034da891b790489ca19afb823"
+    },
+    {
+      "path": "tools/전체검사.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "46faa921d372866dada5ba05ff08d707a2b2785065c085a109e331e29e2cf247"
+    },
+    {
+      "path": "가림.py",
+      "origin": "gureum:가림.py",
+      "treatment": "modified",
+      "sha256": "ce503f44b566d159252501b90b488ee3134d47e426147a246ca8ba8df19c4520"
+    },
+    {
+      "path": "구글연결.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "1a642381d0ee8a46cc89b72b7e17e62cc86154812a8a6cce79b5a8d10a20c73b"
+    },
+    {
+      "path": "구름_본체.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "87e212330dcc9bff8e5c82bf41e3e726eadbd7cf0705710447c2d351e2139530"
+    },
+    {
+      "path": "글대화.py",
+      "origin": "gureum:글대화.py",
+      "treatment": "modified",
+      "sha256": "535adb488af62cdd1fe4dea4cb71938beb42852922d9eef7c758c9751d916fd6"
+    },
+    {
+      "path": "기기연동.py",
+      "origin": "gureum:기기연동.py",
+      "treatment": "modified",
+      "sha256": "138a5c3dd3f1265b4209797dbe74856cd7eb3d052f3335ebd3dc4b9a8dbd61b9"
+    },
+    {
+      "path": "기억.py",
+      "origin": "gureum:기억.py",
+      "treatment": "modified",
+      "sha256": "cc165c4b2517e1aed97fd2802d39719bac3a892ee50fc58eb934f9b5bdd54b56"
+    },
+    {
+      "path": "내두뇌.py",
+      "origin": "gureum:내두뇌.py",
+      "treatment": "modified",
+      "sha256": "a73dd519d5cce72967031c98666f7607542ac04271ddde49a264f98eb1c79ca0"
+    },
+    {
+      "path": "달력.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "da216e69aca066b428c3d8b201398fa318ce5648bd5480b63e6f40f179c90785"
+    },
+    {
+      "path": "보호저장.py",
+      "origin": "gureum:보호저장.py",
+      "treatment": "modified",
+      "sha256": "bde174172abe153e56427be2e11c866e86515a2010ffedbd879ab4f484fbe484"
+    },
+    {
+      "path": "사양.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "ecf2f8a8594d30d4a0a1803b7d4a53c0b043181704a183b85c0367d34da0df86"
+    },
+    {
+      "path": "설정_기본.json",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "a6f2947ee14d8b4175cec484f06fb5efab4fe247de4105d28cd82fbbf34337f5"
+    },
+    {
+      "path": "시험/test_매장낱말.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "cfdde311d404d6b234e5ef0fa15184d7419780fc9717160cce00187e1207c5fd"
+    },
+    {
+      "path": "시험/가짜구글.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "8ec77784422f533d4c8f22b081cd5641931e98f2e30f528123092c8e211136e1"
+    },
+    {
+      "path": "시험/가짜두뇌.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "5a35c194d6256b842b307b9ee813bbe843347ac999a2578198ebc63043f1e918"
+    },
+    {
+      "path": "시험/돌려보기.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "c346deb26087c1d7b31ee600210a6eda208ee705ffa6562339f16ff73126cb2b"
+    },
+    {
+      "path": "아직_안_붙인_것.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "3e5b90b5174aacd5acfa80e137671f66af17abe6abdaf03a071ce067ce79d1ef"
+    },
+    {
+      "path": "연결카드.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "1dd6f9d314b97fc6a8f4799d9d9f8036812df1b13ef0d70f942f6a4f541105a5"
+    },
+    {
+      "path": "일정막기.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "70b7685838eb4c0af027812b6d23f6fd6ec2d35bf8870f266dc2f39d1dcdfa4e"
+    },
+    {
+      "path": "자리.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "1871647791410730f6ca6de73fc3c958230183ca94ef3a5ec002e1f021235273"
+    },
+    {
+      "path": "접속검사.py",
+      "origin": "gureum:접속검사.py",
+      "treatment": "modified",
+      "sha256": "22ebc846d5c17370c2704ded90e3a70bdf78d7d71a419b956f0d25b95ec5971f"
+    },
+    {
+      "path": "추천모델.json",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f1dc898cd994fa50a272d0f3aca48d2bb69e797fd97b67183145b0c3d41e448c",
+      "exceptions": [
+        {
+          "line": 5,
+          "allow": "https://huggingface.co/huihui-ai/Huihui-gemma-4-E4B-it-qat-q4_0-unquantized-abliterated-GGUF",
+          "reason": "권하는 모델의 공개 저장소 주소(긴 이름이라 무작위 글자로 보임)"
+        },
+        {
+          "line": 7,
+          "allow": "https://huggingface.co/huihui-ai/Huihui-gemma-4-E2B-it-qat-q4_0-unquantized-abliterated-GGUF",
+          "reason": "권하는 모델의 공개 저장소 주소(긴 이름이라 무작위 글자로 보임)"
+        }
+      ]
+    },
+    {
+      "path": "켜기.bat",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "fb015260b0c9ceeb3796c4a44af19119d01941f07a2711346048c3db02458a82"
+    },
+    {
+      "path": "화면/easy.js",
+      "origin": "gureum:화면/easy.js",
+      "treatment": "modified",
+      "sha256": "88142eabdb7d0a6d7ab84cfac7521ce7295aed9c10722e3f89574d407b86f3b5"
+    },
+    {
+      "path": "화면/engine.js",
+      "origin": "gureum:화면/engine.js",
+      "treatment": "modified",
+      "sha256": "fae5474a39b2a3f68425465703434932c70f039e4a8eb6e8efd283461d343740"
+    },
+    {
+      "path": "화면/index.html",
+      "origin": "gureum:화면/index.html",
+      "treatment": "modified",
+      "sha256": "5bdd5f36535f912f8f257fe23bf465ec88db6bf8f69bdf1d5b0ed68994e34228"
+    },
+    {
+      "path": "화면/공개판.css",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "f82ff90113166c4bea59b6520926b4a56cfb770d38f0ef882cdeb5b4c4a45e5f"
+    },
+    {
+      "path": "화면/공개판.js",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "d5c913d186c6e7bdf55655ad71231a86091e43ae64b41d7c75a7ffa3bbff32d1"
+    },
+    {
+      "path": "화면/구름_로고.png",
+      "origin": "gureum:화면/구름_로고.png",
+      "treatment": "copy",
+      "sha256": "c68bf663a11dc97717751b9ad0540ed33fb6edb5cd181f8c2eb6ebf95565cc02"
+    }
+  ]
+}

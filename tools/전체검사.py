@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""전체 검사 — 커밋·공개 전에 한 번에 돌리는 것. 하나라도 실패하면 종료 코드 1.
+  ① 허용 목록 대조 + 금지 낱말 + 비밀 꼴 + 파일 종류 (tools/release_check.py check)
+  ② 바깥 주소·내부망 IP·기본 설정·AI 길의 문 (시험/test_매장낱말.py)
+  python tools/전체검사.py [--비공개필수] [--폴더]
+git 저장소면 커밋에 담길 것(git 색인)만 꺼내서 본다 — 폴더에 생긴 캐시와 무관하게. --폴더 를 주면 지금 폴더를 그대로 본다.
+비공개 낱말 목록(금지 낱말·씨앗 글·매장 낱말)은 저장소 밖에 둔다. 찾는 차례: 환경변수 → <저장소>/../../자료/
+  KIMBISEO_PRIVATE_WORDS · KIMBISEO_SEED_WORDS · GUREUM_SHOP_WORDS
+목록이 없으면 일반 꼴만 검사하고 알려 준다. --비공개필수 를 주면 목록이 없을 때 실패로 본다(공개 직전)."""
+import os
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+PRIV = os.path.abspath(os.path.join(ROOT, "..", "..", "자료"))
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    if os.path.isdir(os.path.join(ROOT, ".git")) and "--폴더" not in sys.argv:
+        with tempfile.TemporaryDirectory(prefix="gureum_idx_") as tmp:
+            tree = os.path.join(tmp, "t")
+            r = subprocess.run(["git", "-C", ROOT, "checkout-index", "-a", "--prefix=" + tree.replace(os.sep, "/") + "/"])
+            if r.returncode != 0 or not os.path.isdir(tree):
+                print("git 색인을 꺼내지 못했어요(아직 담은 파일이 없나요?)")
+                return 1
+            return run(tree)
+    return run(ROOT)
+
+
+def run(tree):
+    need = "--비공개필수" in sys.argv
+    words = os.environ.get("KIMBISEO_PRIVATE_WORDS") or os.path.join(PRIV, "금지낱말_비공개.json")
+    seeds = os.environ.get("KIMBISEO_SEED_WORDS") or os.path.join(PRIV, "씨앗글_비공개.json")
+    shop = os.environ.get("GUREUM_SHOP_WORDS") or os.path.join(PRIV, "매장낱말_비공개.json")
+    cmd = [sys.executable, "-X", "utf8", os.path.join(tree, "tools", "release_check.py"), "check", "--root", tree, "--max-show", "40"]
+    if os.path.isfile(words):
+        cmd += ["--private-list", words]
+    if os.path.isfile(seeds):
+        cmd += ["--seed-list", seeds]
+    if need:
+        cmd += ["--require-private"]
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", GUREUM_SHOP_WORDS=shop)
+    print("== ① 허용 목록·금지 낱말·비밀 꼴", flush=True)
+    a = subprocess.run(cmd, env=env).returncode
+    print("== ② 바깥 주소·내부망 IP·AI 길의 문", flush=True)
+    b = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_매장낱말.py")], env=env).returncode
+    ok = a == 0 and b == 0
+    print("\n전체 검사:", "통과" if ok else "실패")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,41 @@
+/* 공개판 손질 — 아직 안 붙인 기능 숨기기(빼는 것이 아님)와 처음 설정 카드. 색·글꼴·간격은 구름 화면의 변수를 그대로 씀. */
+html[data-off~="폰연결"] #phoneSet,
+html[data-off~="화면조작"] :is(#handBtn, #handSet, #screenDesk, .ai-role:has(#screenBrain)),
+html[data-off~="전화"] .ai-role:has(#phoneBrain),
+html[data-off~="앱연결목록"] .set:has(#kcSites),
+html[data-off~="저장된로그인"] .set:has(#kcLogins),
+html[data-off~="소셜계정"] .set:has(#kcSocials),
+html[data-off~="간편인증"] .set:has(#kcProf),
+html[data-off~="얼굴창"] #faceShowRow,
+html[data-off~="일기"] #memPanel .sub:has(+ #diaryList),
+html[data-off~="일기"] #diaryList { display: none !important; }
+/* 목소리가 아직 안 붙었을 때: 목소리 설정 줄은 숨기고, 마이크·듣기 단추는 자리를 지킴(누르면 안내) */
+html[data-soon~="목소리"] :is(.set:has(#wake), .set:has(#voiceMode), .set:has(#speedBtns), #vdetail, .set:has(#bargeBtns), .set.hwOnly,
+  .set:has(#dictKey), .set:has(#typedVoice), .set:has(#headset), .set:has(#autostart), .set:has(#lat), #diag) { display: none !important; }
+
+/* 처음 설정 카드 — 대화 자리에 뜸 */
+#gsetup { margin: 18px auto 8px; max-width: 560px; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 16px; box-sizing: border-box; }
+#gsetup h3 { margin: 0 0 4px; font-size: 19px; font-weight: 700; color: var(--text); }
+#gsetup p { margin: 6px 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+#gsetup .gs-spec { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 15px; color: var(--text); }
+#gsetup .gs-spec b { font-weight: 700; }
+#gsetup .gs-spec.no { border-color: #E8A33A; }
+#gsetup .gs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+#gsetup .gs-way { text-align: left; font: inherit; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; }
+#gsetup .gs-way:hover { border-color: var(--accent); }
+#gsetup .gs-way b { display: block; font-size: 16px; margin-bottom: 4px; }
+#gsetup .gs-way small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+#gsetup .gs-way.rec { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+#gsetup .gs-way[disabled] { opacity: .55; cursor: not-allowed; }
+#gsetup .gs-list { margin: 10px 0 0; padding: 0; list-style: none; }
+#gsetup .gs-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+#gsetup .gs-list code { font-size: 13.5px; color: var(--muted); }
+#gsetup .gs-next { margin-top: 12px; padding-left: 18px; color: var(--text); font-size: 15px; line-height: 1.6; }
+#gsetup .gs-back { margin-top: 12px; background: none; border: 0; color: var(--accent-ink); font: inherit; font-size: 14px; cursor: pointer; padding: 0; }
+#gsetup .gs-msg { margin-top: 10px; font-size: 14px; color: var(--muted); white-space: pre-wrap; }
+#gsetup .gs-msg.bad { color: var(--red); }
+@media (max-width: 520px) { #gsetup .gs-two { grid-template-columns: 1fr; } }
+#gsetupWrap { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px; }
+body.gsetup-on #msgs { display: none; }
+/* 이 판에는 숨겨 둔 '고급 모델'이 없어서 그 체크칸은 필요 없음 */
+.ai-adv { display: none !important; }

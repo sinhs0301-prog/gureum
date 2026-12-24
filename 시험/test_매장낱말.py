@@ -1,0 +1,96 @@
+"""공개판은 만든 곳의 서버에 기대지 않는다 — 나가는 파일 전부에서 확인.
+  ① 집 안(내부망) IP 0건  ② 코드에 든 바깥 주소는 정해 둔 곳뿐(AI 회사·구글·모델 받는 곳)  ③ 매장 전용 낱말 0건(낱말 목록은 저장소 밖)
+  ④ 기본 설정에 미리 든 AI 주소·열쇠 없음(각자 연결)   ⑤ 구글 일정 막기 문이 AI 로 나가는 모든 길에 달려 있음
+  python 시험/test_매장낱말.py     (보는 것: tools/allowlist.json 에 있는 = 실제로 나가는 파일. 검사 도구·시험 도구는 뺌)"""
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+LAN = re.compile(r"(?<![\d.])(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(?![\d.])")
+URL = re.compile(r"(?:https?|wss?|stun|turn)s?:(?://)?([A-Za-z0-9.-]+)")
+OUTSIDE_OK = {
+    "api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com",        # 사용자가 자기 열쇠로 연결하는 AI 회사
+    "accounts.google.com", "oauth2.googleapis.com", "www.googleapis.com",              # 구글 로그인·캘린더(사용자 계정)
+    "huggingface.co",                                                                  # 권하는 모델의 출처 표시
+    "www.w3.org",
+}
+WORDS = os.environ.get("GUREUM_SHOP_WORDS") or os.path.join(ROOT, "..", "..", "자료", "매장낱말_비공개.json")
+SHOP = None
+if os.path.isfile(WORDS):
+    with open(WORDS, encoding="utf-8") as _f:
+        SHOP = re.compile("|".join(json.load(_f)["낱말"]), re.I)
+CODE = (".py", ".js", ".json", ".bat", ".html", ".css", ".txt", ".md", ".ps1")
+
+
+def shipped():
+    with open(os.path.join(ROOT, "tools", "allowlist.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    for e in d["files"]:
+        p = e["path"]
+        if p.endswith(CODE) and p.split("/")[0] not in ("tools", "시험") and os.path.isfile(os.path.join(ROOT, p)):
+            with open(os.path.join(ROOT, p), encoding="utf-8", errors="ignore") as f:
+                yield p, f.read()
+
+
+def test_no_shop_server():
+    bad, n = [], 0
+    for p, text in shipped():
+        n += 1
+        for i, line in enumerate(text.split("\n"), 1):
+            bad += [(p, i, "집 안 IP") for m in LAN.finditer(line) if not m[0].endswith(".0")]
+            for m in URL.finditer(line):
+                host = m[1].lower().strip(".")
+                if "." in host and host not in ("127.0.0.1", "0.0.0.0") and not host.endswith((".example", "example.com")) and host not in OUTSIDE_OK:
+                    bad.append((p, i, "정해 두지 않은 바깥 주소 " + host))
+            if SHOP and SHOP.search(line):
+                bad.append((p, i, "매장 전용 낱말"))
+    assert n >= 20, n
+    if not SHOP:
+        print("  (매장 낱말 목록 없음 — 주소·IP 만 봄)")
+    assert not bad, bad[:20]
+
+
+def test_nothing_preconnected():
+    with open(os.path.join(ROOT, "설정_기본.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    b = d["두뇌"]
+    assert b["목록"] == {} and not b["선택"], "기본 설정에 미리 든 AI 가 있으면 안 됨(각자 연결)"
+    assert "주소" not in json.dumps(d, ensure_ascii=False), "기본 설정에 주소가 있으면 안 됨"
+    assert not os.path.exists(os.path.join(ROOT, "구글_클라이언트.json")), "구글 클라이언트 값 파일은 저장소에 두지 않음(설치 파일 단계에서만 넣음)"
+
+
+def test_gate_on_every_brain_path():
+    """AI 로 글을 보내는 곳(chat.completions.create · /chat/completions 로 POST)은 정해 둔 자리뿐이어야 한다.
+    새 길을 붙이면 이 시험이 먼저 실패한다 → 그 길에 일정막기.gate 를 달고 아래 표에 적는다."""
+    known = {"구름_본체.py": "대화 — get_chat_completions 안에서 보내기 직전에 일정막기.gate",
+             "내두뇌.py": "연결 시험 — 정해진 시험 글만 보냄(대화·일정 없음)"}
+    seen = {}
+    for p, text in shipped():
+        if p.endswith(".py") and re.search(r"chat\.completions\.create|/chat/completions|/v1/messages|:generateContent", text):
+            seen[p] = True
+    assert set(seen) <= set(known), f"문이 없는 새 AI 길: {sorted(set(seen) - set(known))}"
+    body = open(os.path.join(ROOT, "구름_본체.py"), encoding="utf-8").read()
+    i, j = body.index("async def get_chat_completions"), body.index("chat.completions.create")
+    assert i < body.index("일정막기.gate(", i) < j, "보내기 전에 일정 막기 문을 지나야 함"
+    assert body.count("chat.completions.create") == 1
+    lib = open(os.path.join(ROOT, "내두뇌.py"), encoding="utf-8").read()
+    sends = re.findall(r'"messages":\s*([A-Za-z_가-힣]+)', lib)
+    assert sends == ["TEST_Q"], f"연결 시험은 정해진 시험 글(TEST_Q)만 보내야 함: {sends}"
+    assert len(re.findall(r'\+ "/chat/completions"', lib)) == 1, "내두뇌.py 에서 AI 로 보내는 곳은 연결 시험 한 곳"
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    fails = 0
+    for k, v in list(globals().items()):
+        if k.startswith("test_"):
+            try:
+                v()
+                print("통과", k)
+            except AssertionError as ex:
+                fails += 1
+                print("실패", k, str(ex)[:1500])
+    print("실패", fails)
+    raise SystemExit(1 if fails else 0)
