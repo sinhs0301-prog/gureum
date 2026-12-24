@@ -366,6 +366,21 @@ def _머리(scope, name):
     return ""
 
 
+def 조용한서버꼴():
+    """본체 서버가 이미 끄기 신호를 받는다 — 곁에 여는 서버(관문·붙는 다리)는 신호를 가로채지 않는다."""
+    import uvicorn
+
+    class 조용한서버(uvicorn.Server):
+        @contextlib.contextmanager
+        def capture_signals(self):
+            yield
+
+        def install_signal_handlers(self):
+            return None
+
+    return 조용한서버
+
+
 # ---------------------------------------------------------------- 관문
 class 관문:
     def __init__(self, app, 본체포트, folder, 기본포트, *, 확인띄우기=None, 카드찾기=None, 대표PC카드=None, 판="", log=None,
@@ -453,6 +468,7 @@ class 관문:
     async def _열기(self):
         import uvicorn
 
+        조용한서버 = 조용한서버꼴()
         want = self.원하는주소()
         if self.server is not None and sorted(want) == self.wanted:
             return
@@ -482,14 +498,6 @@ class 관문:
             self.오류 = "연결에 쓸 포트를 열지 못했어요. 다른 프로그램이 쓰고 있는지 확인해 주세요."
             self.log("기기 관문: 포트를 열지 못함")
             return
-
-        class 조용한서버(uvicorn.Server):        # 본체 서버가 이미 끄기 신호를 받는다 — 관문은 신호를 가로채지 않음
-            @contextlib.contextmanager
-            def capture_signals(self):
-                yield
-
-            def install_signal_handlers(self):
-                return None
 
         cfg = uvicorn.Config(self, log_level="warning", access_log=False, lifespan="off", server_header=False, timeout_keep_alive=30,
                              proxy_headers=False,        # 상대 주소는 실제로 이어진 주소만 본다(X-Forwarded-For 를 믿지 않음)

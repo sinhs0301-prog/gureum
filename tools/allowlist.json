@@ -37,7 +37,7 @@
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "ba045588cef25f806f0da578c4c5e714d23a98eb647ca7ab3b286d573db3a583"
+      "sha256": "d988dd1d91d43457575ffdad5f3e33394b30f9ddea909e08b6d88295e0f380be"
     },
     {
       "path": "qrcodegen.py",
@@ -68,7 +68,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "ecdfe8532a3036b22584eb299f6ac15715a421f69bbfb65ffd3cf067b7e5834e"
+      "sha256": "4e0f24b052c4d0f4b066437168f54ba1d15720a6d62ca93ec9e57ed0f16dbdf0"
     },
     {
       "path": "가림.py",
@@ -86,7 +86,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "cb1fad13de3e9547971af86221f485d53356db77a026a08f88b5f82254f6699f"
+      "sha256": "6ef9c16bfa72a913a7cc626e0fadd9c4d2832c28a6e41017bc615591a2289b53"
     },
     {
       "path": "글답꼴.py",
@@ -104,7 +104,7 @@
       "path": "기기관문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "b9f611d7a4396629c70c5e312669689d67b39c21cfa1a7fb04d34ae4537620c2"
+      "sha256": "2a6d279b4e44492d57928dbd02509fd0e5a902f2bb622177b067fa303ed861f6"
     },
     {
       "path": "기기연결_방화벽_닫기.bat",
@@ -182,13 +182,19 @@
       "path": "배포전_확인목록.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "2ee3243fd4f119cc606de9c3bb0542472195b428547238481c8fd80e70e368e9"
+      "sha256": "6fa5dd6a258afb19718fe642fc1e4eb671239879746e4476af59b935f4df57f4"
     },
     {
       "path": "보호저장.py",
       "origin": "gureum:보호저장.py",
       "treatment": "modified",
       "sha256": "bde174172abe153e56427be2e11c866e86515a2010ffedbd879ab4f484fbe484"
+    },
+    {
+      "path": "붙는다리.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "1d9b6d31009f9de48874eb42233041fbff38427fdca1dab2887f4c587f1be86c"
     },
     {
       "path": "사양.py",
@@ -206,7 +212,7 @@
       "path": "설정_기본.json",
       "origin": "new",
       "treatment": "new",
-      "sha256": "16e77b528e4e64eb14f190c3734554e18c1894aff0d5f541316daedaa165d47d",
+      "sha256": "c3c95bc054561de7355546cda6c3082caab941a5fb9765d73e4d1f5a6871b704",
       "exceptions": [
         {
           "line": null,
@@ -256,6 +262,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "4087b2a2f77f3d4b8d0619e8f85aa698e6af6de733135f06e115b2cab9790dd4"
+    },
+    {
+      "path": "시험/test_붙는다리.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "a4e83861ad984dc28ca1f42edb469c5fb46fe2ef342f793e7687e897ee46695e"
     },
     {
       "path": "시험/test_사이트연결.py",
@@ -352,7 +364,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "09e158190392f3552924f0fe10d418eccc020d30f528f86ac1d7f2011f7ad269",
+      "sha256": "6e210c9306b006e85eb90c4804c46b64e4c2a9d95b64af3b7d1e01830d07cdec",
       "exceptions": [
         {
           "line": null,
@@ -370,7 +382,7 @@
       "path": "시험/본체_가짜바깥.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "42503088633bc15bb60eaabebb3eaa51ab53006ce655f9632f458ba281e6325b"
+      "sha256": "167cad24956900be9bd1f3451c693465ba96e71fe0f537e04960a3787f8b0fcf"
     },
     {
       "path": "시험/본체_가짜작업PC.py",
@@ -388,7 +400,7 @@
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f125e04271aa028f67885b2884c0eb80d77bfa3eb369cf6b7982ed6db1aa9b0f"
+      "sha256": "19e87815a56757d38728093e21df8378aa71ea10c9c405b5a78e9e6bf2696222"
     },
     {
       "path": "안전값.py",
@@ -529,13 +541,13 @@
       "path": "화면/공개판.css",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f0ff9af0be06c75341337953fee760b4c4ed40a51a70b045adb849489cb361be"
+      "sha256": "f978e16bc85e13548d82896fd4e2996e45a15ef83dec77d36dc9a19f9f456c6f"
     },
     {
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "580fbabe758404e1ab294ed6be0cf8e719d035d3d29b51ff69f28bc3cbe8aeef",
+      "sha256": "5de0c6caf8f9dbf7f1d91b5dd53db328fdb3b74564d3ad104df03e9ade6661d0",
       "exceptions": [
         {
           "line": null,

@@ -12,6 +12,7 @@ import datetime
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -57,6 +58,7 @@ import 글답꼴  # noqa: E402
 import 글대화  # noqa: E402
 import 기기관문  # noqa: E402
 import 기기연동  # noqa: E402
+import 붙는다리  # noqa: E402
 import 기본도구  # noqa: E402
 import 기억 as 기억모듈  # noqa: E402
 import 내두뇌  # noqa: E402
@@ -1166,9 +1168,13 @@ async def _lifespan(_app):
         await GATE.시작()                           # 폰·다른 기기 연결을 켜 둔 채였으면 다시 엶(기본은 꺼짐)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"기기 관문을 열지 못함: {type(e).__name__}")
+    with contextlib.suppress(Exception):
+        await BRIDGE.시작()                         # 다른 PC 의 구름에 붙여 둔 PC 면 다리를 다시 엶
     yield
     with contextlib.suppress(Exception):
         await GATE.끄기(기억=False)
+    with contextlib.suppress(Exception):
+        await BRIDGE.끄기()
     await TEXTCHAT.stop("본체 꺼짐")
     await 크롬통로.모두끄기()                    # 구름이 띄운 크롬(읽기·로그인 창)을 함께 끔
     if _일기일:                                  # 끝난 대화의 일기 요약이 돌고 있으면 잠깐 기다림
@@ -1219,7 +1225,7 @@ async def pan_js(request: Request):
     off = " ".join(k for k, v in 기능.items() if v == "숨김")
     soon = " ".join(k for k, v in 기능.items() if v == "준비중")
     dev = request.scope.get("gureum_device")         # 기기 관문이 넘긴 요청이면 '붙은 기기'(폰·다른 PC) — 화면이 대표 PC 에서만 되는 것을 가림
-    far = {"이름": dev["이름"], "종류": dev["종류"], "권한": dev["권한"]} if dev else None
+    far = {"이름": dev["이름"], "종류": dev["종류"], "권한": dev["권한"], "대표PC": socket.gethostname()[:30]} if dev else None
     js = (f"window.GUREUM_PAN = {json.dumps({'판': 판, '기능': 기능, '붙은기기': far}, ensure_ascii=False)};"
           f"document.documentElement.setAttribute('data-off', {json.dumps(off, ensure_ascii=False)});"
           f"document.documentElement.setAttribute('data-soon', {json.dumps(soon, ensure_ascii=False)});"
@@ -1602,6 +1608,9 @@ def _기기붙이기카드(이름, 종류, 주소, run):
 GATE = 기기관문.관문(app, PORT, 자리.안("기기관문"), int(os.environ.get("GUREUM_GATE_PORT") or (CFG.get("포트") or {}).get("관문") or 29190),
                    확인띄우기=_기기붙이기카드, 카드찾기=lambda cid: 연결카드.카드들.get(cid), 대표PC카드=확인문.대표PC카드, 판=판, log=logger.info)
 기기관문.붙이기(app, GATE, log=logger.info)
+# 이 PC 를 다른 PC(대표 PC)의 구름에 붙여 쓰는 쪽 — 붙였을 때만 127.0.0.1 에 작은 다리를 연다
+BRIDGE = 붙는다리.다리(자리.안("붙는다리"), int(os.environ.get("GUREUM_BRIDGE_PORT") or (CFG.get("포트") or {}).get("다리") or 29191), log=logger.info)
+붙는다리.붙이기(app, BRIDGE, log=logger.info)
 작업PC.붙이기(app, log=logger.info)
 로그인창.붙이기(app, log=logger.info)
 

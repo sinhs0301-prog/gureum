@@ -30,6 +30,7 @@ P_SHORT, P_OVER, P_TIGHT, P_KEY, P_DEAD = 29124, 29125, 29126, 29127, 29129
 P_OUT, P_LACK = 29128, 29130
 P_IMAP, P_SMTP = 29132, 29133
 P_GATE = 29134
+P_BODY2, P_BRIDGE, P_GATE2 = 29135, 29136, 29137          # 둘째 구름(다른 PC 흉내)과 그 붙는 다리
 BASE = f"http://127.0.0.1:{P_BODY}"
 DATA = os.path.join(WORK, "data")
 SENT, SENT_GEM, GLOG, OUTLOG = (os.path.join(WORK, n) for n in ("sent.jsonl", "sent_gem.jsonl", "google.log", "outside.jsonl"))
@@ -51,14 +52,14 @@ OUT_WORD = "가상검색낱말"
 FILE_WORD = "가상파일비밀"
 
 
-def spawn(args, log):
-    p = subprocess.Popen([sys.executable, "-X", "utf8", *args], cwd=SRC, env=ENV, stdout=open(os.path.join(WORK, log), "w", encoding="utf-8"), stderr=subprocess.STDOUT)
+def spawn(args, log, env=None):
+    p = subprocess.Popen([sys.executable, "-X", "utf8", *args], cwd=SRC, env=env or ENV, stdout=open(os.path.join(WORK, log), "w", encoding="utf-8"), stderr=subprocess.STDOUT)
     procs.append(p)
     return p
 
 
-def call(path, body=None, headers=None, timeout=40):
-    req = urllib.request.Request(BASE + path, data=None if body is None else json.dumps(body).encode("utf-8"),
+def call(path, body=None, headers=None, timeout=40, base=None):
+    req = urllib.request.Request((base or BASE) + path, data=None if body is None else json.dumps(body).encode("utf-8"),
                                  headers={"Content-Type": "application/json", **(headers or {})}, method="GET" if body is None else "POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -98,6 +99,25 @@ def gate(method, path, body=None, me=None, fp=None, host=None):
             return r.status, {"글": raw.decode("utf-8", "replace")}
     except OSError as e:
         return -1, {"오류": type(e).__name__}
+    finally:
+        c.close()
+
+
+def brow(method, path, body=None, cookie=None, headers=None):
+    """가짜 브라우저 — 둘째 구름의 붙는 다리(127.0.0.1)에 말을 건다 → (상태, 머리, 글)"""
+    c = http.client.HTTPConnection("127.0.0.1", P_BRIDGE, timeout=40)
+    try:
+        h = {"Host": f"127.0.0.1:{P_BRIDGE}", **(headers or {})}
+        if cookie:
+            h["Cookie"] = cookie
+        data = None
+        if body is not None:
+            data, h["Content-Type"] = json.dumps(body, ensure_ascii=False).encode("utf-8"), "application/json"
+        c.request(method, path, body=data, headers=h)
+        r = c.getresponse()
+        return r.status, {k.lower(): v for k, v in r.getheaders()}, r.read().decode("utf-8", "replace")
+    except OSError as e:
+        return -1, {}, type(e).__name__
     finally:
         c.close()
 
@@ -186,6 +206,11 @@ def tiny_png():
     buf = io.BytesIO()
     Image.new("RGB", (320, 200), (40, 120, 200)).save(buf, "PNG")
     return buf.getvalue()
+
+
+def lines_txt(path):
+    with open(path, encoding="utf-8") as f:
+        return [x.strip() for x in f if x.strip()]
 
 
 def lines(path):
@@ -664,6 +689,88 @@ def main():
     call("/api/kbs/card/act", {"id": no_card[0]["id"], "동작": "답", "허락": False})
     c, got3 = gate("POST", "/gate/pair/wait", {"대기": r3.get("대기")}, fp=fp)
     check("기기 연결: 이 PC 에서 [거절] → 열쇠 없음 · 목록 그대로", got3.get("상태") == "거절" and "열쇠" not in got3 and len(call("/api/phone/devices")[1].get("기기") or []) == 1, str(got3)[:80])
+    print("[5-1d] 다른 PC 에서 대표 PC 에 붙어 쓰기 — 둘째 구름(이 PC 안 다른 포트)과 붙는 다리")
+    DATA2, OPENLOG, B2 = os.path.join(WORK, "data2"), os.path.join(WORK, "opened.txt"), f"http://127.0.0.1:{P_BODY2}"
+    open(OPENLOG, "w").close()
+    spawn([os.path.join(HERE, "본체_가짜바깥.py"), str(P_OUT)], "body2.log",
+          env=dict(ENV, GUREUM_DATA=DATA2, GUREUM_PORT=str(P_BODY2), GUREUM_BRIDGE_PORT=str(P_BRIDGE), GUREUM_GATE_PORT=str(P_GATE2), GAJJA_BRIDGE_OPEN=OPENLOG))
+    up = False
+    for _ in range(80):
+        try:
+            up = call("/api/far/state", base=B2, timeout=3)[1].get("ok") is True
+        except OSError:
+            up = False
+        if up:
+            break
+        time.sleep(0.5)
+    c, fs = call("/api/far/state", base=B2)
+    check("붙는 다리: 둘째 구름이 켜짐 — 처음에는 붙은 곳 없음 · 다리 문도 없음", up and fs.get("붙음") is False and brow("GET", "/")[0] == -1, str(fs)[:100])
+    c, qr4 = call("/api/phone/qr", {})
+    c, r = call("/api/far/pair", {"링크": qr4["링크"].replace(fp, "0" * 64)}, base=B2)
+    check("붙는 다리: 지문이 다른 연결 글 → 멈춤 · 대표 PC 에 아무것도 안 감(카드 없음)", r.get("ok") is False and r.get("까닭") == "지문다름" and not [x for x in waiting() if x["허락"].get("네") == "붙이기"], str(r.get("오류"))[:80])
+    c, r = call("/api/far/pair", {"링크": "gureum://pair?v=2&h=" + ".".join(("93", "184", "216", "34")) + f"&p={P_GATE}&c=12345678&f={fp}&n=x"}, base=B2)
+    check("붙는 다리: 집 안 주소가 아닌 연결 글은 받지 않음", r.get("ok") is False and "집 안 주소가 아니" in str(r.get("오류")), str(r.get("오류"))[:60])
+    c, r = call("/api/far/pair", {"링크": qr4["링크"]}, base=B2)
+    card = [x for x in waiting() if x["허락"].get("네") == "붙이기"]
+    show = json.dumps(card[0] if card else {}, ensure_ascii=False)
+    check("붙는 다리: 연결 글을 넣으면 대표 PC 에 [붙이기] 카드(종류 '다른 PC') · 둘째 구름은 기다림", r.get("ok") and (r.get("짝") or {}).get("상태") == "기다림" and len(card) == 1 and "다른 PC" in show
+          and call("/api/far/state", base=B2)[1].get("붙음") is False, show[:160])
+    call("/api/kbs/card/act", {"id": card[0]["id"], "동작": "답", "허락": True})
+    for _ in range(40):
+        c, fs = call("/api/far/state", base=B2)
+        if fs.get("붙음"):
+            break
+        time.sleep(0.5)
+    far_dir = os.path.join(DATA2, "붙는다리")
+    link_txt = open(os.path.join(far_dir, "연결.json"), encoding="utf-8").read() if os.path.isfile(os.path.join(far_dir, "연결.json")) else ""
+    pcs = [d for d in call("/api/phone/devices")[1].get("기기") or [] if d["종류"] == "PC" and d["이름"] != "가상 노트북"]
+    check("붙는 다리: 대표 PC 에서 [붙이기] → 붙음 · 열쇠는 잠근 파일로만(연결 글·기기 정보에 열쇠 없음)", fs.get("붙음") and fs.get("PC") and len(pcs) == 1 and os.path.isfile(os.path.join(far_dir, "열쇠.잠금"))
+          and "BEGIN CERTIFICATE" in link_txt and "열쇠" not in link_txt, str(fs)[:120])
+    n_open = len(lines_txt(OPENLOG))
+    c, r = call("/api/far/open", {}, base=B2)
+    opened = lines_txt(OPENLOG)
+    url = opened[-1] if opened else ""
+    check("붙는 다리: [대표 PC 화면 열기] — 한 번 쓰는 표는 브라우저에만 넘기고 답에는 없음", r == {"ok": True} and len(opened) == n_open + 1 and url.startswith(f"http://127.0.0.1:{P_BRIDGE}/_open?t="), str(r)[:80])
+    check("붙는 다리: 표 없는 요청(이 PC 의 다른 프로그램·다른 웹 페이지)은 막음", brow("GET", "/", headers={"Accept": "text/html"})[0] == 403 and brow("POST", "/api/textchat/send", {"text": "몰래"})[0] == 403
+          and brow("GET", "/api/sync/history", cookie="gureum_bridge=" + "x" * 43)[0] == 403)
+    st, h, _t = brow("GET", url.split(str(P_BRIDGE), 1)[1])
+    ck = (h.get("set-cookie") or "").split(";")[0]
+    st2, h2, _t2 = brow("GET", url.split(str(P_BRIDGE), 1)[1])
+    check("붙는 다리: 표는 한 번만 — 연 창만 쿠키를 받음(HttpOnly·SameSite=Strict)", st == 303 and ck.startswith("gureum_bridge=") and "HttpOnly" in h.get("set-cookie", "") and "SameSite=Strict" in h.get("set-cookie", "")
+          and st2 == 403 and "set-cookie" not in h2)
+    st, h, page = brow("GET", "/ui/index.html", cookie=ck)
+    st2, h2, bpan = brow("GET", "/api/pan.js", cookie=ck)
+    st3, h3, bhist = brow("GET", "/api/sync/history", cookie=ck)
+    check("붙는 다리: 대표 PC 의 화면·대화가 그대로 옴 · 화면이 '어느 PC 의 구름인지' 앎", st == 200 and "<html" in page.lower() and st2 == 200 and "data-far" in bpan and '"대표PC"' in bpan and st3 == 200 and "가상 폰에서 보낸 메일" in bhist
+          and "가상 폰에서 보낸 메일" not in json.dumps(call("/api/sync/history", base=B2)[1], ensure_ascii=False), bpan[:120])
+    bsend = lambda b: (lambda r: (r[0], json.loads(r[2])))(brow("POST", "/api/textchat/send", b, cookie=ck))      # noqa: E731
+    n_sent = len(mlog("보냄"))
+    said, _e = tool("mail_send", _via=bsend, 받는사람=["gasang.kim@sample-mail.example"], 제목="다른 PC 에서 보낸 메일", 본문="붙어서 쓰는 PC 에서 부탁한 메일입니다.")
+    w = [x for x in waiting() if x["허락"].get("네") != "붙이기"]
+    show = json.dumps((w[0] if w else {}).get("자세히"), ensure_ascii=False)
+    check("붙는 다리: 다른 PC 에서 시킨 일도 대표 PC 의 확인 카드를 지남 · 어느 PC 가 시켰는지 보임", len(w) == 1 and '"시킨 기기"' in show and pcs[0]["이름"] in show and len(mlog("보냄")) == n_sent, show[:120])
+    st, h, t = brow("POST", "/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True}, cookie=ck)
+    time.sleep(1.2)
+    check("붙는 다리: 다른 PC 에서 확인 단추 → 한 통 나감", st == 200 and len(mlog("보냄")) == n_sent + 1 and mlog("보냄")[-1]["제목"] == "다른 PC 에서 보낸 메일", t[:80])
+    st, h, t = brow("POST", "/api/brains/save", {"종류": "로컬"}, cookie=ck)
+    st2, h2, t2 = brow("POST", "/api/textchat/send", {"text": "안녕"}, cookie=ck, headers={"Origin": "https://nappeun.example"})
+    check("붙는 다리: 대표 PC 에서만 되는 일·다른 원점에서 온 요청은 다리로도 못 함", st == 403 and json.loads(t).get("대표PC만") is True and st2 == 403)
+    call("/api/gate/set", {"켜기": False})
+    st, h, t = brow("GET", "/", cookie=ck, headers={"Accept": "text/html"})
+    st2, h2, t2 = brow("GET", "/api/textchat/status", cookie=ck)
+    check("붙는 다리: 대표 PC 가 꺼지면 까닭을 보여 주고 다시 이어 보기", st == 503 and "닿지 못했어요" in t and "setInterval" in t and st2 == 502 and json.loads(t2).get("대표PC꺼짐") is True, t2[:80])
+    call("/api/gate/set", {"켜기": True})
+    time.sleep(2.3)
+    st, h, t = brow("GET", "/gate/hello", cookie=ck)
+    st2, h2, t2 = brow("GET", "/api/sync/history", cookie=ck)
+    check("붙는 다리: 대표 PC 가 다시 켜지면 다시 붙이지 않아도 저절로 이어짐", st == 200 and json.loads(t).get("ok") is True and st2 == 200 and "다른 PC 에서 보낸 메일" in t2, t[:80])
+    body2_log = open(os.path.join(WORK, "body2.log"), encoding="utf-8", errors="ignore").read()
+    check("붙는 다리: 둘째 구름의 기록에 표·쿠키·연결 글이 없음", url.split("t=")[1] not in body2_log and ck.split("=")[1] not in body2_log and qr4["코드"] not in body2_log and "붙는 다리 열림" in body2_log)
+    c, r = call("/api/far/forget", {}, base=B2)
+    check("붙는 다리: 이 PC 에서 연결 지우기 → 저장값 없음 · 다리 문 닫힘", r.get("ok") and call("/api/far/state", base=B2)[1].get("붙음") is False and brow("GET", "/")[0] == -1
+          and not os.path.isfile(os.path.join(far_dir, "열쇠.잠금")) and not os.path.isfile(os.path.join(far_dir, "연결.json")))
+    call("/api/phone/remove", {"device": pcs[0]["기기"]})
+
     check("기기 관문: 다른 이름(Host)으로 온 요청은 거절", gate("GET", "/api/status", me=me2, fp=fp, host="nappeun.example")[0] == 403)
     body_log = open(os.path.join(WORK, "body.log"), encoding="utf-8", errors="ignore").read()
     check("기기 연결: 본체 기록에 열쇠·짝 코드가 없음", all(x and x not in body_log for x in (got.get("열쇠"), got2.get("열쇠"), qr["코드"], qr2["코드"], qr3["코드"])) and "기기 관문 열림" in body_log)

@@ -84,6 +84,9 @@
     else if (G.found) h += `<div class="gs-res bad">✗ ${esc(G.found.말 || "찾지 못했어요.")}</div>`;
     h += `</section><section><h4>클라우드 AI 열쇠</h4><p>Claude · GPT · Gemini 를 내 API 키로 연결해요. 쓴 만큼 그 회사에 요금이 나가고, 대화가 그 회사로 전해집니다.</p>`
       + `<div class="ai-btns"><button class="sbtn" data-gs="cloud">열쇠 넣기</button></div></section>`;
+    h += `<section><h4>다른 PC 의 구름에 붙어서 쓰기</h4>` + (G.far && G.far.붙음
+      ? `<p>이 PC 는 <b>${esc(G.far.PC)}</b> 의 구름에 붙어 있어요. 화면은 새 창으로 열리고, 맨 위에 어느 PC 의 구름인지 보여요.</p><div class="ai-btns"><button class="sbtn ai-pri" data-gs="faropen">${esc(G.far.PC)} 의 구름 열기</button></div></section>`
+      : `<p>이미 구름을 쓰는 PC(대표 PC)가 있으면, 이 PC 는 AI 를 연결하지 않고 그 구름에 붙어 같은 대화를 쓸 수 있어요.</p><div class="ai-btns"><button class="sbtn" data-gs="far">붙어서 쓰기</button></div></section>`);
     if (G.msg) h += `<div class="gs-msg${G.bad ? " bad" : ""}">${esc(G.msg)}</div>`;
     const keep = document.activeElement && document.activeElement.id, pos = keep === "gsAddr" || keep === "gsKey" ? document.activeElement.selectionStart : null, top = G.wrap.scrollTop;
     G.wrap.innerHTML = h + `</div>`;
@@ -126,6 +129,8 @@
     const k = b.dataset.gs; G.msg = ""; G.bad = false;
     if (k === "why") { G.why = !G.why; draw(); }
     else if (k === "cloud") { form(null); }
+    else if (k === "far") { close(false); if (window.GUREUM_FAR_SHOW) window.GUREUM_FAR_SHOW(); }
+    else if (k === "faropen") { const r = await jpost("/api/far/open", {}); G.msg = r && r.ok ? "새 창으로 열었어요." : ((r && r.오류) || "열지 못했어요."); G.bad = !(r && r.ok); draw(); }
     else if (k === "find") { find(); }
     else if (k === "rescan") { G.busy = "scan"; G.test = null; draw(); try { G.st = Object.assign(await jget("/api/setup/state"), {찾아봄: true}); } catch (_) {} G.busy = ""; draw(); }
     else if (k === "test") { test(b.dataset.id); }
@@ -134,6 +139,7 @@
   async function check() {
     try { G.st = await jget("/api/setup/state?scan=0"); } catch (_) { return; }
     if (!(G.st && G.st.필요)) return;
+    try { G.far = await jget("/api/far/state"); } catch (_) {}
     open();
     try { const full = await jget("/api/setup/state"); if (G.wrap) { G.st = Object.assign(full, {찾아봄: true}); draw(); } } catch (_) {}   // 켜져 있는 AI 찾기는 조금 걸려서 뒤에 채움
   }
@@ -488,5 +494,89 @@
     };
     tick(); timer = setInterval(tick, 2000);
   };
+  load();
+})();
+
+// ---- 붙어서 보는 화면(폰·다른 PC): 맨 위에 '어느 PC 의 구름인지' 띠 + 대표 PC 가 꺼지면 알리고, 다시 켜지면 저절로 이어짐
+(function () {
+  const far = (window.GUREUM_PAN || {}).붙은기기;
+  if (!far) return;
+  const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const pc = far.대표PC || "대표 PC";
+  document.title = `구름 — ${pc}`;
+  const bar = document.createElement("div");
+  bar.id = "farBar";
+  bar.innerHTML = `<b>${E(pc)}</b> 의 구름 <span>· 이 기기(${E(far.이름)})는 붙어서 보는 중</span>`;
+  document.body.prepend(bar);
+  document.body.classList.add("far-on");
+  const veil = document.createElement("div");
+  veil.id = "farDown"; veil.hidden = true;
+  document.body.appendChild(veil);
+  let down = false;
+  async function ping() {
+    let ok = false, why = "";
+    try { const r = await fetch("/gate/hello", {cache: "no-store"}); ok = r.ok; if (!ok) { try { why = ((await r.json()) || {}).오류 || ""; } catch (_) {} } } catch (_) {}
+    if (ok && down) { location.reload(); return; }                      // 다시 닿으면 화면을 새로 읽어 대화를 이어 감
+    if (!ok && !down) {
+      veil.innerHTML = `<div><b>${E(pc)} 에 닿지 못하고 있어요</b><p>${E(why || "대표 PC 와 그 구름이 켜져 있는지, 같은 공유기(또는 같은 테일스케일)에 있는지 확인해 주세요.")}</p><p class="s">다시 이어 보는 중… 켜지면 저절로 이어져요.</p></div>`;
+    }
+    down = !ok; veil.hidden = ok;
+  }
+  setInterval(ping, 6000);
+})();
+
+// ---- 이 PC 를 다른 PC(대표 PC)의 구름에 붙여 쓰기: 설정의 '폰·다른 기기 연결' 아래 + 처음 설정 카드에서 가는 길
+(function () {
+  if ((window.GUREUM_PAN || {}).붙은기기) return;
+  const host = document.getElementById("phoneSet");
+  if (!host) return;
+  const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const get = async (p) => { try { const r = await fetch(p, {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (_) { return null; } };
+  const post = async (p, b) => { try { return await (await fetch(p, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b || {})})).json(); } catch (_) { return {ok: false, 오류: "구름 본체에 닿지 못했어요."}; } };
+  const set = document.createElement("div");
+  set.className = "set"; set.id = "farSet"; set.style.display = "block";
+  host.after(set);
+  let timer = null, msg = "", bad = false, text = "";
+  function draw(s) {
+    if (!s) return;
+    const 짝 = s.짝 || {};
+    let h = `<div>다른 PC 의 구름에 붙어서 쓰기<small>이미 구름을 쓰는 PC(대표 PC)가 있으면, 이 PC 는 AI 를 따로 연결하지 않고 그 구름에 붙어 같은 대화를 쓸 수 있어요. 대표 PC 가 켜져 있어야 해요.</small></div>`;
+    if (s.붙음) {
+      h += `<div class="qr-sub" style="margin-top:8px"><b>${E(s.PC)}</b> 의 구름에 붙어 있어요(붙인 때 ${E(s.붙인때 || "-")}). 화면은 새 창으로 열리고, 맨 위에 어느 PC 의 구름인지 보여요.</div>`
+        + `<div class="ai-btns"><button class="sbtn ai-pri" type="button" data-f="open">${E(s.PC)} 의 구름 열기</button><button class="sbtn" type="button" data-f="forget">연결 지우기</button></div>`;
+    } else if (짝.상태 === "기다림") {
+      h += `<div class="gate-ask"><b>${E(짝.말)}</b><br>대표 PC 에서 누를 때까지 기다리는 중이에요(10분).</div>`;
+    } else {
+      h += `<div class="gs-in" style="margin-top:8px"><input type="text" id="farLink" placeholder="대표 PC 에서 복사한 연결 글 붙여 넣기" autocomplete="off" spellcheck="false" aria-label="연결 글"><button class="sbtn ai-pri" type="button" data-f="pair">붙이기</button></div>`
+        + `<div class="qr-sub">대표 PC 의 구름 설정 → 폰·다른 기기 연결 → [QR 띄우기] → [연결 글 복사]. 연결 글은 10분 동안 한 번만 쓸 수 있어요.</div>`;
+      if (짝.상태 === "거절" || 짝.상태 === "실패") h += `<div class="ai-st bad">${E(짝.말)}</div>`;
+    }
+    if (msg) h += `<div class="ai-st${bad ? " bad" : ""}">${E(msg)}</div>`;
+    const keep = document.activeElement && document.activeElement.id === "farLink";
+    if (document.getElementById("farLink")) text = document.getElementById("farLink").value;
+    set.innerHTML = h;
+    const inp = document.getElementById("farLink");
+    if (inp) { inp.value = text; if (keep) inp.focus(); }
+    set.querySelectorAll("[data-f]").forEach((b) => { b.onclick = () => act(b.dataset.f); });
+    if (짝.상태 === "기다림" && !timer) timer = setInterval(load, 2000);
+    if (짝.상태 !== "기다림" && timer) { clearInterval(timer); timer = null; }
+  }
+  async function load() { draw(await get("/api/far/state")); }
+  async function act(k) {
+    msg = ""; bad = false;
+    if (k === "pair") {
+      const v = (document.getElementById("farLink") || {}).value || "";
+      const r = await post("/api/far/pair", {링크: v});
+      if (r.ok) text = ""; else { msg = r.오류 || "붙이지 못했어요."; bad = true; }
+    } else if (k === "open") {
+      const r = await post("/api/far/open", {});
+      msg = r.ok ? "새 창으로 열었어요." : (r.오류 || "열지 못했어요."); bad = !r.ok;
+    } else if (k === "forget") {
+      if (!confirm("이 PC 에 저장한 연결을 지울까요? 대표 PC 의 기기 목록에서도 이 PC 를 끊어 주세요.")) return;
+      await post("/api/far/forget", {});
+    }
+    load();
+  }
+  window.GUREUM_FAR_SHOW = () => { const g = document.getElementById("gearBtn"); if (g) g.click(); setTimeout(() => { set.scrollIntoView({block: "start"}); const i = document.getElementById("farLink"); if (i) i.focus(); }, 300); };
   load();
 })();

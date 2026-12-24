@@ -124,3 +124,12 @@ body:not(.light) #glogin .gl-site em.gw-ok { color: #6FD3A0; }
 /* 붙은 기기(폰·다른 PC)의 화면에서는 대표 PC 에서만 되는 설정 구역을 가린다(관문도 그 길을 막는다) */
 html[data-far] :is(#aiSet, .set:has(#kcSites), .set:has(#kcLogins), .set:has(#kcSocials), .set:has(#kcProf), .set:has(#workPcBtn), #off) { display: none !important; }
 #phoneSet .gate-ask { margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--fg, inherit); line-height: 1.5; }
+/* 붙어서 보는 화면: 어느 PC 의 구름인지 띠 · 대표 PC 에 닿지 못할 때 가림막 */
+#farBar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; padding: 4px 12px; font-size: 12.5px; text-align: center; background: #2b3a8c; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#farBar span { opacity: .85; }
+body.far-on { padding-top: 26px; box-sizing: border-box; }
+#farDown { position: fixed; inset: 26px 0 0 0; z-index: 59; display: grid; place-items: center; background: rgba(245,246,250,.94); color: #222; }
+#farDown[hidden] { display: none; }
+#farDown > div { max-width: 420px; margin: 20px; padding: 22px; background: #fff; border-radius: 16px; box-shadow: 0 4px 18px rgba(0,0,0,.1); line-height: 1.6; }
+#farDown .s { color: #667; font-size: 13px; }
+#farSet .gs-in { display: flex; gap: 8px; } #farSet .gs-in input { flex: 1; min-width: 0; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; }

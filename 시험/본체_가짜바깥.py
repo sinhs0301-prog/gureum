@@ -100,6 +100,14 @@ if os.environ.get("GAJJA_GATE"):       # 기기 관문 시험: 실제 집 안 �
     _집안 = 기기관문.집안주소인가
     기기관문.집안주소인가 = lambda ip: ip == "127.0.0.1" or _집안(ip)
     기기관문.테일상태 = lambda: {"깔림": False, "주소": ""}
+    if os.environ.get("GAJJA_BRIDGE_OPEN"):    # 붙는 다리 시험: 브라우저를 여는 대신, 브라우저에 넘겼을 주소를 이 파일에 적는다(가짜 브라우저가 읽어 감)
+        import 붙는다리  # noqa: E402
+
+        def _열린주소적기(url):
+            with open(os.environ["GAJJA_BRIDGE_OPEN"], "a", encoding="utf-8") as f:
+                f.write(url + "\n")
+
+        붙는다리.브라우저열기 = _열린주소적기
 
 import 구름_본체  # noqa: E402
 
