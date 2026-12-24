@@ -422,7 +422,7 @@
     <div class="set" style="display:block"><div>응답 시간 <small id="lat">아직 응답 없음 — 말을 마친 순간부터 구름 첫 소리까지</small></div>
       <table id="lt"><thead><tr><th>턴</th><th>받아쓰기</th><th>말끝 판단</th><th>두뇌 첫 글자</th><th>첫 소리</th></tr></thead><tbody></tbody></table></div>
     <div id="diag"></div>
-    <div class="set" style="display:block"><div>앱·서비스 연결<small>모든 기기 공통 — 연결 정보는 이 PC 구름 한 곳에만 있어요. 어느 기기(PC·폰)에서 연결하거나 끊어도 모든 기기 구름에 바로 똑같이 보이고 쓸 수 있어요.</small></div><div id="kcSites" style="margin-top:6px"></div></div>
+    <div class="set" style="display:block"><div>앱·서비스 연결<small>연결 정보는 이 PC 에만 있어요. 로그인은 구글 화면이나 앱 안 로그인 창에서 직접 하고, 구름은 비밀번호를 받지 않아요.</small></div><div id="kcSites" style="margin-top:6px"></div></div>
     <div class="set" style="display:block"><div>저장된 로그인<small>로그인 카드에서 '저장해 두기'를 켠 곳이에요. 비밀번호는 구름 PC 에만 윈도우 계정 열쇠(DPAPI)로 암호화돼 있고, 구름 크롬 로그인 칸에 넣을 때만 풀어요. 화면·기록·알림·두뇌에는 보이지 않아요.</small></div><div id="kcLogins" style="margin-top:6px"></div></div>
     <div class="set" style="display:block"><div>연결해 둔 소셜 계정<small>카카오·네이버·구글 같은 계정으로 한 번 로그인해 두면 다른 사이트도 그 계정으로 바로 연결돼요. 로그인 기록은 구름 PC 에만 윈도우 계정 열쇠(DPAPI)로 암호화돼 있어요. 지우면 다음엔 다시 로그인해요.</small></div><div id="kcSocials" style="margin-top:6px"></div></div>
     <div class="set" style="display:block"><div>간편인증 정보(정부24)<small>정부24 보조금24 같은 간편인증 때 구름이 이름·생년월일·휴대폰 번호를 넣고 '인증 요청'만 눌러요. 승인은 늘 내 폰에서 해요. 구름 PC 에만 윈도우 계정 열쇠(DPAPI)로 암호화돼 있고, 두뇌·기록·알림에는 가린 것만 보여요.</small></div><div id="kcProf" style="margin-top:6px"></div></div>
@@ -1375,6 +1375,7 @@ function kcHtml(c) {
   if (c.상태 === "폰확인") h += `<button data-ka="했어" data-c="${id}">${c.번호표시 ? "폰에서 넣었어요" : "눌렀어요(했어)"}</button>`;
   if (c.상태 === "코드") h += `<input type="text" inputmode="numeric" data-kcode="${id}" placeholder="문자로 온 인증번호"><button data-ka="code" data-c="${id}">넣기</button>`;
   if (c.상태 === "새비번") h += `<input type="password" autocomplete="new-password" data-kpw="${id}" placeholder="새 비밀번호"><label style="font-size:13px;display:block"><input type="checkbox" data-ksave="${id}" checked> 저장해 두기</label><button data-ka="newpw" data-c="${id}">이 비밀번호로 바꾸기</button>`;
+  if (c.로그인창 && !c.끝남) h += `<button data-ka="로그인창" data-c="${id}">로그인 창 열기</button>`;
   if (c.허락) h += `<div class="pr now"><b>${kcE(c.허락.문구)}</b></div><button data-ka="yes" data-c="${id}">네, 진행해 주세요</button><button class="g" data-ka="no" data-c="${id}">아니요</button>`;
   if (c.선택지 && !["끝", "그만", "앱안내"].includes(c.상태)) {
     const s = c.선택지;
@@ -1549,6 +1550,7 @@ async function kcAct(cid, 동작, 값) {
     if (r && r.말 && !r.확인필요) E_sys(r.말);
     if (r && r.원격 && r.링크) window.open(r.링크, "_blank", "noopener");
     if (r && r.카드) kcPut(r.카드);
+    if (r && r.로그인창 && window.GureumLogin) window.GureumLogin.open(r.로그인창);
     return r;
   } catch (e) { E_sys("구름 카드: 본체에 못 닿았어요."); }
   finally { KC.busy = false; }

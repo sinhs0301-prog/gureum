@@ -91,6 +91,7 @@ class 관리:
         self.log, self.쉬면닫음 = log, 쉬면닫음
         self.창 = None
         self._지킴이 = None
+        self.닫을때 = None        # async 함수(사이트 열쇠, 탭 또는 None, 까닭) — 창이 닫히기 직전에 불림(연결 확인이 그 탭에 로그인 쿠키가 있는지 봄)
 
     async def 쓸수있나(self):
         c, why = await self.크롬고르기()
@@ -241,6 +242,12 @@ class 관리:
         w._깨움()
         with contextlib.suppress(Exception):
             await w.탭.크롬._조용히("Page.stopScreencast", None, w.탭.s)
+        if self.닫을때 is not None:
+            try:
+                await self.닫을때(w.사이트, None if (w.탭.닫힘 or w.탭.걸림) else w.탭, w.닫힌까닭)
+            except Exception as ex:  # noqa: BLE001
+                self.log(f"로그인 창: 닫은 뒤 확인을 못 함({type(ex).__name__})")
+        with contextlib.suppress(Exception):
             await w.탭.닫기()
         self.log(f"로그인 창 닫힘: {w.이름}")
 

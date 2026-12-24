@@ -49,6 +49,7 @@ html[data-soon~="목소리"] :is(.set:has(#wake), .set:has(#voiceMode), .set:has
 :is(#gsetup, #gwork, #glogin) .gs-msg.bad { color: var(--red); }
 #gsetupWrap, #gworkWrap, #gloginWrap { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px; }
 body.gsetup-on #msgs, body.gwork-on #msgs, body.gwork-on #gsetupWrap, body.glogin-on #msgs, body.glogin-on #gsetupWrap, body.glogin-on #gworkWrap { display: none; }
+body.glogin-on #kcPin { display: none !important; }   /* 로그인 창이 열려 있는 동안에는 아래에 붙은 카드가 창을 가리지 않게 */
 /* 이 판에는 숨겨 둔 '고급 모델'이 없어서 그 체크칸은 필요 없음 */
 .ai-adv { display: none !important; }
 :is(#gsetup, #gwork, #glogin) .sbtn { font-size: 14.5px; padding: 8px 14px; color: var(--text); white-space: nowrap; flex: none; }

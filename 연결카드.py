@@ -1,10 +1,10 @@
-"""연결 카드 — 구글 캘린더 같은 연결을 대화 안 카드에서 한다(화면의 카드 그리기 코드를 그대로 씀).
+"""연결 카드 — 구글 캘린더·사이트 로그인 같은 연결과, 하기 전에 묻는 확인을 대화 안 카드에서 한다(화면의 카드 그리기 코드를 그대로 씀).
 지키는 것
-  · 연결 부탁('구글 로그인', '구글 캘린더 연결해 줘')은 코드가 알아듣는다 — AI 가 못 알아듣거나, 안 하고 '연결했어요'라고 말하는 일이 없게.
-  · 연결됐는지는 저장된 사실(구글연결.상태)로만 말한다. 카드를 띄운 것은 '연결한 것'이 아니다.
-  · 로그인은 구글 화면에서 사용자가 직접 한다. 구름은 비밀번호를 보지 않는다.
-  · 일정 넣기 같은 쓰기는 확인 카드에서 '네'를 눌러야 실행된다.
-길: GET /api/kbs/cards · POST /api/kbs/card/act  (본체가 붙임)"""
+  · 연결 부탁('구글 로그인', '네이버 연결해 줘')은 코드가 알아듣는다 — AI 가 못 알아듣거나, 안 하고 '연결했어요'라고 말하는 일이 없게.
+  · 연결됐는지는 코드가 아는 사실로만 말한다(구글 = 저장된 연결 열쇠, 사이트 = 구름 전용 크롬의 로그인 쿠키 — 사이트연결.py). 카드를 띄운 것은 '연결한 것'이 아니다.
+  · 로그인은 구글 화면이나 앱 안 로그인 창에서 사용자가 직접 한다. 구름은 비밀번호를 받지도 보지도 않는다.
+  · 넣기·지우기·끊기 같은 일은 확인 카드에서 '네'를 눌러야 실행된다(무엇을 묻는지는 확인문.py). 확인 카드는 10분이 지나면 닫힌다.
+길: GET /api/kbs/cards · POST /api/kbs/card/act · GET /api/kbs/sites · POST /api/kbs/connect · POST /api/kbs/check  (본체가 붙임)"""
 import asyncio
 import collections
 import re
@@ -13,11 +13,16 @@ import threading
 import time
 
 import 구글연결
+import 로그인창
+import 사이트연결
+import 크롬통로
 
 카드들 = collections.OrderedDict()
 _LOCK = threading.Lock()
 _취소 = {}            # 카드 id → threading.Event(로그인 그만두기)
-_확인 = {}            # 카드 id → async 실행 함수(네를 눌렀을 때)
+_확인 = {}            # 카드 id → (async 실행 함수(네를 눌렀을 때), 안 한다고 했을 때 할 말)
+_말번호 = {"n": 0}     # 사용자가 한 말의 수 — 글로 한 '네'는 확인 카드가 뜬 바로 다음 말일 때만 그 카드의 답으로 본다
+확인수명 = 600
 말하기 = {"fn": None}  # 본체가 넣음: fn(글) — 카드에서 끝난 일을 대화에 한 줄로(코드가 아는 사실만)
 KEEP = 30
 
@@ -34,21 +39,28 @@ _목록 = re.compile(r"연결할\s*수\s*있는|뭘\s*연결|무엇을\s*연결|
 
 
 def 알아듣기(text):
-    """사용자 말 → {"동작": "연결"|"끊기"|"상태"|"목록", "곳": "구글"} 또는 None(= AI 에게 넘김). 짧은 부탁만 본다."""
+    """사용자 말 → {"동작": "연결"|"끊기"|"상태"|"목록", "곳": "구글" 또는 사이트 열쇠} 또는 None(= AI 에게 넘김). 짧은 부탁만 본다."""
     t = str(text or "").strip()
     if not t or len(t) > 60:
         return None
     if _목록.search(t):
         return {"동작": "목록"}
-    if not _구글.search(t) or _방법.search(t):
+    g, sites = bool(_구글.search(t)), 사이트연결.찾기(t)
+    if _방법.search(t) or (g and sites) or len(sites) > 1 or not (g or sites):
         return None
+    곳 = "구글" if g else sites[0]
     if _끊기.search(t):
-        return {"동작": "끊기", "곳": "구글"}
+        return {"동작": "끊기", "곳": 곳}
     if _상태.search(t):
-        return {"동작": "상태", "곳": "구글"}
+        return {"동작": "상태", "곳": 곳}
     if _하기.search(t):
-        return {"동작": "연결", "곳": "구글"}
+        return {"동작": "연결", "곳": 곳}
     return None
+
+
+def 새말():
+    """본체가 사용자 말을 받을 때마다 부른다."""
+    _말번호["n"] += 1
 
 
 def _id():
@@ -144,18 +156,35 @@ def _구글로그인(c, open_browser=None):
     threading.Thread(target=work, daemon=True, name="google-login").start()
 
 
-def 확인카드(제목, 문구, 실행, 곳="일정"):
-    """쓰기 전 확인 카드. 실행 = async 함수() → 결과 글. '네'를 눌러야 불림. → 카드"""
+def 확인카드(제목, 문구, 실행, 곳="일정", 안함말=None):
+    """하기 전 확인 카드. 실행 = async 함수() → 결과 글. '네'를 눌러야(또는 바로 다음 말로 '네'라고 해야) 불림. → 카드"""
     now = time.time()
-    c = {"id": _id(), "종류": "일정", "곳": 곳 + ":" + secrets.token_hex(3), "제목": 제목, "상태": "확인", "상태글": "확인 기다림",
-         "생긴초": now, "시작초": now, "진행": [], "허락": {"문구": 문구}, "끝남": False}
-    _확인[c["id"]] = 실행
+    c = {"id": _id(), "종류": "확인", "곳": 곳 + ":" + secrets.token_hex(3), "제목": 제목, "상태": "확인", "상태글": "확인 기다림",
+         "생긴초": now, "시작초": now, "진행": [], "허락": {"문구": 문구}, "끝남": False, "말번호": _말번호["n"]}
+    _확인[c["id"]] = (실행, 안함말 or "알겠어요. 하지 않았어요.")
     return _넣기(c)
 
 
-async def 동작(cid, 무엇, 값=None, open_browser=None):
-    """카드 단추 → {"ok", "카드", "말"?}"""
+def _낡았나(c):
+    if time.time() - float(c.get("생긴초") or 0) <= 확인수명:
+        return False
+    _확인.pop(c["id"], None)
+    c.pop("허락", None)
+    _끝(c, "그만", "시간이 지나 닫음", "10분 동안 답이 없어 하지 않고 닫았어요.")
+    return True
+
+
+def 기다리는확인(바로뒤=True):
+    """답을 기다리는 확인 카드들. 바로뒤 = 카드가 뜬 바로 다음 사용자 말에서만 세는 것(글로 한 답에 씀)."""
+    with _LOCK:
+        cs = [c for c in 카드들.values() if c["id"] in _확인 and not c.get("끝남")]
+    return [c for c in cs if not _낡았나(c) and (not 바로뒤 or c.get("말번호") == _말번호["n"] - 1)]
+
+
+async def 동작(cid, 무엇, 값=None, open_browser=None, 알림=True):
+    """카드 단추 → {"ok", "카드", "말"?}. 알림=False 면 확인 카드의 결과를 대화에 따로 알리지 않고 "한말"로 돌려준다(글로 답했을 때 — 부른 쪽이 그 말을 한다)."""
     값 = 값 or {}
+    tell = _말 if 알림 else (lambda _t: None)
     with _LOCK:
         c = 카드들.get(cid)
     if c is None:
@@ -170,6 +199,11 @@ async def 동작(cid, 무엇, 값=None, open_browser=None):
         return {"ok": True, "카드": c}
     if c.get("끝남"):
         return {"ok": True, "카드": c}
+    if 무엇 == "로그인창" and c.get("로그인창"):
+        ok, why = await 로그인창.하나().쓸수있나()
+        if not ok:
+            return {"ok": False, "카드": c, "말": why}
+        return {"ok": True, "카드": c, "로그인창": c["로그인창"]}
     if c.get("종류") == "연결":
         if 무엇 == "방식" and 값.get("방식") == "구글":
             if 구글연결.클라이언트() is None:
@@ -184,12 +218,14 @@ async def 동작(cid, 무엇, 값=None, open_browser=None):
             c.update({"상태": "로그인", "상태글": "연결 전"})
             return {"ok": True, "카드": c}
     if 무엇 == "답" and cid in _확인:
-        fn = _확인.pop(cid)
+        if _낡았나(c):
+            return {"ok": True, "카드": c, "말": "시간이 지나 이 확인 카드는 닫혔어요. 하지 않았어요."}
+        fn, 안함말 = _확인.pop(cid)
         c.pop("허락", None)
         if 값.get("허락") is not True:
             _끝(c, "그만", "안 함")
-            _말("알겠어요. 넣지 않았어요.")
-            return {"ok": True, "카드": c}
+            tell(안함말)
+            return {"ok": True, "카드": c, "한말": 안함말}
         c.update({"상태": "진행", "상태글": "하는 중", "진행중": True})
         try:
             said = await fn()
@@ -197,8 +233,8 @@ async def 동작(cid, 무엇, 값=None, open_browser=None):
         except Exception as ex:  # noqa: BLE001
             said = str(ex) if str(ex) else f"하지 못했어요({type(ex).__name__})."
             _끝(c, "그만", "못 했어요", said)
-        _말(said)
-        return {"ok": True, "카드": c}
+        tell(said)
+        return {"ok": True, "카드": c, "한말": said}
     return {"ok": True, "카드": c}
 
 
@@ -207,9 +243,10 @@ def 구글말(intent):
     st = 구글연결.상태()
     what = intent.get("동작")
     if what == "목록":
+        more = "".join(f", {v['이름']}(로그인 창에서 직접 로그인)" for v in 사이트연결.사이트표.values())
         if st["연결"]:
-            return f"지금 연결돼 있는 것: 구글 캘린더(계정 {st['계정']}). 이 판에서 연결할 수 있는 것은 구글 캘린더 하나예요.", None
-        return "이 판에서 연결할 수 있는 것은 구글 캘린더예요. '구글 캘린더 연결해 줘'라고 하시면 연결 카드를 띄울게요.", None
+            return f"지금 구글 캘린더가 연결돼 있어요(계정 {st['계정']}). 이 판에서 연결할 수 있는 것은 구글 캘린더{more}예요. 설정 → 앱·서비스 연결에서도 볼 수 있어요.", None
+        return f"이 판에서 연결할 수 있는 것은 구글 캘린더{more}예요. '구글 캘린더 연결해 줘'처럼 말하거나 설정 → 앱·서비스 연결에서 고르시면 연결 카드를 띄울게요.", None
     if what == "상태":
         if st["연결"]:
             return f"네, 구글 캘린더가 연결돼 있어요(계정 {st['계정']}" + (f", {st['때']}에 연결" if st["때"] else "") + ").", None
@@ -219,13 +256,118 @@ def 구글말(intent):
     if what == "끊기":
         if not st["연결"]:
             return "구글 캘린더는 연결돼 있지 않아요.", None
-        return 구글연결.끊기(), None
+
+        async def run():
+            return await asyncio.to_thread(구글연결.끊기)
+
+        c = 확인카드("구글 연결 끊기 확인", f"구글 캘린더 연결(계정 {st['계정']})을 끊을까요? 이 PC 에 둔 연결 열쇠를 지워요.", run, 곳="연결 끊기", 안함말="알겠어요. 끊지 않았어요.")
+        return "구글 캘린더 연결을 끊기 전에 확인 카드를 띄웠어요. 카드에서 '네'를 누르면 끊어요. 아직 끊지 않았어요.", c
     if st["연결"]:
         return f"구글 캘린더는 이미 연결돼 있어요(계정 {st['계정']}). 다른 계정으로 바꾸려면 먼저 '구글 연결 끊어 줘'라고 해 주세요.", None
     c = 구글카드()
     if c.get("상태") == "멈춤" and c.get("상태글") == "준비 필요":
         return "구글 캘린더 연결 카드를 띄웠어요. 다만 이 시험판에는 구글 로그인에 필요한 값이 아직 없어서 지금은 연결할 수 없어요.", c
     return "구글 캘린더 연결 카드를 띄웠어요. 카드의 [구글로 계속하기]를 누르면 구글 로그인 화면이 열려요. 아직 연결된 것은 아니에요.", c
+
+
+# ---------------------------------------------------------------- 사이트 로그인(앱 안 로그인 창에서 본인이 직접)
+def 사이트카드(key):
+    """사이트 로그인 카드를 띄움(이미 열린 카드가 있으면 그것). 카드의 [로그인 창 열기]가 앱 안 로그인 창을 연다. → 카드"""
+    s = 사이트연결.사이트표[key]
+    곳 = s["이름"] + " 로그인"
+    old = _열린(곳)
+    if old is not None:
+        return old
+    now = time.time()
+    can = f"(지금은 {'·'.join(s['읽을곳'])})" if s["읽을곳"] else ""
+    return _넣기({"id": _id(), "종류": "연결", "곳": 곳, "제목": 곳, "상태": "로그인", "상태글": "로그인 전", "생긴초": now, "시작초": now, "끝남": False, "로그인창": key,
+                "진행": [{"글": f"아래 단추를 누르면 이 앱 안에 {s['이름']} 로그인 창이 열려요. 아이디·비밀번호는 그 창에 직접 넣어 주세요. " + 로그인창.지키는말},
+                       {"글": f"로그인해 두면 구름이 {s['이름']}의 내 페이지{can}를 읽어 드릴 수 있어요. 읽기만 하고, 읽은 내용은 지금 연결한 AI 에게 전해져요."},
+                       {"글": s.get("유지안내") or "로그인 정보는 이 PC 의 구름 전용 크롬에만 남아요."}]})
+
+
+async def 사이트말(intent):
+    """알아들은 사이트 부탁 → (구름이 할 말, 카드 또는 None). 연결됐는지는 구름 전용 크롬에 물어본 사실로만 말한다."""
+    key = intent.get("곳")
+    s = 사이트연결.사이트표[key]
+    what = intent.get("동작")
+    ok, 글 = await 사이트연결.확인(key)
+    if what == "상태":
+        if ok is None:
+            return f"{s['이름']} 로그인 상태를 지금은 확인하지 못했어요. {글}", None
+        return ("네, " if ok else "아니요, ") + 글, None
+    if what == "끊기":
+        if ok is None:
+            return f"{s['이름']} 로그인 상태를 지금은 확인하지 못했어요. {글}", None
+        if not ok:
+            return f"{s['이름']} 로그인 정보는 구름 전용 크롬에 없어요.", None
+
+        async def run():
+            return await 사이트연결.끊기(key)
+
+        c = 확인카드(f"{s['이름']} 연결 끊기 확인", f"구름 전용 크롬에 있는 {s['이름']} 로그인 정보를 지울까요?", run, 곳="연결 끊기", 안함말="알겠어요. 지우지 않았어요.")
+        return f"{s['이름']} 로그인 정보를 지우기 전에 확인 카드를 띄웠어요. 카드에서 '네'를 누르면 지워요. 아직 지우지 않았어요.", c
+    if ok:
+        return f"{s['이름']}에는 이미 로그인돼 있어요. 다른 계정으로 바꾸려면 먼저 '{s['이름']} 연결 끊어 줘'라고 해 주세요.", None
+    c = 사이트카드(key)
+    return f"{s['이름']} 로그인 카드를 띄웠어요. 카드의 [로그인 창 열기]를 눌러 직접 로그인해 주세요. 아직 연결된 것은 아니에요.", c
+
+
+async def 부탁말(intent):
+    """알아들은 부탁 → (구름이 할 말, 카드 또는 None)"""
+    if intent.get("곳") in 사이트연결.사이트표:
+        return await 사이트말(intent)
+    return await asyncio.to_thread(구글말, intent)
+
+
+async def 창닫힘(key, 탭, 까닭):
+    """로그인 창이 닫히기 직전(로그인창.py 가 부름) — 그 탭에 로그인 쿠키가 생겼는지 보고, 카드와 대화에 사실대로 알린다."""
+    s = 사이트연결.사이트표.get(key)
+    if not s:
+        return
+    c = _열린(s["이름"] + " 로그인")
+    if 크롬통로.막힘말 in str(까닭 or ""):
+        if c is not None:
+            _끝(c, "멈춤", "사이트가 막음", 로그인창.막힌뒤말)
+        return
+    ok, 글 = await 사이트연결.확인(key, 탭)
+    if ok:
+        if c is not None:
+            c.pop("로그인창", None)
+            _끝(c, "끝", "연결됨", 결과=글)
+        _말(f"{s['이름']} 로그인이 확인됐어요. " + 글)
+        return
+    if c is not None:
+        c["상태글"] = "로그인 안 됨"
+        c.setdefault("진행", []).append({"글": "창을 닫았지만 로그인은 확인되지 않았어요. 다시 하려면 [로그인 창 열기]를 눌러 주세요."})
+    _말(f"{s['이름']} 로그인 창을 닫았어요. 로그인은 확인되지 않았어요." + (f" ({글})" if ok is None else ""))
+
+
+def _구글확인():
+    st = 구글연결.상태()
+    if not st["연결"]:
+        return {"ok": True, "연결됨": False, "말": "구글 캘린더는 연결돼 있지 않아요."}
+    try:
+        구글연결.토큰()
+    except (PermissionError, ConnectionError) as ex:
+        return {"ok": True, "연결됨": False, "말": str(ex)}
+    except Exception as ex:  # noqa: BLE001
+        return {"ok": True, "연결됨": False, "말": f"지금은 확인하지 못했어요({type(ex).__name__})."}
+    return {"ok": True, "연결됨": True, "말": f"구글 캘린더 연결 정상이에요(계정 {st['계정']})."}
+
+
+async def 사이트목록():
+    """설정의 '앱·서비스 연결' 줄들. 연결됐다고 보여 주기 전에 다시 확인한다(적어 둔 옛 사실만으로 '연결됨'이라고 하지 않음)."""
+    g = await asyncio.to_thread(구글연결.상태)
+    gc = _열린("구글 캘린더")
+    out = [{"id": "구글캘린더", "이름": "구글 캘린더", "분류": "일정 · 구글 화면에서 로그인", "연결됨": bool(g["연결"]), "연결중": bool(gc and gc.get("진행중"))}]
+    for k, s in 사이트연결.사이트표.items():
+        on, note = False, ""
+        if 사이트연결.적힌사실(k).get("연결"):
+            r, _글 = await 사이트연결.확인(k)
+            on, note = r is True, (" · 지금은 확인 못 함" if r is None else "")
+        out.append({"id": k, "이름": s["이름"], "분류": s["분류"] + " · 로그인 창에서 직접 로그인" + note, "연결됨": on, "연결중": _열린(s["이름"] + " 로그인") is not None})
+    return out
 
 
 # AI 가 '연결했다'고 지어내는 말 잡기 — 연결돼 있지 않은데 연결·로그인을 끝냈다고 하는 문장
@@ -242,7 +384,7 @@ def 거짓완료(text):
 바로잡는말 = "구글 캘린더는 아직 연결되지 않았어요. 연결 카드에서 [구글로 계속하기]를 눌러야 연결돼요."
 
 
-def 붙이기(app, open_browser=None):
+def 붙이기(app, open_browser=None, log=print):
     from fastapi import Request
     from fastapi.responses import JSONResponse
 
@@ -258,6 +400,40 @@ def 붙이기(app, open_browser=None):
         except Exception:  # noqa: BLE001
             return JSONResponse({"ok": False, "말": "잘못된 요청"}, status_code=400)
         return await 동작(str(d.get("id") or ""), str(d.get("동작") or ""), d, open_browser=open_browser)
+
+    로그인창.하나(log).닫을때 = 창닫힘
+
+    async def _id(request):
+        try:
+            d = await request.json()
+            return str(d.get("id") or "") if isinstance(d, dict) else ""
+        except Exception:  # noqa: BLE001
+            return ""
+
+    @app.get("/api/kbs/sites")
+    async def sites():
+        return {"ok": True, "사이트": await 사이트목록()}
+
+    @app.post("/api/kbs/connect")
+    async def connect(request: Request):
+        sid = await _id(request)
+        if sid == "구글캘린더":
+            said, _c = await 부탁말({"동작": "연결", "곳": "구글"})
+            return {"ok": True, "말": said}
+        if sid in 사이트연결.사이트표:
+            said, _c = await 부탁말({"동작": "연결", "곳": sid})
+            return {"ok": True, "말": said}
+        return {"ok": False, "말": "연결할 수 있는 곳이 아니에요."}
+
+    @app.post("/api/kbs/check")
+    async def check(request: Request):
+        sid = await _id(request)
+        if sid == "구글캘린더":
+            return await asyncio.to_thread(_구글확인)
+        if sid in 사이트연결.사이트표:
+            ok, 글 = await 사이트연결.확인(sid)
+            return {"ok": True, "연결됨": ok is True, "말": 글}
+        return {"ok": False, "말": "연결할 수 있는 곳이 아니에요."}
 
     @app.get("/api/connect/state")
     async def connect_state():

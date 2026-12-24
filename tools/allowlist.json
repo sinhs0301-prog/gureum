@@ -37,7 +37,7 @@
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "8f821131c30c61505abfe7162afc61cd6d633fdd299d7321d66f124962c95dd1"
+      "sha256": "c2411092db39ce8d50cdbd151baa55eea36586f5164ee77ca7f2b3dfeb333323"
     },
     {
       "path": "tools/allowlist.json",
@@ -62,7 +62,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c5e6006ba45a3a47e5aae4f6d371f56cb031722000b1f090e48fca5185ebe9bd"
+      "sha256": "7e601d0ad8fe72edf51d2a553b8f80fa37f02c0f95e251fa2e3b4feda5bb2d01"
     },
     {
       "path": "가림.py",
@@ -80,7 +80,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "55725af92d09500c4b4180fbb8e7754306aaf5055a88cc43f7b110a9fb341d07"
+      "sha256": "b3df8f4cc232575af8bd4a18d93a5d3abb4a4938af7f14b9e1b1e83ab38b51de"
     },
     {
       "path": "글답꼴.py",
@@ -134,7 +134,7 @@
       "path": "로그인창.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "262ca8b592dc239e44b5d07db2160a945a6a767bcc94edb4617736df967fe946"
+      "sha256": "98ae47bcc534d1dffc4c3d431894146cef13809c1c2739239496c8c0c23ea191"
     },
     {
       "path": "말투.py",
@@ -152,7 +152,7 @@
       "path": "배포전_확인목록.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "d8f5aa3bd073a34e44b07bcbfdada3e486e007674ed313c67ae414a480715017"
+      "sha256": "1765436ae2d243cdd13df367e2586a304572b312f7b57f4695409d44d129651a"
     },
     {
       "path": "보호저장.py",
@@ -165,6 +165,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "2a22912299e315643a58de82158d4e3eae1e2e7861beb3be51fe7a93168719c4"
+    },
+    {
+      "path": "사이트연결.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "363e6fea9da59e1b11fa791ba144ef3dadbb018e0933d0700316e0f0098adb04"
     },
     {
       "path": "설정_기본.json",
@@ -180,16 +186,28 @@
       ]
     },
     {
+      "path": "승인판정.py",
+      "origin": "gureum:승인판정.py",
+      "treatment": "modified",
+      "sha256": "e56cb469739745364679796b7de02a46f471b3d2c019a59c2ac3724530e809cc"
+    },
+    {
       "path": "시험/test_매장낱말.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "8fc0bdfc09d8293cb80a56c03ae5dfcfd2c533e1be37fba3532affc39139980a"
+      "sha256": "589f6fe76e16dd282379523235ee55eb1312bb0a20b40e981365e54dadbd123e"
     },
     {
       "path": "시험/test_문서와작업.py",
       "origin": "new",
       "treatment": "new",
       "sha256": "8550ec7d128c4d12615838dbd4ad1046b9f09154d89abe8831b61e7d226ac20b"
+    },
+    {
+      "path": "시험/test_사이트연결.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "e4d726ca035b3602841f0f6f34ce4e58f201fd180e24525f3566e38e3ad58c3d"
     },
     {
       "path": "시험/test_웹자리.py",
@@ -228,6 +246,12 @@
       ]
     },
     {
+      "path": "시험/test_확인문.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "96c04b90cf23ae9d738f54a0f6e26f16730e189fd1dff1e8396c233ac2446f8b"
+    },
+    {
       "path": "시험/가짜구글.py",
       "origin": "new",
       "treatment": "new",
@@ -255,7 +279,7 @@
       "path": "시험/가짜크롬.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "582864772c6bf96abfbe0864e2a01bd0f4c9e0e3b1c66cc76b5caa88f5161312",
+      "sha256": "44e4611c89092e4c0371d447578aab1c5245370264b314ae79a7af8daa36ef67",
       "exceptions": [
         {
           "line": null,
@@ -268,7 +292,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "675b2af4f058393e58040a6ccf87bbd7f7eb43ba4d18a1817e3165e712be5b8a",
+      "sha256": "721f115e9134cbc9645e4a093c7e5cae326c2a7bc89ef0e4e1d71d30144bfefb",
       "exceptions": [
         {
           "line": null,
@@ -293,13 +317,13 @@
       "path": "시험/본체_깔린크롬.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "04646efe6e0ca21280d822cff56025af8bf67314c1078448bc924d3e56968a7e"
+      "sha256": "fc24a9a3316bab0243387a51d4b0df3eec82b146f51ac4153cae154e1491ff54"
     },
     {
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "260b01968b8bcdcc38e4bed4ef99c2c9d4886b1fdfb7b9428401a39e6c9b968a"
+      "sha256": "57eb07c70f8b2e361c46b6854a350d6365ca472bf57574c29e68291e3985d3b4"
     },
     {
       "path": "안전값.py",
@@ -311,7 +335,7 @@
       "path": "연결카드.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "1dd6f9d314b97fc6a8f4799d9d9f8036812df1b13ef0d70f942f6a4f541105a5"
+      "sha256": "a86b2b1467fe12973afcc9f01a6e5b59400754941ed5b4847fd29b997ae6f703"
     },
     {
       "path": "웹도구.py",
@@ -403,7 +427,13 @@
       "path": "크롬통로.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "e3236d2e885137ac989d91da6f0a5dfa10ca1ec24e1f1eb306ef4c54f0a50080"
+      "sha256": "c88231b4cbacfe400c3a906932e4568b3a4692cc76b74aecd50606b48da20ea1"
+    },
+    {
+      "path": "허락정책.py",
+      "origin": "gureum-agent:허락정책.py",
+      "treatment": "modified",
+      "sha256": "3aba9cf156390db5a9d633049afa8f95cfe4e28120dfbc302c9c187e8d999258"
     },
     {
       "path": "화면/easy.js",
@@ -421,7 +451,7 @@
       "path": "화면/index.html",
       "origin": "gureum:화면/index.html",
       "treatment": "modified",
-      "sha256": "de7fdb6627bde4310ebba330e263871aec8ad9030c478da0eb1e55e67a5f8b54",
+      "sha256": "1f8c217b61f66037d2ba65e4750d23ad930c89aeeb662e7e32b6eafd23f987ae",
       "exceptions": [
         {
           "line": null,
@@ -434,7 +464,7 @@
       "path": "화면/공개판.css",
       "origin": "new",
       "treatment": "new",
-      "sha256": "8a113d0971b5262c1b9f43c0e4f04f701eebfd98706ba26e9320f43989db4796"
+      "sha256": "4b489d6fc3f461394a469d2bf220e610c51fe16e1a313a6925dcbd0d7c539222"
     },
     {
       "path": "화면/공개판.js",
@@ -454,6 +484,12 @@
       "origin": "gureum:화면/구름_로고.png",
       "treatment": "copy",
       "sha256": "c68bf663a11dc97717751b9ad0540ed33fb6edb5cd181f8c2eb6ebf95565cc02"
+    },
+    {
+      "path": "확인문.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "28e99f5dfb3a5b46237e2ab2449ded400aa07b3f51fefa98a1a0aa8ef2942ff8"
     },
     {
       "path": "환율.py",

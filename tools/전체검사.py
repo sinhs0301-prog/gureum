@@ -4,6 +4,8 @@
   ② 바깥 주소·내부망 IP·기본 설정·AI 길의 문 (시험/test_매장낱말.py)
   ③ 작업 PC 준비가 구름 배포판 하나만 다루는지 (시험/test_작업PC.py — 가짜 wsl, 실제 설치 없음)
   ④ 크롬 조작 통로·로그인 창이 포트를 열지 않고 안쪽 주소를 막는지 (시험/test_크롬통로.py — 가짜 크롬, 네트워크 없음)
+  ⑤ 넣기·지우기·끊기가 확인 카드의 '네' 없이는 실행되지 않는지 (시험/test_확인문.py)
+  ⑥ 사이트 연결이 코드가 아는 사실로만 '연결됨'이라고 하고, 정해 둔 곳만 읽는지 (시험/test_사이트연결.py — 가짜 크롬)
   python tools/전체검사.py [--비공개필수] [--폴더]
 git 저장소면 커밋에 담길 것(git 색인)만 꺼내서 본다 — 폴더에 생긴 캐시와 무관하게. --폴더 를 주면 지금 폴더를 그대로 본다.
 비공개 낱말 목록(금지 낱말·씨앗 글·매장 낱말)은 저장소 밖에 둔다. 찾는 차례: 환경변수 → <저장소>/../../자료/
@@ -52,7 +54,11 @@ def run(tree):
     c = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_작업PC.py")], env=env).returncode
     print("== ④ 크롬 조작 통로·로그인 창(가짜 크롬) — 여는 포트 없음·안쪽 주소 막기·입력이 남지 않는지", flush=True)
     d = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_크롬통로.py")], env=env).returncode
-    ok = a == 0 and b == 0 and c == 0 and d == 0
+    print("== ⑤ 확인 문 — '네' 없이는 실행 안 됨·글로 한 답 판정·10분 뒤 닫힘", flush=True)
+    e = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_확인문.py")], env=env).returncode
+    print("== ⑥ 사이트 연결(가짜 크롬) — 사실로만 연결됨·정해 둔 곳만 읽기·끊기는 확인 뒤", flush=True)
+    f = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_사이트연결.py")], env=env).returncode
+    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0
     print("\n전체 검사:", "통과" if ok else "실패")
     return 0 if ok else 1
 

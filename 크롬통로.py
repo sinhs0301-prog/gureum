@@ -559,6 +559,28 @@ class 탭:
             return {"오류": self.문서막힘 or self.걸림}
         return {"ok": True}
 
+    async def 쿠키보기(self, urls):
+        """그 주소들에 보내질 쿠키의 이름 → {이름: 크롬을 끄면 사라지는가}. 값은 읽어 두지 않는다(이름과 남는지만 본다)."""
+        r = await self.부름("Network.getCookies", {"urls": list(urls)})
+        now, out = time.time(), {}
+        for c in r.get("cookies") or []:
+            if not c.get("value"):
+                continue
+            sess = bool(c.get("session")) or float(c.get("expires") or -1) < 0
+            if not sess and float(c.get("expires") or 0) < now:
+                continue
+            out[str(c.get("name"))] = sess
+        return out
+
+    async def 쿠키지우기(self, urls):
+        """그 주소들에 보내질 쿠키를 이 크롬에서 지운다 → 지운 수"""
+        r = await self.부름("Network.getCookies", {"urls": list(urls)})
+        n = 0
+        for c in r.get("cookies") or []:
+            await self.부름("Network.deleteCookies", {"name": c.get("name"), "domain": c.get("domain"), "path": c.get("path") or "/"})
+            n += 1
+        return n
+
     async def 값(self, expr, timeout=15):
         r = await self.부름("Runtime.evaluate", {"expression": expr, "returnByValue": True}, timeout=timeout)
         return (r.get("result") or {}).get("value")

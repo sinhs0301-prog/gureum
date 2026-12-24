@@ -2,6 +2,7 @@
   python 시험/돌려보기.py [작업 폴더]      (포트 29120~29131 · 끝나면 자기가 띄운 것만 끔 · 인터넷으로 나가지 않음: 바깥은 가짜바깥.py 가 흉내)
 보는 것: 켜짐 · AI 없을 때 안내 · 주소로 AI 찾기(IP 만 넣기·까닭 한 줄·대화 길이) · AI 연결 · 글 대화 · 생각 글 걸러내기 · 연결 부탁을 코드가 알아듣기 · 지어낸 '연결했다' 바로잡기 ·
         가짜 구글 로그인 · 일정 읽기 · 일정이 막는 AI 로 안 나가기(문·도구 둘 다) · 기록 파일에 일정 없음 · 일정 넣기 확인 카드 · 끊기 · 다른 곳에서 온 요청 거절"""
+import datetime
 import io
 import json
 import os
@@ -226,7 +227,7 @@ def main():
           str(r.get("답"))[:40])
     check("연결 시험: 대화 길이를 알려 주지 않는 서버면 '넉넉히 설정해 달라'는 한 줄", any("넉넉히" in x for x in r.get("알림") or []), str(r.get("알림"))[:80])
     check("연결 시험: 구름의 실제 안내 글과 도구 설명을 붙인 요청도 보내 봄",
-          any(len(x["tools"]) == 18 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
+          any(len(x["tools"]) == 20 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
           and all("연결 시험이에요" in x["messages"][-1]["content"] for x in sent), str([len(x["tools"]) for x in sent]))
     check("연결 시험에 보내는 안내 글에는 기억·사실·대화가 들지 않음", all("\n[사실]\n" not in str(x["messages"][0].get("content")) and "\n[기억]\n" not in str(x["messages"][0].get("content")) for x in sent))
     check("AI 를 아직 고르지 않았으면 처음 설정이 계속 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
@@ -246,9 +247,9 @@ def main():
     bots = [e["text"] for e in evs if e.get("type") == "bot"]
     check("글 대화: 문장·줄 단위 조각(줄바꿈 유지)", len(bots) >= 3 and any(b.startswith("\n") for b in bots), repr(bots))
     req = lines(SENT)[n0:]
-    TOOLS = ["air_quality", "attached_file", "calc", "calendar_add", "calendar_list", "exchange_rate", "forget", "get_time", "get_weather", "job_cancel", "job_status",
-             "krw_total", "make_document", "read_page", "recall", "remember", "web_search", "youtube_search"]
-    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 18개", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
+    TOOLS = ["air_quality", "attached_file", "calc", "calendar_add", "calendar_delete", "calendar_list", "exchange_rate", "forget", "get_time", "get_weather", "job_cancel", "job_status",
+             "krw_total", "make_document", "read_page", "recall", "remember", "site_read", "web_search", "youtube_search"]
+    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 20개", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
           and sorted(req[0]["tools"]) == TOOLS, str(req[0]["tools"]) if req else "요청 없음")
     sysg = req[0]["messages"][0]["content"]
     check("말투: 따뜻한 존댓말이 기본, 반말로 말해도 존댓말, 바꿔 달라면 따름(안내 글)", "따뜻한 존댓말" in sysg and "반말로 말해도 존댓말이 기본" in sysg and "말투를 바꿔 달라고 하면" in sysg)
@@ -345,6 +346,61 @@ def main():
         c, r = call("/api/kbs/card/act", {"id": cards[0]["id"], "동작": "답", "허락": True})
         check("'네' → 구글에 들어감", "넣음 가상 치과" in open(GLOG, encoding="utf-8").read() and r["카드"]["상태글"] == "했어요", str(r.get("카드", {}).get("결과")))
     time.sleep(1.5)
+
+    print("[5-1] 확인 문 — 지우기·글로 한 답(카드에서 '네'라고 해야만 실행)")
+    glog = lambda: open(GLOG, encoding="utf-8").read()   # noqa: E731
+    pending = lambda: [c for c in call("/api/kbs/cards")[1]["카드"] if not c.get("끝남") and c.get("허락")]   # noqa: E731
+    tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+    said, _e = tool("calendar_delete", 날짜=tomorrow, 제목="없는 일정")
+    check("일정 지우기: 그런 일정이 없으면 카드도 안 뜸", "그런 일정이 없습니다" in said and not pending() and "지움" not in glog(), said[:90])
+    said, _e = tool("calendar_delete", 날짜=tomorrow, 제목="치과")
+    cs = pending()
+    check("일정 지우기: 바로 지우지 않고 확인 카드", len(cs) == 1 and "'가상 치과'" in cs[0]["허락"]["문구"] and "지울까요" in cs[0]["허락"]["문구"] and "지움" not in glog() and "아직 하지 않았습니다" in said,
+          str(cs[0]["허락"] if cs else said)[:120])
+    n0 = len(lines(SENT))
+    said, _e = say("지우지 마")
+    check("글로 '지우지 마' → 카드 닫힘, 안 지움, AI 로 안 감", not pending() and "지움" not in glog() and "지우지 않았어요" in said and len(lines(SENT)) == n0, said[:80])
+    tool("calendar_delete", 날짜=tomorrow, 제목="치과")
+    n0 = len(lines(SENT))
+    said, _e = say("오늘 기분 어때")
+    check("확인 카드가 떠 있어도 다른 말은 AI 에게 그대로 감(아무것도 안 지움)", "받은 말: 오늘 기분 어때" in said and len(pending()) == 1 and "지움" not in glog(), said[:80])
+    said, _e = say("네")
+    check("카드가 뜬 바로 다음 말이 아닌 '네'로는 실행 안 됨", len(pending()) == 1 and "지움" not in glog(), said[:80])
+    cs = pending()
+    c, r = call("/api/kbs/card/act", {"id": cs[0]["id"], "동작": "답", "허락": True})
+    check("카드의 [네] → 구글에서 지워짐", "지움 가상 치과" in glog() and r["카드"]["상태글"] == "했어요", str(r.get("카드", {}).get("결과")))
+    time.sleep(1.5)
+    said, _e = tool("calendar_delete", 날짜=tomorrow, 제목="치과")
+    check("지운 뒤에는 그 일정이 없다고 함", "그런 일정이 없습니다" in said and not pending(), said[:90])
+    n_add = glog().count("넣음 가상 치과")
+    say("내일 2시에 가상 치과 일정 넣어 줘")
+    n0 = len(lines(SENT))
+    said, _e = say("네, 넣어 줘")
+    check("글로 '네, 넣어 줘' → 카드 단추와 같이 실행(AI 를 거치지 않음)", glog().count("넣음 가상 치과") == n_add + 1 and "넣었어요" in said and not pending() and len(lines(SENT)) == n0, said[:80])
+    c, r = call("/api/memory/add", {"내용": "가상 취미는 가상낚시"})
+    said, _e = tool("forget", 찾을말="가상낚시")
+    cs = pending()
+    has = lambda: any("가상낚시" in f["내용"] for f in call("/api/memory")[1]["지식"])   # noqa: E731
+    check("기억 지우기: 바로 지우지 않고 확인 카드", len(cs) == 1 and "기억 1개를 지울까요" in cs[0]["허락"]["문구"] and has(), str(cs[0]["허락"] if cs else said)[:120])
+    c, r = call("/api/kbs/card/act", {"id": cs[0]["id"], "동작": "답", "허락": False})
+    check("기억 지우기: [아니요] → 그대로 있음", has() and r["카드"]["상태글"] == "안 함")
+    time.sleep(1.2)
+    tool("forget", 찾을말="가상낚시")
+    said, _e = say("응 지워 줘")
+    check("기억 지우기: 글로 '응 지워 줘' → 지워짐", not has() and "지웠어요" in said, said[:80])
+    said, _e = tool("forget", 찾을말="없는기억낱말")
+    check("기억 지우기: 없는 기억이면 카드도 안 뜸", "그런 기억은 없어요" in said and not pending(), said[:80])
+    c, r = call("/api/kbs/sites")
+    rows = {x["id"]: x for x in r.get("사이트") or []}
+    check("연결 목록: 구글 캘린더(연결됨 — 저장된 사실)·네이버(연결 안 됨)", r.get("ok") and rows.get("구글캘린더", {}).get("연결됨") is True and rows.get("네이버", {}).get("연결됨") is False, str(rows)[:200])
+    c, r = call("/api/kbs/check", {"id": "구글캘린더"})
+    check("연결 목록: [확인] → 구글 연결 정상", r.get("연결됨") is True and "정상" in str(r.get("말")), str(r))
+    c, r = call("/api/kbs/connect", {"id": "구글캘린더"})
+    check("연결 목록: 이미 연결된 것은 다시 연결하지 않음(사실대로)", "이미 연결돼 있어요" in str(r.get("말")), str(r))
+    c, r = call("/api/kbs/connect", {"id": "http://evil.example/"})
+    check("연결 목록: 표에 없는 곳은 거절", r.get("ok") is False, str(r))
+    said, _e = tool("site_read", 사이트="없는사이트", 곳="메일")
+    check("사이트 읽기: 표에 없는 사이트는 열지 않음", "연결할 수 있는 사이트가 아닙니다" in said, said[:80])
 
     print("[5-2] 검색·읽기·영상·날씨·대기질·계산·환율(바깥은 가짜)")
     o0 = len(lines(OUTLOG))
@@ -494,7 +550,11 @@ def main():
     say("내가 좋아하는 차 뭐야")
     check("기억이 AI 에게 주는 글에 들어감", "보리차" in lines(SENT)[n0]["messages"][0]["content"])
     said, _e = say("구글 연결 끊어 줘")
-    check("'구글 연결 끊어 줘' → 끊김(사실 확인)", call("/api/connect/state")[1]["구글"]["연결"] is False and "REVOKE" in open(GLOG, encoding="utf-8").read(), said[:60])
+    cs = [c for c in call("/api/kbs/cards")[1]["카드"] if not c.get("끝남") and c.get("허락")]
+    check("'구글 연결 끊어 줘' → 바로 끊지 않고 확인 카드", len(cs) == 1 and "끊을까요" in cs[0]["허락"]["문구"] and call("/api/connect/state")[1]["구글"]["연결"] is True
+          and "REVOKE" not in open(GLOG, encoding="utf-8").read() and "아직 끊지 않았어요" in said, said[:80])
+    said, _e = say("네")
+    check("'네' → 끊김(사실 확인)", call("/api/connect/state")[1]["구글"]["연결"] is False and "REVOKE" in open(GLOG, encoding="utf-8").read(), said[:60])
     blob = all_files_text(DATA)
     check("끝난 뒤 사용자 자료 폴더에 일정·열쇠 평문 0건", SECRET_WORD not in blob and "test-client-value" not in blob)
     log = open(os.path.join(WORK, "body.log"), encoding="utf-8", errors="ignore").read()

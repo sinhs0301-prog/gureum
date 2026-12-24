@@ -61,6 +61,9 @@ import 기억 as 기억모듈  # noqa: E402
 import 내두뇌  # noqa: E402
 import 달력  # noqa: E402
 import 로그인창  # noqa: E402
+import 사이트연결  # noqa: E402
+import 안전값  # noqa: E402
+import 확인문  # noqa: E402
 import 말투  # noqa: E402
 import 사양  # noqa: E402
 import 연결카드  # noqa: E402
@@ -81,8 +84,9 @@ MAIN = {"loop": None, "server": None}
 #   준비중 = 화면에 보이되 누르면 '아직 준비 중' 안내 · 숨김 = 지금은 화면에 안 보임
 기능 = {
     "글대화": "켬", "AI모델": "켬", "기억": "켬", "구글캘린더": "켬", "같은대화": "켬", "작업센터": "켬", "첨부": "켬", "일기": "켬", "작업PC": "켬", "로그인창": "켬",
+    "앱연결목록": "켬", "사이트읽기": "켬",
     "단톡방": "준비중", "목소리": "준비중",
-    "폰연결": "숨김", "화면조작": "숨김", "전화": "숨김", "앱연결목록": "숨김", "저장된로그인": "숨김",
+    "폰연결": "숨김", "화면조작": "숨김", "전화": "숨김", "저장된로그인": "숨김",
     "소셜계정": "숨김", "간편인증": "숨김", "얼굴창": "숨김",
 }
 
@@ -183,7 +187,7 @@ def 문맥넣기(ckey, messages, google):
 - 하지 않은 일을 했다고 말하지 마세요. 도구가 돌려준 결과만 사실로 말하고, 도구가 없는 일(메시지·메일 보내기, 결제, 예약, 전화, 화면 조작 등)은 '이 판에서는 아직 못 해요'라고 하세요.
 - 연결(구글 캘린더 등)과 로그인은 당신이 할 수 없습니다. 화면의 연결 카드에서 사용자가 직접 합니다. 연결 상태는 아래 [사실]에 적힌 대로만 말하세요.
 - 일정·약속을 분명히 물었을 때만 calendar_list 를 부르세요(인사·안부·"뭐 해?" 같은 말에는 부르지 않습니다). 그렇게 물었는데 구글 캘린더가 연결 안 돼 있어도 도구는 부르세요(도구가 화면에 연결 카드를 띄웁니다).
-- 일정을 넣는 도구는 확인 카드를 띄울 뿐입니다. 사용자가 카드에서 '네'를 누르기 전에는 '넣었다'고 말하지 마세요.
+- 일정을 넣거나 지우는 도구, 기억을 지우는 도구는 확인 카드를 띄울 뿐입니다. 사용자가 카드에서 '네'를 누르기 전에는 '넣었다'·'지웠다'고 말하지 마세요. 당신이 대신 확인해 줄 수 없습니다.
 - 날짜·시각 계산이 필요하면 아래 [사실]의 지금 시각을 기준으로 하세요.
 - 상대를 '사용자'라고 부르지 마세요. 주어를 빼고 말하세요(예: '카드에서 직접 로그인해 주세요').
 - 묻지 않은 것(할 수 있는 일 목록, 지금 시각, 연결 상태)을 덧붙이지 마세요."""
@@ -608,12 +612,26 @@ def 도구붙이기(llm, state, std_tools):
         {"내용": {"type": "string", "description": "기억할 내용 한 문장"}}, ["내용"], remember)
 
     async def forget(params: FunctionCallParams):
-        r = MEM.forget(params.arguments.get("찾을말"), all_matches=bool(params.arguments.get("전부")))
-        if r.get("지움"):
-            state.event("memory", op="forget", text=", ".join(r["지움"])[:200])
-        await params.result_callback(r)
+        hits = MEM.find(params.arguments.get("찾을말"))
+        if not hits:
+            await params.result_callback({"못찾음": True, "안내": "그런 기억은 없어요."})
+            return
+        if len(hits) > 1 and not 안전값.참(params.arguments.get("전부")):
+            await params.result_callback({"여럿": [h["내용"] for h in hits[:5]], "안내": "여러 개가 맞아요. 어느 것을 잊을지 물어보세요(전부면 전부=true)."})
+            return
+        ids, texts = [h["id"] for h in hits], [h["내용"] for h in hits]
 
-    reg("forget", "기억해 둔 것 가운데 사용자가 '잊어'라고 한 것을 지운다.",
+        async def run():
+            gone = [t for i, t in zip(ids, texts) if MEM.delete(i)]
+            if not gone:
+                return "지울 기억이 이미 없어요."
+            state.event("memory", op="forget", text=", ".join(gone)[:200])
+            return f"기억 {len(gone)}개를 지웠어요."
+
+        shown = " · ".join(f"'{t[:40]}'" for t in texts[:3]) + (f" 밖에 {len(texts) - 3}개" if len(texts) > 3 else "")
+        await params.result_callback(확인문.띄우기(state, "기억지우기", f"기억 {len(texts)}개를 지울까요? {shown}", run, 안함말="알겠어요. 지우지 않았어요."))
+
+    reg("forget", "기억해 둔 것 가운데 사용자가 '잊어'라고 한 것을 지운다. 바로 지우지 않고 확인 카드를 띄운다.",
         {"찾을말": {"type": "string", "description": "지울 기억을 찾는 말"}, "전부": {"type": "boolean", "description": "여러 개가 맞을 때 전부 지울지"}},
         ["찾을말"], forget)
 
@@ -703,15 +721,85 @@ def 도구붙이기(llm, state, std_tools):
             일정막기.mark(None, [title])
             return f"'{title}' 일정을 {cal.이름}에 넣었어요({when})."
 
-        c = 연결카드.확인카드("일정 넣기 확인", f"{when} '{title}'" + (f" · {place}" if place else "") + f" — {cal.이름}에 넣을까요?", run)
-        state.event("kbs_card", card={"id": c["id"], "종류": c["종류"], "제목": c["제목"]})
-        await params.result_callback({"ok": False, "확인대기": True,
-                                      "말": "확인 카드를 띄웠습니다. 아직 넣지 않았습니다. 사용자가 카드에서 '네'를 누르면 들어갑니다. 그렇게만 알려 주세요."})
+        await params.result_callback(확인문.띄우기(state, "일정넣기", f"{when} '{title}'" + (f" · {place}" if place else "") + f" — {cal.이름}에 넣을까요?", run,
+                                                안함말="알겠어요. 넣지 않았어요."))
 
     reg("calendar_add", "사용자의 구글 캘린더에 새 일정을 넣는다. 바로 넣지 않고 확인 카드를 띄운다.",
         {"제목": {"type": "string"}, "시작": {"type": "string", "description": "YYYY-MM-DD HH:MM (종일이면 YYYY-MM-DD)"},
          "끝": {"type": "string", "description": "YYYY-MM-DD HH:MM. 비우면 1시간"}, "종일": {"type": "boolean"}, "장소": {"type": "string"}},
         ["제목", "시작"], calendar_add)
+
+    async def calendar_delete(params: FunctionCallParams):
+        cal = await _달력준비(params)
+        if cal is None:
+            return
+        a = params.arguments
+        word = re.sub(r"\s+", "", str(a.get("제목") or "")).lower()
+        try:
+            d0, _t = 달력.때읽기(a.get("날짜"))
+            want = 달력.때읽기(str(d0) + " " + str(a.get("시각")))[1] if a.get("시각") else None
+            day = datetime.datetime.combine(d0, datetime.time(0, 0))
+            xs = await cal.목록(day, day + datetime.timedelta(days=1))
+        except 달력.달력오류 as ex:
+            await params.result_callback({"ok": False, "말": str(ex)})
+            return
+        일정막기.mark(state, [x.get("제목") for x in xs])
+        state.google_turn()
+        why = 일정막기.blocked(지금두뇌()[1])
+        if why:
+            await params.result_callback({"ok": False, "말": why})
+            return
+
+        def 맞음(x):
+            t = re.sub(r"\s+", "", str(x.get("제목") or "")).lower()
+            if word and word not in t and t not in word:
+                return False
+            return want is None or (not x.get("종일") and str(x.get("시작") or "")[11:16] == want.strftime("%H:%M"))
+
+        hits = [x for x in xs if x.get("id") and 맞음(x)]
+        if not hits:
+            await params.result_callback({"ok": False, "말": f"{d0.month}월 {d0.day}일에 그런 일정이 없습니다. 지우지 않았습니다.", "그날일정": [{"제목": x["제목"], "시작": x["시작"]} for x in xs]})
+            return
+        if len(hits) > 1:
+            await params.result_callback({"ok": False, "말": "맞는 일정이 여러 개입니다. 지우지 않았습니다. 어느 것인지 사용자에게 물어보고 제목과 시각을 넣어 다시 부르세요.",
+                                          "맞는일정": [{"제목": x["제목"], "시작": x["시작"]} for x in hits]})
+            return
+        x = hits[0]
+        when = f"{d0.month}월 {d0.day}일" + ("(종일)" if x.get("종일") else " " + str(x.get("시작") or "")[11:16])
+
+        async def run():
+            r = await cal.지우기(x["id"])
+            if not r.get("지움"):
+                raise 달력.달력오류("구글이 일정을 지웠다는 답을 주지 않았어요. 구글 캘린더에서 확인해 주세요.")
+            return f"'{x['제목']}' 일정을 {cal.이름}에서 지웠어요({when})."
+
+        await params.result_callback(확인문.띄우기(state, "일정지우기", f"{when} '{x['제목']}' — {cal.이름}에서 지울까요?", run, 안함말="알겠어요. 지우지 않았어요."))
+
+    reg("calendar_delete", "사용자의 구글 캘린더에서 일정 하나를 지운다. 바로 지우지 않고 확인 카드를 띄운다. 사용자가 지우라고 할 때만 부른다.",
+        {"날짜": {"type": "string", "description": "그 일정이 있는 날 YYYY-MM-DD"}, "제목": {"type": "string", "description": "지울 일정 제목(일부만 적어도 됨)"},
+         "시각": {"type": "string", "description": "같은 날 비슷한 일정이 여럿일 때 시작 시각 HH:MM"}},
+        ["날짜"], calendar_delete)
+
+    if 기능.get("사이트읽기") == "켬":
+        async def site_read(params: FunctionCallParams):
+            a = params.arguments
+            keys = 사이트연결.찾기(a.get("사이트"))
+            if len(keys) != 1:
+                await params.result_callback({"오류": "연결할 수 있는 사이트가 아닙니다.", "연결할수있는사이트": [v["이름"] for v in 사이트연결.사이트표.values()]})
+                return
+            state.event("search", state="start", tool="site_read", text=f"{사이트연결.사이트표[keys[0]]['이름']} 읽는 중")
+            r = await 사이트연결.읽기(keys[0], a.get("곳"), log=logger.info)
+            if r.get("로그인필요"):
+                c = 연결카드.사이트카드(keys[0])
+                state.event("kbs_card", card={"id": c["id"], "종류": c["종류"], "제목": c["제목"]})
+                r["말"] = "화면에 로그인 카드를 띄웠습니다. 사용자가 카드에서 직접 로그인해야 합니다. 로그인됐다고 말하지 마세요."
+            state.event("search", state="error" if r.get("오류") else "done", tool="site_read", **({"text": str(r["오류"])[:80]} if r.get("오류") else {}))
+            await params.result_callback(r)
+
+        reg("site_read", "사용자가 직접 로그인해 둔 사이트의 내 페이지를 읽는다(읽기만 — 누르기·쓰기·보내기는 못 한다). 읽을 수 있는 곳: "
+            + " / ".join(f"{v['이름']} = {'·'.join(v['읽을곳'])}" for v in 사이트연결.사이트표.values()) + ". 사용자가 그 사이트의 자기 것을 보여 달라고 할 때만 부른다.",
+            {"사이트": {"type": "string", "description": "사이트 이름"}, "곳": {"type": "string", "description": "읽을 곳 이름(위에 적힌 것 가운데 하나)"}},
+            ["사이트", "곳"], site_read, timeout_secs=60)
 
 
 # ---------------------------------------------------------------- 대화 한 번(운영 구름의 run_session 과 같은 서명)
@@ -778,6 +866,7 @@ async def run_session(conn, request_data, who="?", phone_transport=None, text_tr
             return
         state.event("typed", text=text or f"📎 파일 {len(files)}개")
         state.user_texts.append(text)
+        연결카드.새말()
         if files:
             if 지금두뇌()[0] is None:
                 await say(연결안내, user_text=text or None)
@@ -800,9 +889,18 @@ async def run_session(conn, request_data, who="?", phone_transport=None, text_tr
 
             asyncio.create_task(go())
             return
+        answered = await 확인문.글로답(text)          # 확인 카드가 뜬 바로 다음 말이 분명한 '네'·'아니'면 카드 단추를 누른 것과 같게
+        if answered is not None:
+            logger.info(f"확인 카드에 글로 답함 → {'AI 에게도 넘김' if answered['넘김'] else '코드가 처리'}")
+            if not answered["넘김"]:
+                await say(answered["말"] or "알겠어요.", user_text=text)
+                return
+            if answered["말"]:                       # 거절 + 다른 부탁: 카드는 닫았다고 알리고, 말은 아래에서 AI 에게 그대로 넘김
+                state.event("bot", text=answered["말"])
+                await worker.queue_frame(LLMMessagesAppendFrame(messages=[{"role": "assistant", "content": answered["말"]}], run_llm=False))
         intent = 연결카드.알아듣기(text)
         if intent is not None:
-            said, card = await asyncio.to_thread(연결카드.구글말, intent)
+            said, card = await 연결카드.부탁말(intent)
             logger.info(f"연결 부탁을 코드가 처리: {intent.get('동작')} → 카드 {'띄움' if card else '없음'}")
             await say(said, user_text=text, card=card)
             return
@@ -1269,7 +1367,7 @@ async def _sync_deliver(text, label):
 기기연동.붙이기(app, FastAPI(), SYNC_HUB, _sync_deliver,
               sessions_fn=lambda: [{"이름": "이 PC", "초전": 0} for s in SESSIONS.values() if not s.is_test],
               local_hosts=("127.0.0.1", "::1"), log=logger.info)
-연결카드.붙이기(app)
+연결카드.붙이기(app, log=logger.info)
 작업PC.붙이기(app, log=logger.info)
 로그인창.붙이기(app, log=logger.info)
 
