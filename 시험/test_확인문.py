@@ -5,13 +5,23 @@
 import asyncio
 import os
 import sys
+import atexit
+import shutil
 import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
-os.environ.setdefault("GUREUM_DATA", tempfile.mkdtemp(prefix="gureum_ok_"))
+
+def _임시(prefix):
+    """시험이 쓰는 임시 폴더 — 시험이 끝나면 지운다(임시 폴더에 쌓이지 않게)."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, True)
+    return d
+
+
+os.environ.setdefault("GUREUM_DATA", _임시(prefix="gureum_ok_"))
 
 import 연결카드  # noqa: E402
 import 확인문  # noqa: E402

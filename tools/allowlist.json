@@ -207,7 +207,7 @@
       "path": "시험/test_메일.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "b227bec738bcc97d231ba877192120984d0412d8ac591889c96e39630cc96f38",
+      "sha256": "61fa6fef9d3afd0badb43c6ec53fd78764e5d7247015ba7bf37417adc94f97a0",
       "exceptions": [
         {
           "line": null,
@@ -225,25 +225,25 @@
       "path": "시험/test_문서와작업.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "8550ec7d128c4d12615838dbd4ad1046b9f09154d89abe8831b61e7d226ac20b"
+      "sha256": "4087b2a2f77f3d4b8d0619e8f85aa698e6af6de733135f06e115b2cab9790dd4"
     },
     {
       "path": "시험/test_사이트연결.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "e4d726ca035b3602841f0f6f34ce4e58f201fd180e24525f3566e38e3ad58c3d"
+      "sha256": "51ee2bdf6343a08b75aacc0116ec000a7d694c2a14438423561ac8fb3f8b16c4"
     },
     {
       "path": "시험/test_웹자리.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "08b9c637bd8805b99d5ea181e0e87ae23be5879e09fcb236d60724a07d71ada4"
+      "sha256": "e53abd922d36b6994847c92fd536bc2f41566460e5d546846149f356a6f17ecc"
     },
     {
       "path": "시험/test_작업PC.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "5d4489f6b9616766ca9d34e372584d586a381c2f5f2b751ee51642cc5d51e0c7"
+      "sha256": "81b415721fb4f1f15d179af25fbb0e2689bf421d581d13e34a34b35e30274f38"
     },
     {
       "path": "시험/test_주소찾기.py",
@@ -255,7 +255,7 @@
       "path": "시험/test_크롬통로.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "d745b4a8ab60bc908730dc8fde83cff50d1759a36c4a2d901f72375956401e2d",
+      "sha256": "ff42c71696d82eafec1f5f5be9986d231490b46516d6afd5880fcf4e6299a571",
       "exceptions": [
         {
           "line": null,
@@ -273,7 +273,7 @@
       "path": "시험/test_확인문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "96c04b90cf23ae9d738f54a0f6e26f16730e189fd1dff1e8396c233ac2446f8b"
+      "sha256": "270122af655196db0dbc729122cf80d578352a9ed5c937be73b7a023d45f5398"
     },
     {
       "path": "시험/가짜구글.py",

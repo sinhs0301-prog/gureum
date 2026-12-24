@@ -6,13 +6,23 @@ import asyncio
 import json
 import os
 import sys
+import atexit
+import shutil
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
-os.environ.setdefault("GUREUM_DATA", tempfile.mkdtemp(prefix="gureum_site_"))
+
+def _임시(prefix):
+    """시험이 쓰는 임시 폴더 — 시험이 끝나면 지운다(임시 폴더에 쌓이지 않게)."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, True)
+    return d
+
+
+os.environ.setdefault("GUREUM_DATA", _임시(prefix="gureum_site_"))
 
 import test_크롬통로 as T  # noqa: E402
 import 로그인창  # noqa: E402

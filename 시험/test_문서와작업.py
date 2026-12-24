@@ -4,12 +4,22 @@ import asyncio
 import os
 import re
 import sys
+import atexit
+import shutil
 import tempfile
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-TMP = tempfile.mkdtemp(prefix="gureum_doc_")
+
+def _임시(prefix):
+    """시험이 쓰는 임시 폴더 — 시험이 끝나면 지운다(임시 폴더에 쌓이지 않게)."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, True)
+    return d
+
+
+TMP = _임시(prefix="gureum_doc_")
 os.environ.setdefault("GUREUM_DATA", TMP)
 
 import 기본도구  # noqa: E402

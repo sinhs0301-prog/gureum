@@ -2,12 +2,22 @@
   python -X utf8 시험/test_작업PC.py"""
 import os
 import sys
+import atexit
+import shutil
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ.setdefault("GUREUM_DATA", tempfile.mkdtemp(prefix="gureum_wp_"))
+
+def _임시(prefix):
+    """시험이 쓰는 임시 폴더 — 시험이 끝나면 지운다(임시 폴더에 쌓이지 않게)."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, True)
+    return d
+
+
+os.environ.setdefault("GUREUM_DATA", _임시(prefix="gureum_wp_"))
 
 import 작업PC  # noqa: E402
 from 가짜작업PC import 가짜바깥  # noqa: E402
@@ -16,7 +26,7 @@ N = 작업PC.이름
 
 
 def 새(b, folder=None):
-    p = 작업PC.준비(바깥=b, 폴더=folder or tempfile.mkdtemp(prefix="gureum_wp_"), log=lambda *_: None)
+    p = 작업PC.준비(바깥=b, 폴더=folder or _임시(prefix="gureum_wp_"), log=lambda *_: None)
     p.기다림 = 0
     return p
 
@@ -59,7 +69,7 @@ def test_success_when_wsl_already_on():
 
 def test_uac_refused_then_reboot_then_resume():
     b = 가짜바깥(wsl=False, 관리자="거절")
-    folder = tempfile.mkdtemp(prefix="gureum_wp_")
+    folder = _임시(prefix="gureum_wp_")
     p = 새(b, folder)
     돌림(p, p.시작, True, [])
     assert p.상태()["멈춤"]["까닭"] == "관리자거절" and p.상태()["단계"] == "WSL켜기" and not [a for a in b.명령 if a[0] == "--import"]
@@ -130,7 +140,7 @@ def test_blocked_pcs_change_nothing():
 
 
 def test_existing_ubuntu_is_untouched():
-    theirs = tempfile.mkdtemp(prefix="their_ubuntu_")
+    theirs = _임시(prefix="their_ubuntu_")
     b = 가짜바깥(wsl=True, 배포판={"Ubuntu": theirs, "Debian": theirs + "_d"})
     p = 새(b)
     c = p.검사()
@@ -147,7 +157,7 @@ def test_existing_ubuntu_is_untouched():
 
 
 def test_delete_needs_exact_name_and_second_confirm():
-    theirs = tempfile.mkdtemp(prefix="their_ubuntu_")
+    theirs = _임시(prefix="their_ubuntu_")
     b = 가짜바깥(wsl=True, 배포판={"Ubuntu": theirs})
     p = 새(b)
     돌림(p, p.시작, True, [])

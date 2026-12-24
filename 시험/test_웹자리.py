@@ -4,12 +4,22 @@ import asyncio
 import os
 import re
 import sys
+import atexit
+import shutil
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ.setdefault("GUREUM_DATA", tempfile.mkdtemp(prefix="gureum_web_"))
+
+def _임시(prefix):
+    """시험이 쓰는 임시 폴더 — 시험이 끝나면 지운다(임시 폴더에 쌓이지 않게)."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, True)
+    return d
+
+
+os.environ.setdefault("GUREUM_DATA", _임시(prefix="gureum_web_"))
 
 import 기본도구  # noqa: E402
 import 웹자리  # noqa: E402
@@ -104,7 +114,7 @@ def test_chrome_places_tell_the_truth_and_auto_falls_back():
     import 작업PC
     import 크롬통로
     from 가짜작업PC import 가짜바깥
-    p = 작업PC.준비(바깥=가짜바깥(wsl=True), 폴더=tempfile.mkdtemp(prefix="gureum_wp_"), log=lambda *_: None)
+    p = 작업PC.준비(바깥=가짜바깥(wsl=True), 폴더=_임시(prefix="gureum_wp_"), log=lambda *_: None)
     p.기다림 = 0
     old, old_seen, old_find = 작업PC._하나["값"], dict(크롬통로._확인), 웹자리.깔린크롬
     작업PC._하나["값"] = p

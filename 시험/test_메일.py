@@ -13,13 +13,22 @@ import shutil
 import smtplib
 import ssl
 import sys
+import atexit
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
-DATA = tempfile.mkdtemp(prefix="gureum_mail_")
+
+def _임시(prefix):
+    """시험이 쓰는 임시 폴더 — 시험이 끝나면 지운다(임시 폴더에 쌓이지 않게)."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, True)
+    return d
+
+
+DATA = _임시(prefix="gureum_mail_")
 os.environ["GUREUM_DATA"] = DATA
 
 import 가짜메일서버 as G  # noqa: E402
@@ -283,7 +292,7 @@ def _가짜인증서(folder):
 def test_tls_is_checked_and_table_is_safe():
     ctx = 메일._tls()
     assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname is True and ctx.minimum_version >= ssl.TLSVersion.TLSv1_2
-    tmp = tempfile.mkdtemp(prefix="gureum_cert_")
+    tmp = _임시(prefix="gureum_cert_")
     try:
         s = G.서버(tls=_가짜인증서(tmp))                # 스스로 서명한 인증서를 내미는 서버(가로채는 서버 흉내)
         try:

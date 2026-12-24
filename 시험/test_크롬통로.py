@@ -7,6 +7,8 @@ import ipaddress
 import os
 import re
 import sys
+import atexit
+import shutil
 import tempfile
 import time
 
@@ -14,7 +16,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
-os.environ.setdefault("GUREUM_DATA", tempfile.mkdtemp(prefix="gureum_cr_"))
+
+def _임시(prefix):
+    """시험이 쓰는 임시 폴더 — 시험이 끝나면 지운다(임시 폴더에 쌓이지 않게)."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, True)
+    return d
+
+
+os.environ.setdefault("GUREUM_DATA", _임시(prefix="gureum_cr_"))
 
 import 로그인창  # noqa: E402
 import 웹도구  # noqa: E402
@@ -40,7 +50,7 @@ async def 풀이(host, _port):
 
 
 def 새크롬(옵션=True, log=None, 쉬면끔=0):
-    기록 = os.path.join(tempfile.mkdtemp(prefix="gureum_cr_"), "나간것.txt")
+    기록 = os.path.join(_임시(prefix="gureum_cr_"), "나간것.txt")
     args = 크롬통로.크롬인자("/가짜/프로필") if 옵션 else []
     c = 크롬통로.크롬(lambda: 크롬통로.띄우기_표준입출력([sys.executable, "-X", "utf8", 가짜, 기록, *args]),
                     이름="가짜", 주소풀이=풀이, log=log or (lambda *_: None), 쉬면끔=쉬면끔)
