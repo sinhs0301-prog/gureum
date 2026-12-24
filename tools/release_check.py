@@ -77,6 +77,7 @@ import package_guard as PG  # noqa: E402  꾸러미 막이(같은 tools 폴더, 
 
 TOOL_VERSION = "0.1.0"
 ALLOWLIST_SCHEMA = "gureum-allowlist/2"
+NONASCII_NAME_WARN = False   # 0.2.0~: 파일 이름은 한글 그대로(운영 구름과 같게) — 한글 경로로 설치·압축 풀기가 되는지는 설치 단계에서 시험
 PRIVATE_SCHEMA = "kimbiseo-private-words/1"
 ALLOWLIST_REL = "tools/allowlist.json"
 PRIVATE_ENV = "KIMBISEO_PRIVATE_WORDS"
@@ -705,7 +706,7 @@ def check_types(ctx: Ctx, rel: str, display: str, profile: str, entry: dict | No
     if SUSPICIOUS_NAME.search(name):
         ctx.add(Finding("warn", "filetype", "type.suspicious_name", "비밀처럼 보이는 파일 이름", display,
                         masked=mask(name)))
-    if profile == "repo" and any(ord(c) > 127 for c in rel) and not (entry and entry.get("nonascii_name_ok")):
+    if NONASCII_NAME_WARN and profile == "repo" and any(ord(c) > 127 for c in rel) and not (entry and entry.get("nonascii_name_ok")):
         ctx.add(Finding("warn", "filetype", "type.nonascii_name", "영어가 아닌 파일 이름", display,
                         note="설계 2-2: 파일·폴더 이름은 영어(단추 .bat 만 한글) — 예외는 nonascii_name_ok"))
 

@@ -24,8 +24,8 @@
     window.addEventListener("paste", (ev) => { const fs = ev.clipboardData && ev.clipboardData.files; if (fs && fs.length) { ev.preventDefault(); ev.stopImmediatePropagation(); say(SOON[2][2]); } }, true);
   }
 
-  // ---- ② 처음 설정
-  const G = {st: null, view: "main", msg: "", bad: false, busy: false, wrap: null};
+  // ---- ② 처음 설정: 이미 돌리고 있는 AI 에 연결(이 PC 에서 찾기 · 주소 직접 넣기 · 클라우드 열쇠). 구름이 모델을 받아 켜지 않음.
+  const G = {st: null, msg: "", bad: false, busy: "", wrap: null, addr: "", key: "", found: null, pick: {}, test: null, why: false};
   async function jget(u) { const r = await fetch(u, {cache: "no-store"}); return r.json(); }
   async function jpost(u, b) { const r = await fetch(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b || {})}); try { return await r.json(); } catch (_) { return {ok: false, 오류: "응답을 읽지 못했어요"}; } }
 
@@ -40,49 +40,55 @@
       G.wrap = document.createElement("div"); G.wrap.id = "gsetupWrap";
       const m = document.getElementById("msgs"); m.parentNode.insertBefore(G.wrap, m);
       G.wrap.addEventListener("click", onClick);
+      G.wrap.addEventListener("input", (ev) => { const t = ev.target; if (t.id === "gsAddr") G.addr = t.value; else if (t.id === "gsKey") G.key = t.value; });
+      G.wrap.addEventListener("change", (ev) => { const t = ev.target; if (t.dataset && t.dataset.gsm) { G.pick[t.dataset.gsm] = t.value; if (G.test && G.test.id === t.dataset.gsm) { G.test = null; draw(); } } });
+      G.wrap.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "gsAddr") { ev.preventDefault(); find(); } });
     }
     document.body.classList.add("gsetup-on");
     const inp = document.getElementById("input"); if (inp) { inp.disabled = true; inp.placeholder = "먼저 AI 를 연결해 주세요"; }
     draw();
   }
-  function specBox() {
-    const s = (G.st && G.st.사양) || {}, no = s.판정 === "없음" || s.판정 === "모자람";
-    return `<div class="gs-spec${no ? " no" : ""}"><b>이 PC 그래픽카드</b> — ${esc(s.말 || "확인하지 못했어요.")}</div>`;
+  function rows(list, kind) {
+    return `<ul class="gs-list">` + list.map((f, i) => {
+      const id = kind + ":" + i, ms = f.모델 || [], sel = G.pick[id] || ms[0] || "", t = G.test && G.test.id === id ? G.test : null;
+      let h = `<li><div class="gs-row"><span><b>${esc(f.주소)}</b>${f.프로그램 ? ` <em>${esc(f.프로그램)}</em>` : ""}<br>`
+        + (ms.length > 1 ? `<select data-gsm="${id}" aria-label="모델 고르기">${ms.map((m) => `<option${m === sel ? " selected" : ""}>${esc(m)}</option>`).join("")}</select> <small>모델 ${ms.length}개 중 고르기</small>` : `<code>${esc(sel)}</code>`)
+        + `</span><button class="sbtn" data-gs="test" data-id="${id}"${G.busy ? " disabled" : ""}>연결 시험</button></div>`;
+      if (t && t.busy) h += `<div class="gs-res">실제로 짧은 대화를 해 보는 중이에요… (첫 답까지 몇 초에서 수십 초 걸릴 수 있어요)</div>`;
+      else if (t && t.r && t.r.ok) h += `<div class="gs-res ok">✓ 답이 왔어요 — "${esc(String(t.r.답 || "").slice(0, 80))}" · 첫 글자 ${esc(t.r.첫글자_초)}초`
+        + ((t.r.알림 || []).length ? `<br>` + t.r.알림.map((a) => "· " + esc(a)).join("<br>") : "")
+        + `<br><button class="sbtn ai-pri" data-gs="use" data-id="${id}"${G.busy ? " disabled" : ""}>이 AI 로 시작</button></div>`;
+      else if (t && t.r) h += `<div class="gs-res bad">✗ ${esc(t.r.오류 || "연결하지 못했어요.")}</div>`;
+      return h + `</li>`;
+    }).join("") + `</ul>`;
   }
   function draw() {
-    const s = (G.st && G.st.사양) || {}, can = s.판정 === "넉넉" || s.판정 === "가벼움", found = (G.st && G.st.서버) || [];
-    let h = `<div id="gsetup">`;
-    if (G.view === "main") {
-      h += `<h3>구름을 쓰려면 AI 를 하나 연결해 주세요</h3><p>구름은 내 PC 안에서 돕니다. 생각하는 AI 는 내 그래픽카드로 돌리거나, 클라우드 AI 를 내 열쇠로 연결해요.</p>${specBox()}`
-        + `<div class="gs-two">`
-        + `<button class="gs-way${can ? " rec" : ""}" data-gs="gpu"><b>내 그래픽카드로 돌리기</b><small>${can ? "대화가 밖으로 나가지 않고 돈이 들지 않아요." : "이 PC 에서는 어려워요 — 눌러서 까닭 보기"}</small></button>`
-        + `<button class="gs-way${can ? "" : " rec"}" data-gs="cloud"><b>클라우드 AI 열쇠 연결</b><small>Claude · GPT · Gemini 를 내 API 키로. 쓴 만큼 그 회사에 요금이 나가요.</small></button>`
-        + `</div>`;
-    } else if (G.view === "gpu" && !can) {
-      h += `<h3>이 PC 에서는 AI 를 돌리기 어려워요</h3>${specBox()}`
-        + `<p><b>까닭</b> — AI 는 그래픽카드의 그래픽 메모리에 올라가서 돕니다. 구름이 쓰는 가장 가벼운 AI 도 그래픽 메모리 4GB 가 필요해요.</p>`
-        + `<p><b>다음에 할 일</b></p><ol class="gs-next"><li>지금 바로 쓰려면 — 클라우드 AI 열쇠를 연결하세요.</li>`
-        + `<li>내 PC 안에서만 돌리고 싶다면 — 그래픽 메모리 6GB 이상(가볍게는 4GB)인 그래픽카드가 있는 PC 가 필요해요.</li>`
-        + `<li>집 안 다른 PC 에 그래픽카드가 있다면 — 그 PC 에서 AI 를 켜고 주소를 넣어 연결할 수 있어요.</li></ol>`
-        + `<div class="gs-two"><button class="gs-way rec" data-gs="cloud"><b>클라우드 AI 열쇠 연결</b><small>지금 바로 쓸 수 있어요.</small></button>`
-        + `<button class="gs-way" data-gs="addr"><b>다른 PC 의 AI 주소 넣기</b><small>집 안 다른 PC 에서 켠 AI 가 있을 때</small></button></div>`;
-    } else if (G.view === "gpu") {
-      const rec = s.추천;
-      h += `<h3>내 그래픽카드로 돌리기</h3>${specBox()}`;
-      if (found.length) {
-        h += `<p>이 PC 에서 켜져 있는 AI 를 찾았어요. 연결할 것을 골라 주세요.</p><ul class="gs-list">`
-          + found.map((f, i) => `<li><span><b>${esc(f.주소)}</b><br><code>${esc((f.모델 || []).slice(0, 2).join(", "))}${(f.모델 || []).length > 2 ? " 외" : ""}</code></span><button class="sbtn ai-pri" data-gs="use" data-i="${i}"${G.busy ? " disabled" : ""}>연결</button></li>`).join("") + `</ul>`;
-      } else {
-        h += `<p>이 PC 에서 켜져 있는 AI 를 아직 찾지 못했어요.</p>`
-          + (rec ? `<p><b>이 그래픽카드에 권하는 모델</b> — ${esc(rec.이름)} (파일 약 ${esc(rec.파일_GB)}GB, ${esc(rec.설명 || "")})</p>` : "")
-          + `<ol class="gs-next"><li>LM Studio 나 llama.cpp 같은 프로그램으로 모델을 켜 주세요(그 프로그램의 '서버 켜기').</li><li>켠 뒤 아래 [다시 찾기]를 누르면 구름이 찾아 연결해요.</li></ol>`
-          + `<p>구름이 모델을 알아서 받아 켜 주는 기능은 설치 파일 단계에서 붙습니다.</p>`;
-      }
-      h += `<div class="ai-btns" style="margin-top:12px"><button class="sbtn" data-gs="rescan"${G.busy ? " disabled" : ""}>다시 찾기</button><button class="sbtn" data-gs="addr">주소 직접 넣기</button></div>`;
-    }
+    if (!G.wrap) return;
+    const s = (G.st && G.st.사양) || {}, no = s.판정 === "없음" || s.판정 === "모자람", local = (G.st && G.st.서버) || [], scanned = !!(G.st && G.st.찾아봄);
+    let h = `<div id="gsetup"><h3>구름을 쓰려면 AI 를 하나 연결해 주세요</h3>`
+      + `<p>구름은 이미 돌리고 있는 AI 에 연결해서 씁니다. 이 PC 나 집 안 다른 PC 의 AI, 또는 클라우드 AI 를 내 열쇠로 연결할 수 있어요.</p>`
+      + `<div class="gs-spec${no ? " no" : ""}"><b>이 PC 그래픽카드</b> — ${esc(s.말 || "확인하지 못했어요.")}`
+      + (no ? ` <button class="gs-link" data-gs="why">${G.why ? "접기" : "까닭 보기"}</button>` : "") + `</div>`;
+    if (no && G.why) h += `<div class="gs-why"><b>까닭</b> — AI 는 그래픽카드의 그래픽 메모리에 올라가서 돕니다. 가벼운 AI 도 그래픽 메모리 4GB 쯤이 필요해요.<br>`
+      + `<b>다음에 할 일</b> — ① 집 안 다른 PC 에 그래픽카드가 있으면 그 PC 에서 AI 를 켜고 아래 '주소 직접 넣기'에 그 PC 의 IP 를 넣으세요. ② 없으면 '클라우드 AI 열쇠'를 연결하세요.</div>`;
+    h += `<section><h4>이 PC 에서 켜진 AI</h4>`;
+    if (local.length) h += `<p>${local.length > 1 ? `켜져 있는 AI 를 ${local.length}곳 찾았어요. 쓸 것의 [연결 시험]을 눌러 주세요.` : "켜져 있는 AI 를 찾았어요. [연결 시험]을 눌러 주세요."}</p>` + rows(local, "local");
+    else h += `<p>${scanned ? "지금 이 PC 에서 켜져 있는 AI 를 찾지 못했어요. LM Studio·Ollama·llama.cpp 같은 프로그램에서 모델을 올리고 서버를 켠 뒤 [다시 찾기]를 눌러 주세요." : "찾는 중이에요…"}</p>`;
+    h += `<div class="ai-btns"><button class="sbtn" data-gs="rescan"${G.busy ? " disabled" : ""}>다시 찾기</button></div></section>`;
+    h += `<section><h4>주소 직접 넣기</h4><p>이 PC 나 집 안 다른 PC 에서 돌리는 AI 의 주소예요. IP 만 넣어도 그 주소에서 찾아봅니다.</p>`
+      + `<div class="gs-in"><input type="text" id="gsAddr" value="${esc(G.addr)}" placeholder="예: 192.168.1.20 또는 192.168.1.20:1234" autocomplete="off" spellcheck="false" aria-label="AI 주소">`
+      + `<button class="sbtn ai-pri" data-gs="find"${G.busy ? " disabled" : ""}>찾기</button></div>`
+      + `<details class="gs-key"${G.key ? " open" : ""}><summary>열쇠(선택) — 서버가 열쇠를 요구할 때만</summary><input type="password" id="gsKey" value="${esc(G.key)}" placeholder="없으면 비워 두세요" autocomplete="off" aria-label="열쇠"></details>`;
+    if (G.busy === "find") h += `<div class="gs-res">그 주소에서 AI 를 찾는 중이에요…</div>`;
+    else if (G.found && G.found.ok) h += (G.found.후보.length > 1 ? `<p>그 주소에서 AI 를 ${G.found.후보.length}곳 찾았어요. 쓸 것의 [연결 시험]을 눌러 주세요.</p>` : "") + rows(G.found.후보, "addr") + (G.found.이PC ? "" : `<p class="gs-note">다른 PC 의 AI 에 연결하면 대화 내용이 집 안 네트워크로 그 PC 에 전해집니다.</p>`);
+    else if (G.found) h += `<div class="gs-res bad">✗ ${esc(G.found.말 || "찾지 못했어요.")}</div>`;
+    h += `</section><section><h4>클라우드 AI 열쇠</h4><p>Claude · GPT · Gemini 를 내 API 키로 연결해요. 쓴 만큼 그 회사에 요금이 나가고, 대화가 그 회사로 전해집니다.</p>`
+      + `<div class="ai-btns"><button class="sbtn" data-gs="cloud">열쇠 넣기</button></div></section>`;
     if (G.msg) h += `<div class="gs-msg${G.bad ? " bad" : ""}">${esc(G.msg)}</div>`;
-    if (G.view !== "main") h += `<button class="gs-back" data-gs="back">‹ 처음으로</button>`;
+    const keep = document.activeElement && document.activeElement.id, pos = keep === "gsAddr" || keep === "gsKey" ? document.activeElement.selectionStart : null, top = G.wrap.scrollTop;
     G.wrap.innerHTML = h + `</div>`;
+    G.wrap.scrollTop = top;
+    if (pos !== null) { const e = document.getElementById(keep); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) {} } }
   }
   function form(kind) {
     document.getElementById("gearBtn").click();
@@ -91,29 +97,45 @@
     const d = document.getElementById("aiKeyKinds"); if (d && !kind) d.open = true;
     setTimeout(() => document.getElementById("myAiForm").scrollIntoView({block: "start"}), 50);
   }
-  async function use(f) {
-    G.busy = true; G.bad = false; G.msg = "연결 시험 중이에요… (첫 답이 오는 데 몇 초에서 수십 초 걸릴 수 있어요)"; draw();
-    const body = {종류: "로컬", 주소: f.주소, 모델: (f.모델 || [])[0] || "", 생각: true, 이름: "내 PC AI"};
-    const r = await jpost("/api/brains/save", body);
-    G.busy = false;
+  function cand(id) {
+    const [kind, i] = id.split(":"), list = kind === "local" ? ((G.st && G.st.서버) || []) : ((G.found && G.found.후보) || []);
+    const f = list[Number(i)] || {};
+    return {종류: "로컬", 주소: f.주소 || "", 모델: G.pick[id] || (f.모델 || [])[0] || "", 생각: true, 열쇠: (kind === "addr" && G.key.trim()) || undefined,
+            이름: kind === "local" || (G.found && G.found.이PC) ? "내 PC AI" : "집 안 AI"};
+  }
+  async function find() {
+    if (G.busy) return;
+    G.busy = "find"; G.found = null; G.test = null; G.msg = ""; draw();
+    let r; try { r = await jpost("/api/setup/find", {주소: G.addr.trim(), 열쇠: G.key.trim() || undefined}); } catch (_) { r = {ok: false, 말: "구름 본체에 닿지 못했어요."}; }
+    G.busy = ""; G.found = r; draw();
+  }
+  async function test(id) {
+    G.busy = "test"; G.test = {id, busy: true}; draw();
+    let r; try { r = await jpost("/api/brains/test", cand(id)); } catch (_) { r = {ok: false, 오류: "구름 본체에 닿지 못했어요."}; }
+    G.busy = ""; G.test = {id, r}; draw();
+  }
+  async function use(id) {
+    G.busy = "use"; G.bad = false; G.msg = "저장하는 중이에요…"; draw();
+    const r = await jpost("/api/brains/save", cand(id));
+    G.busy = "";
     if (r && r.ok) { eng.S.ui = Object.assign(eng.S.ui || {}, r); close(true); return; }
-    G.bad = true; G.msg = "연결하지 못했어요: " + ((r && r.오류) || "알 수 없는 문제"); draw();
+    G.bad = true; G.msg = "저장하지 못했어요: " + ((r && r.오류) || "알 수 없는 문제"); draw();
   }
   async function onClick(ev) {
     const b = ev.target.closest("[data-gs]"); if (!b || b.disabled) return;
     const k = b.dataset.gs; G.msg = ""; G.bad = false;
-    if (k === "gpu") { G.view = "gpu"; draw(); }
-    else if (k === "back") { G.view = "main"; draw(); }
+    if (k === "why") { G.why = !G.why; draw(); }
     else if (k === "cloud") { form(null); }
-    else if (k === "addr") { form("로컬"); }
-    else if (k === "rescan") { G.busy = true; G.msg = "찾는 중…"; draw(); try { G.st = await jget("/api/setup/state"); } catch (_) {} G.busy = false; G.msg = (G.st.서버 || []).length ? "" : "아직 켜져 있는 AI 가 없어요."; draw(); }
-    else if (k === "use") { use(((G.st && G.st.서버) || [])[Number(b.dataset.i)] || {}); }
+    else if (k === "find") { find(); }
+    else if (k === "rescan") { G.busy = "scan"; G.test = null; draw(); try { G.st = Object.assign(await jget("/api/setup/state"), {찾아봄: true}); } catch (_) {} G.busy = ""; draw(); }
+    else if (k === "test") { test(b.dataset.id); }
+    else if (k === "use") { use(b.dataset.id); }
   }
   async function check() {
     try { G.st = await jget("/api/setup/state?scan=0"); } catch (_) { return; }
     if (!(G.st && G.st.필요)) return;
     open();
-    try { const full = await jget("/api/setup/state"); if (G.wrap) { G.st = full; draw(); } } catch (_) {}   // 켜져 있는 AI 찾기는 조금 걸려서 뒤에 채움
+    try { const full = await jget("/api/setup/state"); if (G.wrap) { G.st = Object.assign(full, {찾아봄: true}); draw(); } } catch (_) {}   // 켜져 있는 AI 찾기는 조금 걸려서 뒤에 채움
   }
   window.GureumSetup = {open: () => check(), state: () => G};
   // 설정 화면에서 AI 를 저장하면(처음 설정이 떠 있는 동안) 카드를 닫음

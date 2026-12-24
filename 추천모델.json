@@ -1,9 +1,0 @@
-{
-  "설명": "내 그래픽카드로 돌릴 때 권하는 모델 표. 구름이 다시 나눠 주지 않고, 설치 단계에서 사용자 PC 가 원래 저장소에서 직접 받는다. 큰 그래픽카드(16GB 이상)용 줄은 아직 정하지 않았다.",
-  "모델": [
-    {"이름": "Gemma 4 E4B (Q4_K)", "필요_MiB": 6144, "파일_GB": 5.3, "사용권": "Apache-2.0",
-     "출처": "https://huggingface.co/huihui-ai/Huihui-gemma-4-E4B-it-qat-q4_0-unquantized-abliterated-GGUF", "설명": "보통 크기 — 그래픽 메모리 6GB 이상"},
-    {"이름": "Gemma 4 E2B (Q4_K)", "필요_MiB": 4096, "파일_GB": 3.4, "사용권": "Apache-2.0",
-     "출처": "https://huggingface.co/huihui-ai/Huihui-gemma-4-E2B-it-qat-q4_0-unquantized-abliterated-GGUF", "설명": "가벼운 크기 — 그래픽 메모리 4GB 이상"}
-  ]
-}

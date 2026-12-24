@@ -1,16 +1,16 @@
-"""이 PC 사양 보기 — 그래픽카드(이름·그래픽 메모리)를 읽어 '내 그래픽카드로 AI 를 돌릴 수 있는지' 판정한다.
-구름은 그래픽카드가 있거나 클라우드 AI 를 연결한 PC 를 기준으로 한다(CPU 로만 도는 작은 AI 는 넣지 않음).
+"""이 PC 사양 보기 — 그래픽카드(이름·그래픽 메모리)를 읽어 '이 PC 에서 AI 를 돌릴 만한지' 알려 준다(알려 주기만 — 연결을 막지 않음).
+구름은 모델을 받아 켜 주지 않는다. 사용자가 이미 돌리는 AI(이 PC·집 안 다른 PC)나 클라우드 AI 에 연결한다(CPU 로만 도는 작은 AI 는 넣지 않음).
   엔비디아: nvidia-smi · 그 밖(AMD·인텔 아크): 윈도우 등록 정보의 그래픽 메모리 크기
   시험: 환경변수 GUREUM_FAKE_GPU="이름:전체MiB" 또는 "none"
 이 PC 에서 이미 켜 둔 AI 서버(OpenAI 호환)는 127.0.0.1 의 흔한 포트에서 찾는다."""
-import json
 import os
 import shutil
 import subprocess
 
+import 주소찾기
+
 넉넉_MiB = 6 * 1024          # 이 이상이면 보통 크기 모델
 가벼움_MiB = 4 * 1024        # 이 이상이면 가벼운 모델
-흔한포트 = (1234, 8080, 8000, 5001, 5000, 11434, 8081, 8083)
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -88,63 +88,30 @@ def 그래픽카드():
     return _엔비디아() + _윈도우등록정보()
 
 
-def _모델표():
-    try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "추천모델.json"), encoding="utf-8") as f:
-            return json.load(f).get("모델") or []
-    except (OSError, ValueError):
-        return []
-
-
 def 판정(cards=None):
-    """→ {"판정": "넉넉"|"가벼움"|"모자람"|"없음", "카드": {...}|None, "말": 글, "추천": 모델표 항목|None}"""
+    """→ {"판정": "넉넉"|"가벼움"|"모자람"|"없음", "카드": {...}|None, "말": 글}"""
     cards = 그래픽카드() if cards is None else cards
     best = max(cards, key=lambda c: c.get("전체_MiB") or 0) if cards else None
     mib = (best or {}).get("전체_MiB") or 0
     gb = round(mib / 1024)
     if best is None:
-        return {"판정": "없음", "카드": None, "추천": None,
-                "말": "이 PC 에서는 AI 를 돌릴 그래픽카드를 찾지 못했어요. 클라우드 AI 열쇠를 연결하면 바로 쓸 수 있어요."}
-    pick = None
-    for m in sorted(_모델표(), key=lambda m: -int(m.get("필요_MiB") or 0)):
-        if mib >= int(m.get("필요_MiB") or 0):
-            pick = m
-            break
+        return {"판정": "없음", "카드": None,
+                "말": "AI 를 돌릴 그래픽카드를 찾지 못했어요. 다른 PC 에서 돌리는 AI 의 주소를 넣거나 클라우드 AI 열쇠를 연결하면 돼요."}
     if mib >= 넉넉_MiB:
-        return {"판정": "넉넉", "카드": best, "추천": pick,
-                "말": f"{best['이름']}(그래픽 메모리 {gb}GB)로 AI 를 이 PC 안에서 돌릴 수 있어요. 대화가 밖으로 나가지 않고 돈이 들지 않아요."}
+        return {"판정": "넉넉", "카드": best,
+                "말": f"{best['이름']}(그래픽 메모리 {gb}GB) — 이 PC 에서 AI 를 돌릴 수 있어요. 이 PC 의 AI 를 쓰면 대화가 밖으로 나가지 않고 돈이 들지 않아요."}
     if mib >= 가벼움_MiB:
-        return {"판정": "가벼움", "카드": best, "추천": pick,
-                "말": f"{best['이름']}(그래픽 메모리 {gb}GB)로 가벼운 AI 를 돌릴 수 있어요. 어려운 일은 클라우드 AI 가 더 잘해요."}
-    return {"판정": "모자람", "카드": best, "추천": None,
-            "말": f"{best['이름']}(그래픽 메모리 {gb if mib >= 1024 else '1 미만'}GB)는 AI 를 돌리기에 그래픽 메모리가 모자라요(4GB 이상 필요). "
-                  "클라우드 AI 열쇠를 연결하면 바로 쓸 수 있어요."}
+        return {"판정": "가벼움", "카드": best,
+                "말": f"{best['이름']}(그래픽 메모리 {gb}GB) — 이 PC 에서는 가벼운 AI 를 돌릴 수 있어요. 어려운 일은 더 큰 AI 가 잘해요."}
+    return {"판정": "모자람", "카드": best,
+            "말": f"{best['이름']}(그래픽 메모리 {gb if mib >= 1024 else '1 미만'}GB) — 이 PC 에서 AI 를 돌리기에는 그래픽 메모리가 모자라요(4GB 이상 필요). "
+                  "다른 PC 에서 돌리는 AI 의 주소를 넣거나 클라우드 AI 열쇠를 연결하면 돼요."}
 
 
-def 켜진서버(ports=흔한포트, timeout=0.6):
-    """이 PC(127.0.0.1)에서 이미 켜져 있는 OpenAI 호환 AI 서버 → [{"주소", "모델": [...]}]. 구름 자신의 포트는 건너뜀."""
-    import httpx
+def 켜진서버():
+    """이 PC(127.0.0.1)에서 이미 켜져 있는 OpenAI 호환 AI 서버 → [{"주소", "프로그램", "모델": [...]}]. 구름 자신의 포트는 건너뜀."""
     own = os.environ.get("GUREUM_PORT")
-    extra = os.environ.get("GUREUM_SCAN_PORTS")          # 시험·특수한 포트용: "1234,8080" 꼴이면 이 포트들만 봄
-    if extra:
-        ports = tuple(int(x) for x in extra.replace(" ", "").split(",") if x.isdigit())
-    def one(p):
-        try:
-            r = httpx.get(f"http://127.0.0.1:{p}/v1/models", timeout=timeout, trust_env=False)
-            if r.status_code != 200:
-                return None
-            d = r.json()
-            ids = [str(m.get("id")) for m in (d.get("data") or []) if isinstance(m, dict) and m.get("id")]
-        except Exception:  # noqa: BLE001
-            return None
-        return {"주소": f"127.0.0.1:{p}", "모델": ids[:20]} if ids else None
-
-    ports = [p for p in ports if not (own and str(p) == own)]
-    if not ports:
-        return []
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=len(ports)) as ex:      # 닫힌 포트는 답이 늦어서 한꺼번에 봄
-        return [x for x in ex.map(one, ports) if x]
+    return 주소찾기.찾기("127.0.0.1", 건너뛸포트=int(own) if own and own.isdigit() else None)["후보"]
 
 
 def 보기():

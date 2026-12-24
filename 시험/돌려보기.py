@@ -1,6 +1,6 @@
 """새 본체를 이 PC 에서 띄워 처음부터 끝까지 돌려 보는 시험(가짜 AI·가짜 구글만 씀 — 진짜 계정·진짜 AI 없음).
-  python 시험/돌려보기.py [작업 폴더]      (포트 29120~29123 · 끝나면 자기가 띄운 것만 끔)
-보는 것: 켜짐 · AI 없을 때 안내 · AI 연결 · 글 대화 · 생각 글 걸러내기 · 연결 부탁을 코드가 알아듣기 · 지어낸 '연결했다' 바로잡기 ·
+  python 시험/돌려보기.py [작업 폴더]      (포트 29120~29129 · 끝나면 자기가 띄운 것만 끔)
+보는 것: 켜짐 · AI 없을 때 안내 · 주소로 AI 찾기(IP 만 넣기·까닭 한 줄·대화 길이) · AI 연결 · 글 대화 · 생각 글 걸러내기 · 연결 부탁을 코드가 알아듣기 · 지어낸 '연결했다' 바로잡기 ·
         가짜 구글 로그인 · 일정 읽기 · 일정이 막는 AI 로 안 나가기(문·도구 둘 다) · 기록 파일에 일정 없음 · 일정 넣기 확인 카드 · 끊기 · 다른 곳에서 온 요청 거절"""
 import json
 import os
@@ -16,13 +16,15 @@ SRC = os.path.dirname(HERE)
 WORK = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="gureum_test_")
 os.makedirs(WORK, exist_ok=True)
 P_BODY, P_AI, P_GEM, P_GOOGLE = 29120, 29121, 29122, 29123
+P_SHORT, P_OVER, P_TIGHT, P_KEY, P_DEAD = 29124, 29125, 29126, 29127, 29129
 BASE = f"http://127.0.0.1:{P_BODY}"
 DATA = os.path.join(WORK, "data")
 SENT, SENT_GEM, GLOG = (os.path.join(WORK, n) for n in ("sent.jsonl", "sent_gem.jsonl", "google.log"))
 for f in (SENT, SENT_GEM, GLOG):
     open(f, "w").close()
 ENV = dict(os.environ, GUREUM_DATA=DATA, GUREUM_PORT=str(P_BODY), GUREUM_FAKE_GOOGLE=f"http://127.0.0.1:{P_GOOGLE}", PYTHONUTF8="1")
-ENV.pop("GUREUM_FAKE_GPU", None)
+ENV["GUREUM_FAKE_GPU"] = "none"                # 그래픽카드가 없는 PC 로 돌림 — 그래도 주소로 연결돼야 함
+ENV["GUREUM_SCAN_PORTS"] = str(P_AI)            # '흔한 포트' 대신 시험 포트 하나만(이 PC 의 다른 프로그램을 건드리지 않게)
 procs, results = [], []
 SECRET_WORD = "가상비밀검진"
 
@@ -89,6 +91,8 @@ def main():
     spawn([os.path.join(HERE, "가짜두뇌.py"), str(P_AI), SENT, "fake-local"], "ai.log")
     spawn([os.path.join(HERE, "가짜두뇌.py"), str(P_GEM), SENT_GEM, "gemini-fake"], "gem.log")
     spawn([os.path.join(HERE, "가짜구글.py"), str(P_GOOGLE), GLOG], "google.out")
+    for port, mode in ((P_SHORT, "짧음"), (P_OVER, "넘침"), (P_TIGHT, "빠듯"), (P_KEY, "열쇠")):
+        spawn([os.path.join(HERE, "가짜두뇌.py"), str(port), "", "fake-" + str(port), mode], f"ai_{port}.log")
     spawn([os.path.join(SRC, "구름_본체.py")], "body.log")
     for _ in range(60):
         try:
@@ -107,9 +111,43 @@ def main():
     c, _r = call("/api/shutdown", {}, headers={"Origin": "http://evil.example"})
     check("다른 곳(Origin)에서 온 끄기 요청 거절", c in (400, 403), str(c))
 
+    print("[1-2] 처음 설정: 이미 돌리는 AI 에 연결(그래픽카드 없는 PC)")
+    st = call("/api/setup/state")[1]
+    check("그래픽카드가 없다고 알려 주되 연결을 막지 않음", st["사양"]["판정"] == "없음" and "주소" in st["사양"]["말"] and "추천" not in st["사양"], st["사양"]["말"][:50])
+    check("이 PC 에서 켜진 AI 를 자동으로 찾음", [(x["주소"], x["프로그램"]) for x in st["서버"]] == [(f"http://127.0.0.1:{P_AI}/v1", "llama.cpp")], str(st["서버"])[:80])
+    r = call("/api/setup/find", {"주소": "127.0.0.1"})[1]
+    check("IP 만 넣어도 그 주소에서 찾음", r.get("ok") and r["후보"][0]["주소"] == f"http://127.0.0.1:{P_AI}/v1" and "fake-local" in r["후보"][0]["모델"], str(r)[:120])
+    for addr, body, why in ((f"127.0.0.1:{P_DEAD}", {}, "꺼짐"), ("999.1.1.1", {}, "주소틀림"), (f"127.0.0.1:{P_KEY}", {}, "열쇠필요"), ("", {}, "빈칸")):
+        r = call("/api/setup/find", {"주소": addr, **body})[1]
+        check(f"찾기 실패 까닭 한 줄: {why}", r.get("ok") is False and r.get("까닭") == why and r.get("말") and "\n" not in r["말"], str(r.get("말"))[:50])
+    r = call("/api/setup/find", {"주소": f"http://127.0.0.1:{P_KEY}/v1", "열쇠": "gasang-yeolsoe"})[1]
+    check("열쇠(선택)를 넣으면 열쇠가 필요한 서버도 찾음", r.get("ok") is True, str(r)[:80])
+    one = lambda port, **kw: call("/api/brains/test", {"종류": "로컬", "주소": f"127.0.0.1:{port}", "생각": True, **kw}, timeout=120)[1]   # noqa: E731
+    r = one(P_SHORT)
+    check("연결 시험: 대화 길이가 너무 짧게 설정됨(서버가 알려 줌)", r.get("ok") is False and r.get("까닭") == "대화길이" and "4,096" in r["오류"], str(r.get("오류"))[:70])
+    r = one(P_OVER)
+    check("연결 시험: 대화 길이 넘침(실제 도구 설명을 붙여 보내 보고 앎)", r.get("ok") is False and r.get("까닭") == "대화길이", str(r.get("오류"))[:70])
+    r = one(P_TIGHT)
+    check("연결 시험: 대화 길이가 빠듯하면 되긴 하되 알려 줌", r.get("ok") is True and any("12,000" in a for a in r.get("알림") or []), str(r.get("알림"))[:90])
+    r = one(P_KEY, 열쇠="wrong-key")
+    check("연결 시험: 열쇠가 틀림", r.get("ok") is False and r.get("까닭") == "열쇠틀림", str(r.get("오류"))[:60])
+    r = one(P_DEAD, 모델="x")
+    check("연결 시험: 꺼져 있음", r.get("ok") is False and r.get("까닭") == "꺼짐", str(r.get("오류"))[:60])
+    n0 = len(lines(SENT))
+    r = call("/api/brains/test", {"종류": "로컬", "주소": "127.0.0.1", "모델": "fake-local", "생각": True}, timeout=120)[1]
+    sent = lines(SENT)[n0:]
+    check("연결 시험: IP 만 넣어도 실제 짧은 대화가 흘러나오는지까지 확인", r.get("ok") is True and "받은 말" in str(r.get("답")) and r.get("스트리밍") and r["주소"] == f"http://127.0.0.1:{P_AI}/v1",
+          str(r.get("답"))[:40])
+    check("연결 시험: 대화 길이를 알려 주지 않는 서버면 '넉넉히 설정해 달라'는 한 줄", any("넉넉히" in x for x in r.get("알림") or []), str(r.get("알림"))[:80])
+    check("연결 시험: 구름의 실제 도구 설명을 붙인 요청도 보내 봄", any(len(x["tools"]) >= 6 for x in sent) and all("연결 시험이에요" in x["messages"][-1]["content"] for x in sent),
+          str([len(x["tools"]) for x in sent]))
+    check("AI 를 아직 고르지 않았으면 처음 설정이 계속 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
+
     print("[2] AI 연결·글 대화")
-    c, r = call("/api/brains/save", {"종류": "로컬", "주소": f"http://127.0.0.1:{P_AI}/v1", "모델": "fake-local", "이름": "시험 AI", "생각": True}, timeout=120)
-    check("내 PC AI 저장(연결 시험 통과 뒤)", r.get("ok") is True, str(r.get("오류") or ""))
+    n0 = len(lines(SENT))
+    c, r = call("/api/brains/save", {"종류": "로컬", "주소": "127.0.0.1", "모델": "fake-local", "이름": "시험 AI", "생각": True}, timeout=120)
+    check("내 PC AI 저장(IP 만 넣은 주소 · 그래픽카드 없는 PC)", r.get("ok") is True and r["항목"]["주소"] == f"http://127.0.0.1:{P_AI}/v1", str(r.get("오류") or ""))
+    check("방금 통과한 연결 시험은 저장할 때 다시 하지 않음", len(lines(SENT)) == n0, str(len(lines(SENT)) - n0))
     check("처음 연결한 AI 가 바로 대화 AI 가 됨", call("/api/status")[1]["화면"]["두뇌"] == "시험 AI")
     check("처음 설정이 더는 필요 없음", call("/api/setup/state?scan=0")[1].get("필요") is False)
     n0 = len(lines(SENT))

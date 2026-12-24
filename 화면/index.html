@@ -376,7 +376,7 @@
         <div id="aiKindNote" class="ai-note"></div>
         <div id="aiSubBox" hidden><div id="aiSubSt" class="ai-st"></div>
           <div class="ai-btns"><button class="sbtn" type="button" id="aiSubLogin">로그인 창 열기</button><button class="sbtn" type="button" id="aiSubRe">다시 확인</button></div></div>
-        <label class="ai-f" id="aiAddrRow">주소<input type="text" id="aiAddr" placeholder="예: localhost:8080 (http·/v1 은 빼도 돼요)" autocomplete="off" spellcheck="false"></label>
+        <label class="ai-f" id="aiAddrRow">주소<input type="text" id="aiAddr" placeholder="예: 192.168.1.20 또는 localhost:8080 (IP 만 넣어도 찾아봐요)" autocomplete="off" spellcheck="false"></label>
         <label class="ai-f" id="aiKeyRow">API 키<input type="password" id="aiKey" placeholder="키를 붙여 넣으세요 — 이 PC 구름에만 잠가 저장" autocomplete="off"></label>
         <details id="aiLocalKey"><summary>고급: 열쇠(API 키)가 필요한 서버</summary><label class="ai-f">열쇠<input type="password" id="aiKey2" placeholder="없으면 비워 두세요" autocomplete="off"></label></details>
         <div class="ai-f" id="aiModelRow">모델<div class="ai-row"><select id="aiModelSel"><option value="">(불러오기를 눌러 주세요)</option></select><button class="sbtn" type="button" id="aiLoad">모델 불러오기</button></div>
@@ -858,7 +858,7 @@ async function aiKindSet(k) {
   $("aiKeyRow").hidden = !key; $("aiSubBox").hidden = !sub;
   $("aiLoad").hidden = sub; $("aiModelSel").hidden = sub;
   $("aiModel").placeholder = sub ? "비워 두면 그 구독의 기본 모델" : "목록에 없으면 직접 입력";
-  $("aiKindNote").textContent = local ? "내 그래픽카드로 돌리는 AI(llama.cpp·vLLM·LM Studio 같은 OpenAI 호환 서버)의 주소를 넣으세요. 이 PC 에서 켜 뒀으면 localhost:포트 예요. 다른 PC 면 그 서버를 0.0.0.0 으로 열고 방화벽에서 포트를 허용해야 해요."
+  $("aiKindNote").textContent = local ? "이미 돌리고 있는 AI(LM Studio·Ollama·llama.cpp·vLLM 같은 OpenAI 호환 서버)의 주소를 넣으세요. IP 만 넣어도 그 주소에서 찾아봐요(이 PC 는 localhost). 다른 PC 면 그 PC 의 AI 프로그램에서 네트워크 접속 허용을 켜야 하고, 대화 내용이 집 안 네트워크로 그 PC 에 전해져요."
     : sub ? "이 PC 에 그 회사 공식 프로그램을 깔고 본인 구독 계정으로 로그인하면, 구름이 그 프로그램으로 답을 받아요. 구름은 계정·비밀번호·토큰을 보지 않아요. (구독 연결은 날씨·검색 같은 구름 도구는 못 쓰고 글 답만 해요.)"
     : key ? "그 회사 API 키로 연결해요(쓴 만큼 그 회사에 요금이 나가요). 키는 이 PC 구름에만 윈도우 열쇠로 잠가 저장하고 화면·기록에는 가려요." : "";
   if (!$("aiName").value || $("aiName").dataset.auto === "1") { $("aiName").value = (x.이름 || "").split(" — ")[0].replace(/^내 PC·내부망 AI.*/, "내 PC AI"); $("aiName").dataset.auto = "1"; }
@@ -905,17 +905,18 @@ $("aiName").oninput = () => { $("aiName").dataset.auto = "0"; };
 $("aiTest").onclick = async () => {
   if (!AI.kind) { $("aiResult").textContent = "먼저 종류를 골라 주세요."; return; }
   $("aiTest").disabled = true; $("aiSave").disabled = true; $("aiResult").className = "ai-res";
-  $("aiResult").textContent = "짧은 질문 하나로 시험 중이에요… (생각하는 모델·구독은 30초~1분 걸릴 수 있어요)";
+  $("aiResult").textContent = "실제로 짧은 대화를 해 보는 중이에요… (생각하는 모델은 30초~1분 걸릴 수 있어요)";
   const r = await aiPost("/api/brains/test", aiBody());
   $("aiTest").disabled = false;
-  if (!r.ok) { AI.tested = null; $("aiResult").className = "ai-res bad"; $("aiResult").textContent = "✗ 연결이 안 돼요 — " + (r.오류 || "까닭을 모름"); return; }
+  if (!r.ok) { AI.tested = null; $("aiResult").className = "ai-res bad"; $("aiResult").textContent = "✗ " + (r.오류 || "연결이 안 돼요(까닭을 모름)"); return; }
+  if (AI.kind === "로컬" && r.주소) $("aiAddr").value = r.주소;
   AI.tested = r; $("aiSave").disabled = false; $("aiResult").className = "ai-res ok";
   if (r.모델 && !$("aiModel").value && !$("aiModelSel").value) $("aiModel").value = r.모델 === "기본" ? "" : r.모델;
   $("aiResult").textContent = `✓ 연결됨 · 모델 ${r.모델} · 첫 글자 ${r.첫글자_초}초 · 전체 ${r.전체_초}초 · 스트리밍 됨\n생각: ${r.생각표시}\n답: "${(r.답 || "").slice(0, 120)}"`
     + ((r.알림 || []).length ? "\n" + r.알림.map((a) => "· " + a).join("\n") : "") + "\n[저장]을 누르면 위 'AI 모델'에서 고를 수 있어요.";
 };
 $("aiSave").onclick = async () => {
-  $("aiSave").disabled = true; $("aiResult").className = "ai-res"; $("aiResult").textContent = "저장 전에 한 번 더 시험하고 저장해요…";
+  $("aiSave").disabled = true; $("aiResult").className = "ai-res"; $("aiResult").textContent = "저장하는 중이에요…";
   const r = await aiPost("/api/brains/save", aiBody());
   if (!r.ok) { $("aiResult").className = "ai-res bad"; $("aiResult").textContent = "✗ " + (r.오류 || "저장하지 못했어요."); $("aiSave").disabled = false; return; }
   eng.S.ui = Object.assign(eng.S.ui || {}, r); brainFill(eng.S.ui, true); rolesLoad();

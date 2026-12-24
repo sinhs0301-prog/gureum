@@ -18,7 +18,7 @@
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "5a86873a8bf336d6c7cf61093ed6250d550f99edfab442f1d8ad3fb08333604e"
+      "sha256": "023e46cdc85dfd5c3172cb3dd9e9cde6e13ccd3b9b7fa758a4ca85c1607a88d1"
     },
     {
       "path": "tools/allowlist.json",
@@ -37,7 +37,7 @@
       "path": "tools/release_check.py",
       "origin": "kimbiseo:tools/release_check.py",
       "treatment": "modified",
-      "sha256": "9d68e161f9e7d8daed845a1a060f9a5e684c7a6034da891b790489ca19afb823"
+      "sha256": "916fc93392c046a36630596dc0885213649e383ef67229e38722d33140bc0bdc"
     },
     {
       "path": "tools/전체검사.py",
@@ -61,7 +61,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "87e212330dcc9bff8e5c82bf41e3e726eadbd7cf0705710447c2d351e2139530"
+      "sha256": "279cce391130c2eda18fcb5a2d00f24a8a3da7d18bcbc1bb192a2881967593d3"
     },
     {
       "path": "글대화.py",
@@ -94,6 +94,18 @@
       "sha256": "da216e69aca066b428c3d8b201398fa318ce5648bd5480b63e6f40f179c90785"
     },
     {
+      "path": "돈계산.py",
+      "origin": "gureum:돈계산.py",
+      "treatment": "modified",
+      "sha256": "4d29ef9ef86191060786b67d8669854e897644d973232f7b1905dfbb021823ab"
+    },
+    {
+      "path": "문서만들기.py",
+      "origin": "gureum:문서만들기.py",
+      "treatment": "modified",
+      "sha256": "0e68c17a7e25058f385c2042523f9d7b23f165248be98b34002eb52657aae115"
+    },
+    {
       "path": "보호저장.py",
       "origin": "gureum:보호저장.py",
       "treatment": "modified",
@@ -103,7 +115,7 @@
       "path": "사양.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "ecf2f8a8594d30d4a0a1803b7d4a53c0b043181704a183b85c0367d34da0df86"
+      "sha256": "2a22912299e315643a58de82158d4e3eae1e2e7861beb3be51fe7a93168719c4"
     },
     {
       "path": "설정_기본.json",
@@ -115,7 +127,13 @@
       "path": "시험/test_매장낱말.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "cfdde311d404d6b234e5ef0fa15184d7419780fc9717160cce00187e1207c5fd"
+      "sha256": "50800593d4ee5428a888dc9270acf37c0bafb719b9e5873f431bebe2fdc954d9"
+    },
+    {
+      "path": "시험/test_주소찾기.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "a556a21a6f9a5e62aef8cafcd1251a8dc7729c47e5333e59df10d4f1870bb0a6"
     },
     {
       "path": "시험/가짜구글.py",
@@ -127,13 +145,13 @@
       "path": "시험/가짜두뇌.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "5a35c194d6256b842b307b9ee813bbe843347ac999a2578198ebc63043f1e918"
+      "sha256": "95405849724146e171d8758087a81226a7ce528b4d264ab55341ea99347dc167"
     },
     {
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c346deb26087c1d7b31ee600210a6eda208ee705ffa6562339f16ff73126cb2b"
+      "sha256": "a2e75a588ac4dec116e10e533542e4dd9a8f217a3cf6ad142f6fc597a9de230a"
     },
     {
       "path": "아직_안_붙인_것.md",
@@ -142,10 +160,29 @@
       "sha256": "3e5b90b5174aacd5acfa80e137671f66af17abe6abdaf03a071ce067ce79d1ef"
     },
     {
+      "path": "안전값.py",
+      "origin": "gureum:안전값.py",
+      "treatment": "modified",
+      "sha256": "a96b26e298f762af766f202ce3ac83253ab08d1a82a4c67b35e37aabbffa5476"
+    },
+    {
       "path": "연결카드.py",
       "origin": "new",
       "treatment": "new",
       "sha256": "1dd6f9d314b97fc6a8f4799d9d9f8036812df1b13ef0d70f942f6a4f541105a5"
+    },
+    {
+      "path": "웹도구.py",
+      "origin": "gureum:웹도구.py",
+      "treatment": "modified",
+      "sha256": "d84810ec4a665f2655c0102e7a2043317d4037a95215fa43170fef5a3df6216f",
+      "exceptions": [
+        {
+          "line": null,
+          "allow": "다나와",
+          "reason": "가격 비교 공개 사이트 이름(가격 질문에 최저가를 읽는 기능) — 매장 전용 낱말이 아님"
+        }
+      ]
     },
     {
       "path": "일정막기.py",
@@ -160,28 +197,47 @@
       "sha256": "1871647791410730f6ca6de73fc3c958230183ca94ef3a5ec002e1f021235273"
     },
     {
+      "path": "작업센터.py",
+      "origin": "gureum:작업센터.py",
+      "treatment": "modified",
+      "sha256": "f078b8287eb6b11251534622259beb22860b13087c5b58129e87f7837c7529bf"
+    },
+    {
       "path": "접속검사.py",
       "origin": "gureum:접속검사.py",
       "treatment": "modified",
       "sha256": "22ebc846d5c17370c2704ded90e3a70bdf78d7d71a419b956f0d25b95ec5971f"
     },
     {
-      "path": "추천모델.json",
+      "path": "주소줄이기.py",
+      "origin": "gureum:주소줄이기.py",
+      "treatment": "modified",
+      "sha256": "6711acec52dbb322c6d9ffbcc1ef0a79d29aec816b0f4e0415685b02e0f70f21"
+    },
+    {
+      "path": "주소찾기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f1dc898cd994fa50a272d0f3aca48d2bb69e797fd97b67183145b0c3d41e448c",
+      "sha256": "c4e4ba9e9175661672f0d9f2e917091db72d3d663152a434329a1cff57bed7f7",
       "exceptions": [
         {
-          "line": 5,
-          "allow": "https://huggingface.co/huihui-ai/Huihui-gemma-4-E4B-it-qat-q4_0-unquantized-abliterated-GGUF",
-          "reason": "권하는 모델의 공개 저장소 주소(긴 이름이라 무작위 글자로 보임)"
-        },
-        {
-          "line": 7,
-          "allow": "https://huggingface.co/huihui-ai/Huihui-gemma-4-E2B-it-qat-q4_0-unquantized-abliterated-GGUF",
-          "reason": "권하는 모델의 공개 저장소 주소(긴 이름이라 무작위 글자로 보임)"
+          "line": null,
+          "allow": "192.168.1.20",
+          "reason": "화면·안내 글에 보여 주는 예시 주소(실제 기기 주소가 아님)"
         }
       ]
+    },
+    {
+      "path": "첨부파일.py",
+      "origin": "gureum:첨부파일.py",
+      "treatment": "modified",
+      "sha256": "51c6783e76450e19bfa6627d9ae3758d1df22c388b20915af4f7e0e1ed21bb16"
+    },
+    {
+      "path": "최신확인.py",
+      "origin": "gureum:최신확인.py",
+      "treatment": "modified",
+      "sha256": "ce3f40e0aa672b4c97f90227523b307a48ee5a4cb354f9998bc7717e6e016a1c"
     },
     {
       "path": "켜기.bat",
@@ -205,25 +261,45 @@
       "path": "화면/index.html",
       "origin": "gureum:화면/index.html",
       "treatment": "modified",
-      "sha256": "5bdd5f36535f912f8f257fe23bf465ec88db6bf8f69bdf1d5b0ed68994e34228"
+      "sha256": "406153cbf0b580d697922d40bb642e2d0e3d185b2193d16017573c0a4238c8ff",
+      "exceptions": [
+        {
+          "line": null,
+          "allow": "192.168.1.20",
+          "reason": "화면·안내 글에 보여 주는 예시 주소(실제 기기 주소가 아님)"
+        }
+      ]
     },
     {
       "path": "화면/공개판.css",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f82ff90113166c4bea59b6520926b4a56cfb770d38f0ef882cdeb5b4c4a45e5f"
+      "sha256": "ff9a8134716deada06b86a69711ae3551024079784b47d33ab7e105bb2c4bfff"
     },
     {
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "d5c913d186c6e7bdf55655ad71231a86091e43ae64b41d7c75a7ffa3bbff32d1"
+      "sha256": "e2b9828a0a92ca7798d5e879a83a5ba51bd8451121b61be7e621e644cf21e078",
+      "exceptions": [
+        {
+          "line": null,
+          "allow": "192.168.1.20",
+          "reason": "화면·안내 글에 보여 주는 예시 주소(실제 기기 주소가 아님)"
+        }
+      ]
     },
     {
       "path": "화면/구름_로고.png",
       "origin": "gureum:화면/구름_로고.png",
       "treatment": "copy",
       "sha256": "c68bf663a11dc97717751b9ad0540ed33fb6edb5cd181f8c2eb6ebf95565cc02"
+    },
+    {
+      "path": "환율.py",
+      "origin": "gureum:환율.py",
+      "treatment": "modified",
+      "sha256": "83b6d0f887b049f93ffdfee55a70d713fb28f828c06bfb36a4ca27d28209d5fc"
     }
   ]
 }

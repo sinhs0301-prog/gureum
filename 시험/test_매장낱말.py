@@ -9,12 +9,15 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LAN = re.compile(r"(?<![\d.])(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(?![\d.])")
+EXAMPLE_IP = ".".join(("192", "168", "1", "20"))      # 화면·안내 글에 보여 주는 '예시' 주소 하나만 허용(실제 기기 주소가 아님)
 URL = re.compile(r"(?:https?|wss?|stun|turn)s?:(?://)?([A-Za-z0-9.-]+)")
 OUTSIDE_OK = {
     "api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com",        # 사용자가 자기 열쇠로 연결하는 AI 회사
     "accounts.google.com", "oauth2.googleapis.com", "www.googleapis.com",              # 구글 로그인·캘린더(사용자 계정)
-    "huggingface.co",                                                                  # 권하는 모델의 출처 표시
-    "www.w3.org",
+    "search.naver.com", "m.place.naver.com", "m.blog.naver.com", "search.danawa.com", "www.youtube.com",   # 검색 도구가 이 PC 에서 직접 읽는 공개 페이지
+    "api.open-meteo.com", "geocoding-api.open-meteo.com", "air-quality-api.open-meteo.com",                # 날씨·대기질(열쇠 없음)
+    "api.frankfurter.dev", "open.er-api.com",                                                              # 환율(열쇠 없음)
+    "www.w3.org", "schemas.openxmlformats.org",                                        # 문서 형식의 이름표(네임스페이스) — 접속하지 않음
 }
 WORDS = os.environ.get("GUREUM_SHOP_WORDS") or os.path.join(ROOT, "..", "..", "자료", "매장낱말_비공개.json")
 SHOP = None
@@ -39,10 +42,10 @@ def test_no_shop_server():
     for p, text in shipped():
         n += 1
         for i, line in enumerate(text.split("\n"), 1):
-            bad += [(p, i, "집 안 IP") for m in LAN.finditer(line) if not m[0].endswith(".0")]
+            bad += [(p, i, "집 안 IP") for m in LAN.finditer(line) if not m[0].endswith(".0") and m[0] != EXAMPLE_IP]
             for m in URL.finditer(line):
                 host = m[1].lower().strip(".")
-                if "." in host and host not in ("127.0.0.1", "0.0.0.0") and not host.endswith((".example", "example.com")) and host not in OUTSIDE_OK:
+                if "." in host and host not in ("127.0.0.1", "0.0.0.0", EXAMPLE_IP) and not host.endswith((".example", "example.com")) and host not in OUTSIDE_OK:
                     bad.append((p, i, "정해 두지 않은 바깥 주소 " + host))
             if SHOP and SHOP.search(line):
                 bad.append((p, i, "매장 전용 낱말"))

@@ -59,6 +59,7 @@ import 사양  # noqa: E402
 import 연결카드  # noqa: E402
 import 일정막기  # noqa: E402
 import 접속검사  # noqa: E402
+import 주소찾기  # noqa: E402
 
 판 = "0.2.0-시험"
 OWNER = 기기연동.OWNER
@@ -774,14 +775,125 @@ async def brains_sub():
     return {"ok": False, "끔": True, "안내": "이 판에서는 쓸 수 없는 연결이에요."}
 
 
+# ---- AI 주소(IP 만 넣어도 그 주소 한 곳에서 찾음) · 연결 시험(실제 짧은 대화가 흘러나오는지까지)
+_주소기억 = {}        # 사용자가 넣은 글 → (때, 찾은 주소)
+_시험기억 = {}        # (종류, 주소, 모델, 생각, 열쇠 지문) → (때, 시험 결과) — 방금 통과한 시험은 저장할 때 다시 하지 않음
+_도구기억 = []
+
+
+def _주소정하기(d, key=""):
+    """내 PC·집 안 AI: 사용자가 넣은 주소(IP 만 · IP:포트 · http://…/v1)를 실제 주소로 → (주소, 실패 답 또는 None)"""
+    raw = str(d.get("주소") or "").strip()
+    if str(d.get("종류")) != "로컬":
+        return raw, None
+    p = 주소찾기.풀기(raw)
+    if not p["ok"]:
+        return raw, {"ok": False, "까닭": p["까닭"], "오류": 주소찾기.말[p["까닭"]]}
+    if not p["찾아봄"]:
+        return raw, None
+    hit = _주소기억.get(raw)
+    if hit and time.time() - hit[0] < 300:
+        return hit[1], None
+    r = 주소찾기.찾기(raw, key)
+    if not r["ok"]:
+        return raw, {"ok": False, "까닭": r["까닭"], "오류": r["말"]}
+    want = str(d.get("모델") or "")
+    pick = next((c for c in r["후보"] if want and want in c["모델"]), r["후보"][0])
+    _주소기억[raw] = (time.time(), pick["주소"])
+    return pick["주소"], None
+
+
+def _실제도구():
+    """구름이 대화에 실제로 붙이는 도구 설명 — 연결 시험에서 '이만큼이 들어가는지' 보려고."""
+    if not _도구기억:
+        class _그릇:
+            def register_function(self, *_a, **_k):
+                pass
+        std = []
+        도구붙이기(_그릇(), None, std)
+        _도구기억.extend({"type": "function", "function": {"name": t.name, "description": t.description,
+                                                         "parameters": {"type": "object", "properties": t.properties, "required": t.required}}} for t in std)
+    return _도구기억
+
+
+def _시험열쇠(ent, key):
+    import hashlib
+    return (ent["종류"], ent["주소"], ent["모델"], bool(ent["생각"]), hashlib.sha256(str(key or "").encode()).hexdigest()[:16])
+
+
+def _연결시험(ent, key):
+    """실제 짧은 대화가 흘러나오는지 시험 + 안 되면 까닭 한 줄 + (내 PC·집 안 AI) 대화 길이가 구름에 모자라지 않은지."""
+    r = 내두뇌.연결시험(ent, key)
+    if not r.get("ok"):
+        if ent["종류"] == "로컬":
+            why, line = 주소찾기.시험까닭(ent.get("주소"), r)
+            if why:
+                r["까닭"], r["오류"] = why, line
+        return r
+    if ent["종류"] == "로컬":
+        base, model = r["주소"], r["모델"]
+        n = 주소찾기.설정된_문맥(base, model, key) or r["저장값"].get("문맥")      # 서버가 알려 주는 '지금 설정된' 길이 → 없으면 모델 목록의 값(vLLM 등)
+        r["알림"] = [x for x in r["알림"] if "이 모델의 문맥이" not in x]              # 같은 내용을 아래에서 이 판 말로 알림
+        short = bool(n and n < 주소찾기.필요_문맥)
+        if not short and r["저장값"].get("도구"):
+            try:          # 구름의 실제 도구 설명을 붙인 요청이 들어가는지
+                r3 = 내두뇌._한번(base, "로컬", key, model, r["저장값"].get("추가") or {}, tools=_실제도구(), max_tok=300)
+            except Exception:  # noqa: BLE001
+                r3 = None
+            if r3 and r3["코드"] != 200:
+                if 주소찾기.문맥글인가(r3["오류글"]):
+                    short = True
+                else:
+                    r["알림"].append(f"도구 설명을 모두 붙인 요청을 이 서버가 거절했어요({r3['코드']}). 검색·날씨 같은 기능이 안 될 수 있어요.")
+        if short:
+            return {"ok": False, "주소": base, "모델": model, "까닭": "대화길이", "답": r.get("답"),
+                    "오류": 주소찾기.말["대화길이"].format(지금=f"(지금 {n:,})" if n else "")}
+        if n:
+            r["문맥"] = r["저장값"]["문맥"] = n
+            if n < 주소찾기.권하는_문맥:
+                r["알림"].append(f"대화 길이가 {n:,} 로 설정돼 있어요. 긴 대화나 검색 결과가 잘릴 수 있어 16000 이상을 권해요.")
+        else:             # 길이를 알려 주지 않는 서버(Ollama 등)는 넘치는 앞부분을 말없이 자르기도 해서, 시험으로는 알 수 없음
+            r["알림"].append("이 서버는 설정된 대화 길이를 알려 주지 않아요. AI 프로그램에서 대화 길이(Context Length)를 16000 이상으로 넉넉히 설정해 주세요"
+                           "(짧으면 대화 앞부분이 말없이 잘릴 수 있어요).")
+    for k in [k for k, v in _시험기억.items() if time.time() - v[0] > 300]:
+        _시험기억.pop(k, None)
+    _시험기억[_시험열쇠({**ent, "주소": ent.get("주소") or ""}, key)] = (time.time(), r)
+    return r
+
+
+async def _시험준비(d):
+    """요청 글 → (ent, key, 실패 답 또는 None). 주소는 찾아서 실제 주소로 바꿈."""
+    eid = str(d.get("id") or "") or None
+    key = str(d.get("열쇠") or "") or (내두뇌.열쇠(eid) if eid else "")
+    addr, fail = await asyncio.to_thread(_주소정하기, d, key)
+    ent = {"종류": d["종류"], "주소": addr, "모델": str(d.get("모델") or ""), "생각": d.get("생각", True) is not False}
+    return ent, key, fail
+
+
+@app.post("/api/setup/find")
+async def setup_find(request: Request):
+    """사용자가 넣은 주소 한 곳에서 켜져 있는 AI 찾기(포트가 없으면 흔한 포트만). 다른 기기를 훑지 않음."""
+    d = await _body(request)
+    r = await asyncio.to_thread(주소찾기.찾기, str(d.get("주소") or ""), str(d.get("열쇠") or ""))
+    logger.info("AI 주소 찾기: " + (f"후보 {len(r['후보'])}개" if r["ok"] else str(r["까닭"])))
+    return r
+
+
 @app.post("/api/brains/models")
 async def brains_models(request: Request):
     d = await _body(request)
     kind = str(d.get("종류") or "")
     if kind not in 내두뇌.KINDS:
         return JSONResponse({"ok": False, "오류": "모르는 종류"}, status_code=400)
-    key = str(d.get("열쇠") or "") or (내두뇌.열쇠(d.get("id")) if d.get("id") else "")
-    return await asyncio.to_thread(내두뇌.모델목록, kind, str(d.get("주소") or ""), key)
+    ent, key, fail = await _시험준비(d)
+    if fail:
+        return fail
+    r = await asyncio.to_thread(내두뇌.모델목록, kind, ent["주소"], key)
+    if not r.get("ok") and kind == "로컬":
+        f = await asyncio.to_thread(주소찾기.찾기, ent["주소"], key)
+        if not f["ok"]:
+            r["까닭"], r["오류"] = f["까닭"], f["말"]
+    return r
 
 
 @app.post("/api/brains/test")
@@ -789,10 +901,11 @@ async def brains_test(request: Request):
     d = await _body(request)
     if str(d.get("종류") or "") not in 내두뇌.KINDS:
         return JSONResponse({"ok": False, "오류": "모르는 종류"}, status_code=400)
-    key = str(d.get("열쇠") or "") or (내두뇌.열쇠(d.get("id")) if d.get("id") else "")
-    ent = {"종류": d["종류"], "주소": str(d.get("주소") or ""), "모델": str(d.get("모델") or ""), "생각": d.get("생각", True) is not False}
-    r = await asyncio.to_thread(내두뇌.연결시험, ent, key)
-    logger.info(f"내 AI 연결 시험: {ent['종류']} → {'됨' if r.get('ok') else '안 됨'}")
+    ent, key, fail = await _시험준비(d)
+    if fail:
+        return fail
+    r = await asyncio.to_thread(_연결시험, ent, key)
+    logger.info(f"내 AI 연결 시험: {ent['종류']} → {'됨' if r.get('ok') else '안 됨 ' + str(r.get('까닭') or '')}")
     return r
 
 
@@ -806,14 +919,16 @@ async def brains_save(request: Request):
     if eid and not old:
         return JSONResponse({"ok": False, "오류": "그 내 AI 가 없어요"}, status_code=404)
     newkey = d.get("열쇠")
-    key = str(newkey or "") or (내두뇌.열쇠(eid) if eid else "")
-    ent = {"종류": d["종류"], "주소": str(d.get("주소") or ""), "모델": str(d.get("모델") or ""), "생각": d.get("생각", True) is not False}
+    ent, key, fail = await _시험준비(d)
+    if fail:
+        return JSONResponse(fail, status_code=400)
     name, err = 내두뇌.이름확인(d.get("이름"), [], eid)
     if err:
         return JSONResponse({"ok": False, "오류": err}, status_code=400)
-    r = await asyncio.to_thread(내두뇌.연결시험, ent, key)
+    hit = _시험기억.get(_시험열쇠(ent, key))
+    r = hit[1] if hit and time.time() - hit[0] < 180 else await asyncio.to_thread(_연결시험, ent, key)
     if not r.get("ok"):
-        return JSONResponse({"ok": False, "오류": "연결 시험을 통과해야 저장돼요: " + str(r.get("오류") or ""), "시험": r}, status_code=400)
+        return JSONResponse({"ok": False, "까닭": r.get("까닭"), "오류": "연결 시험을 통과해야 저장돼요: " + str(r.get("오류") or ""), "시험": r}, status_code=400)
     saved, err = 내두뇌.저장({"id": eid, "이름": name, "종류": ent["종류"], **r["저장값"]}, key=(str(newkey) if newkey else None), builtin=[])
     if err:
         return JSONResponse({"ok": False, "오류": err}, status_code=400)
