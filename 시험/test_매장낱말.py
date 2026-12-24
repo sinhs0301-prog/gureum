@@ -19,6 +19,8 @@ OUTSIDE_OK = {
     "open-meteo.com",                                                                                      # 날씨 자료의 출처 링크(사용권이 요구) — 접속하지 않고 답 끝에 적기만 함
     "api.frankfurter.dev", "open.er-api.com",                                                              # 환율(열쇠 없음)
     "releases.ubuntu.com", "dl.google.com", "claude.ai", "chatgpt.com",                # 작업 PC 준비: 사용자가 동의한 뒤 그 PC 가 직접 받는 공식 자리(우분투·크롬, 고른 사람만 CLI 설치)
+    "www.nayuki.io",                                                                   # QR 부품(qrcodegen.py) 머리글에 적힌 출처 주소 — 사용권 글의 일부라 그대로 둠 · 접속하지 않음
+    "tailscale.com",                                                                   # 집 밖에서 쓰기: 사용자가 누를 때만 여는 테일스케일 공식 설치 안내(구름이 받아 깔지 않음 · 접속하지 않음)
     "nid.naver.com",                                                                   # 로그인 창: 사용자가 누를 때만 그 사이트의 로그인 화면을 엶(본인이 직접 넣음)
     "www.naver.com", "mail.naver.com",                                                 # 사이트 연결: 로그인 쿠키가 있는지 볼 주소(접속 안 함) · 사용자가 로그인해 둔 뒤 읽어 달라고 한 내 메일함
     "imap.naver.com", "smtp.naver.com", "imap.daum.net", "smtp.daum.net",              # 메일: 사용자가 자기 메일을 연결했을 때만 가는 그 회사의 메일 서버(주소는 각 회사 공식 안내의 것 · 인증서 확인)

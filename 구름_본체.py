@@ -55,6 +55,7 @@ import 가림  # noqa: E402
 import 구글연결  # noqa: E402
 import 글답꼴  # noqa: E402
 import 글대화  # noqa: E402
+import 기기관문  # noqa: E402
 import 기기연동  # noqa: E402
 import 기본도구  # noqa: E402
 import 기억 as 기억모듈  # noqa: E402
@@ -87,7 +88,7 @@ MAIN = {"loop": None, "server": None}
     "글대화": "켬", "AI모델": "켬", "기억": "켬", "구글캘린더": "켬", "같은대화": "켬", "작업센터": "켬", "첨부": "켬", "일기": "켬", "작업PC": "켬", "로그인창": "켬",
     "앱연결목록": "켬", "사이트읽기": "켬", "메일": "켬",
     "단톡방": "준비중", "목소리": "준비중",
-    "폰연결": "숨김", "화면조작": "숨김", "전화": "숨김", "저장된로그인": "숨김",
+    "폰연결": "켬", "화면조작": "숨김", "전화": "숨김", "저장된로그인": "숨김",
     "소셜계정": "숨김", "간편인증": "숨김", "얼굴창": "숨김",
 }
 
@@ -223,6 +224,27 @@ def 시스템글():
     return out
 
 
+_시킨 = []      # [(글, 기기 이름, 때)] — 글 보내기 길이 적고, 그 글이 대화에 들어올 때 찾아 씀(대화는 다른 길로 늦게 들어오므로 글로 짝을 맞춤)
+
+
+def _시킨기기적기(text, name):
+    now = time.time()
+    _시킨[:] = [x for x in _시킨 if now - x[2] < 900][-40:]
+    _시킨.append((str(text or "").strip()[:글대화.MAX_TEXT], str(name or ""), now))
+
+
+def _시킨기기찾기(text):
+    """이번에 들어온 글을 보낸 기기 이름. 이 PC 에서 친 글이면 "". 한 글에 여러 보낸 글이 묶였으면 붙은 기기 쪽을 따른다(확인 카드에 빠뜨리지 않게)."""
+    text = str(text or "").strip()
+    i = next((k for k, x in enumerate(_시킨) if x[0] == text or (not x[0] and text.startswith("📎"))), None)
+    if i is not None:
+        return _시킨.pop(i)[1]
+    hit = [x for x in _시킨 if len(x[0]) >= 4 and x[0] in text]
+    for x in hit:
+        _시킨.remove(x)
+    return next((x[1] for x in hit if x[1]), "")
+
+
 class 대화상태:
     def __init__(self, sid, ckey, send_ui, is_test=False):
         self.sid, self.ckey, self.send_ui, self.is_test = sid, ckey, send_ui, is_test
@@ -234,11 +256,13 @@ class 대화상태:
         self.cut = False
         self.diary = []             # 일기 요약에 쓸 줄 [{"누구", "글", "구글"}] — 이 대화 동안 메모리에만
         self.turn_google = False    # 이번 차례에 구글 일정 도구를 불렀는가(그 차례는 일기에 넣지 않음)
+        self.turn_device = ""
         self.turn_outside = False   # 이번 차례에 바깥 글(메일·웹·사이트·붙인 파일)을 읽었는가 — 그 뒤에 나온 보내기·지우기는 주의를 붙이고 카드 단추로만
 
     def event(self, kind, **kw):
         if kind == "typed":
             self.turn_outside = False
+            self.turn_device = _시킨기기찾기(kw.get("text"))     # 이번 말을 붙은 기기(폰·다른 PC)가 보냈으면 그 이름 — 확인 카드에 보여 줌
         if kind == "typed" and kw.get("text"):
             self.turn_google = False
             self.diary.append({"누구": "나", "글": str(kw["text"]), "구글": False})
@@ -1138,7 +1162,13 @@ async def _lifespan(_app):
     if "--열기" in sys.argv and not os.environ.get("GUREUM_NO_OPEN"):
         import webbrowser
         MAIN["loop"].call_later(0.8, webbrowser.open, f"http://127.0.0.1:{PORT}/")
+    try:
+        await GATE.시작()                           # 폰·다른 기기 연결을 켜 둔 채였으면 다시 엶(기본은 꺼짐)
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"기기 관문을 열지 못함: {type(e).__name__}")
     yield
+    with contextlib.suppress(Exception):
+        await GATE.끄기(기억=False)
     await TEXTCHAT.stop("본체 꺼짐")
     await 크롬통로.모두끄기()                    # 구름이 띄운 크롬(읽기·로그인 창)을 함께 끔
     if _일기일:                                  # 끝난 대화의 일기 요약이 돌고 있으면 잠깐 기다림
@@ -1185,12 +1215,15 @@ async def index():
 
 
 @app.get("/api/pan.js")
-async def pan_js():
+async def pan_js(request: Request):
     off = " ".join(k for k, v in 기능.items() if v == "숨김")
     soon = " ".join(k for k, v in 기능.items() if v == "준비중")
-    js = (f"window.GUREUM_PAN = {json.dumps({'판': 판, '기능': 기능}, ensure_ascii=False)};"
+    dev = request.scope.get("gureum_device")         # 기기 관문이 넘긴 요청이면 '붙은 기기'(폰·다른 PC) — 화면이 대표 PC 에서만 되는 것을 가림
+    far = {"이름": dev["이름"], "종류": dev["종류"], "권한": dev["권한"]} if dev else None
+    js = (f"window.GUREUM_PAN = {json.dumps({'판': 판, '기능': 기능, '붙은기기': far}, ensure_ascii=False)};"
           f"document.documentElement.setAttribute('data-off', {json.dumps(off, ensure_ascii=False)});"
-          f"document.documentElement.setAttribute('data-soon', {json.dumps(soon, ensure_ascii=False)});")
+          f"document.documentElement.setAttribute('data-soon', {json.dumps(soon, ensure_ascii=False)});"
+          + ("document.documentElement.setAttribute('data-far', '1');" if far else ""))
     return Response(js, media_type="text/javascript; charset=utf-8", headers=NO_STORE)
 
 
@@ -1441,7 +1474,9 @@ async def brains_delete(request: Request):
 
 # ---- 처음 설정(그래픽카드 보기 · 켜져 있는 AI 서버 찾기)
 @app.get("/api/setup/state")
-async def setup_state(scan: int = 1):
+async def setup_state(request: Request, scan: int = 1):
+    if request.scope.get("gureum_device"):          # 붙은 기기에서는 이 PC 를 훑지 않는다 — AI 연결은 대표 PC 화면에서만
+        return {"ok": True, "필요": False, "대표PC에서": 지금두뇌()[0] is None, "사양": {}, "서버": [], "판": 판}
     spec = await asyncio.to_thread(사양.보기)
     found = await asyncio.to_thread(사양.켜진서버) if scan else []
     return {"ok": True, "필요": 지금두뇌()[0] is None, "사양": spec, "서버": found, "판": 판}
@@ -1529,7 +1564,9 @@ async def tc_events(after: int = 0, wait: float = 20.0):
 @app.post("/api/textchat/send")
 async def tc_send(request: Request):
     d = await _body(request)
-    return await TEXTCHAT.send(d.get("text") or d.get("글"), test_key=d.get("시험키"), files=d.get("files"))
+    dev = request.scope.get("gureum_device")
+    _시킨기기적기(d.get("text") or d.get("글"), dev["이름"] if dev else "")
+    return await TEXTCHAT.send(d.get("text") or d.get("글"), test_key=None if dev else d.get("시험키"), files=d.get("files"))
 
 
 @app.post("/api/textchat/stop")
@@ -1538,6 +1575,7 @@ async def tc_stop():
 
 
 async def _sync_deliver(text, label):
+    _시킨기기적기(text, "" if label == "구름 PC" else label)
     r = await TEXTCHAT.send(text)
     return {**r, "길": "글 대화"}
 
@@ -1546,6 +1584,24 @@ async def _sync_deliver(text, label):
               sessions_fn=lambda: [{"이름": "이 PC", "초전": 0} for s in SESSIONS.values() if not s.is_test],
               local_hosts=("127.0.0.1", "::1"), log=logger.info)
 연결카드.붙이기(app, log=logger.info)
+
+
+def _기기붙이기카드(이름, 종류, 주소, run):
+    """새 기기가 맞는 짝 코드를 냈을 때 — 이 PC 화면에 '붙일까요' 카드를 띄운다. 단추로만, 이 PC 에서만 누를 수 있다."""
+    c = 연결카드.확인카드(
+        "새 기기 붙이기", f"'{이름}'을(를) 이 구름에 붙일까요?", run, 곳=확인문.이름("기기붙이기"), 안함말="알겠어요. 붙이지 않았어요.",
+        자세히={"줄": [["기기 이름", 이름], ["종류", "다른 PC" if 종류 == "PC" else "폰"], ["들어온 주소", 주소],
+                    ["붙으면", "같은 대화를 보고, 말을 걸고, 확인 단추를 누를 수 있어요. 기기 목록에서 바꾸거나 끊을 수 있어요."]]},
+        주의=["지금 내가 붙이려던 기기가 맞는지 이름을 확인해 주세요. 아니면 [거절]을 눌러 주세요."], 단추만=True, 단추=("붙이기", "거절"))
+    for s in list(SESSIONS.values()):
+        with contextlib.suppress(Exception):
+            s.event("kbs_card", card={"id": c["id"], "종류": c["종류"], "제목": c["제목"]})
+    return c
+
+
+GATE = 기기관문.관문(app, PORT, 자리.안("기기관문"), int(os.environ.get("GUREUM_GATE_PORT") or (CFG.get("포트") or {}).get("관문") or 29190),
+                   확인띄우기=_기기붙이기카드, 카드찾기=lambda cid: 연결카드.카드들.get(cid), 대표PC카드=확인문.대표PC카드, 판=판, log=logger.info)
+기기관문.붙이기(app, GATE, log=logger.info)
 작업PC.붙이기(app, log=logger.info)
 로그인창.붙이기(app, log=logger.info)
 

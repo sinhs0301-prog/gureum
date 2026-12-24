@@ -390,3 +390,103 @@
   m.addEventListener("scroll", () => { if (m.clientHeight === h) near = m.scrollHeight - m.scrollTop - m.clientHeight < 80; }, {passive: true});
   new ResizeObserver(() => { if (m.clientHeight === h) return; h = m.clientHeight; if (near) m.scrollTop = m.scrollHeight; }).observe(m);
 })();
+
+// ---- 폰·다른 기기 연결(기기 관문). 설정의 그 구역을 이 판에 맞게 다시 그린다.
+// 이 PC(대표 PC) 화면: 켜기·집 밖에서 쓰기·QR·붙은 기기 목록(권한·끊기). 붙은 기기(폰·다른 PC) 화면: 안내만.
+(function () {
+  const set = document.getElementById("phoneSet");
+  if (!set) return;
+  const far = (window.GUREUM_PAN || {}).붙은기기;
+  const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const el = (id) => document.getElementById(id);
+  const get = async (p) => { try { const r = await fetch(p, {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (_) { return null; } };
+  const post = async (p, b) => {
+    try { return await (await fetch(p, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b || {})})).json(); }
+    catch (_) { return {ok: false, 오류: "구름 본체에 닿지 못했어요."}; }
+  };
+  if (far) {
+    set.innerHTML = `<div>폰·다른 기기 연결<small>지금 이 화면은 '${E(far.이름)}'에서 대표 PC 의 구름에 붙어 보고 있어요. 같은 대화가 그대로 보여요.<br>`
+      + `기기를 붙이거나 끊는 일, AI 연결, 메일·로그인처럼 비밀번호나 열쇠를 넣는 일, 지우는 일은 구름이 켜져 있는 PC(대표 PC) 화면에서 해 주세요.</small></div>`;
+    window.phoneDevs = async () => {};
+    return;
+  }
+  set.innerHTML = `<div>폰·다른 기기 연결<small>내 폰이나 내 다른 PC 를 이 PC 의 구름에 붙여 같은 화면·같은 대화를 써요. 만든 곳의 서버를 거치지 않고 이 PC 와 바로 이어져요.<br>`
+    + `그래서 이 PC 와 구름이 켜져 있어야 쓸 수 있고, 폰 알림은 폰의 구름 앱이 켜져 있을 때만 와요.</small></div>`
+    + `<label class="gate-row"><input type="checkbox" id="gateOn"><span>폰·다른 기기 연결 켜기<small>같은 집 공유기(와이파이·랜선)에 물린 기기만 붙을 수 있어요.</small></span></label>`
+    + `<label class="gate-row"><input type="checkbox" id="gateFar"><span>집 밖에서도 쓰기<small>내 테일스케일(Tailscale) 계정으로 이어요. 공유기 포트는 열지 않아요.</small></span></label>`
+    + `<div id="gateSt" class="qr-sub"></div>`
+    + `<div class="ai-btns"><button class="sbtn" type="button" id="phoneQrBtn">QR 띄우기</button></div>`
+    + `<div id="phoneQrBox" class="qr-box" hidden></div><div id="phoneDevs"></div>`;
+  const 권한말 = {보기: "보기만", 대화: "대화까지", 확인: "확인 단추까지"};
+  let timer = null, until = 0;
+  const stop = () => { if (timer) clearInterval(timer); timer = null; };
+
+  function show(s) {
+    if (!s) return;
+    el("gateOn").checked = !!s.켜짐; el("gateFar").checked = !!s.밖에서; el("gateFar").disabled = !s.켜짐; el("phoneQrBtn").disabled = !s.듣는중;
+    let t = "";
+    if (s.오류) t = `<span class="ai-st bad">${E(s.오류)}</span>`;
+    else if (!s.켜짐) t = "꺼져 있어요. 켜기 전에는 이 PC 밖에서 구름에 닿는 길이 없어요.";
+    else {
+      t = `켜져 있어요(포트 ${E(s.포트)}). 폰이 못 붙으면 윈도우 방화벽이 막는 거예요 — 구름 폴더의 '기기연결_방화벽_열기.bat' 을 한 번 실행해 주세요(개인 네트워크에서 이 포트 하나만 열어요).`;
+      if (s.밖에서) t += "<br>" + (!s.테일깔림 ? `집 밖에서 쓰려면 이 PC 와 폰에 테일스케일을 깔고 같은 계정으로 로그인해 주세요. 구름이 대신 깔지는 않아요. <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">공식 설치 안내 열기</a>`
+        : !s.테일주소있음 ? "테일스케일이 꺼져 있거나 로그인 전이에요. 켜고 로그인하면 스스로 이어져요."
+        : "집 밖에서도 붙을 수 있어요(폰에도 테일스케일이 켜져 있어야 해요). 폰은 다음에 붙을 때 밖 주소를 스스로 배워요.");
+    }
+    el("gateSt").innerHTML = t;
+  }
+  const load = async () => show(await get("/api/gate/state"));
+  el("gateOn").onchange = async () => { el("gateSt").textContent = "바꾸는 중…"; const r = await post("/api/gate/set", {켜기: el("gateOn").checked}); show(r); if (!el("gateOn").checked) { stop(); el("phoneQrBox").hidden = true; } window.phoneDevs(); };
+  el("gateFar").onchange = async () => { el("gateSt").textContent = "바꾸는 중…"; show(await post("/api/gate/set", {밖에서: el("gateFar").checked})); };
+
+  window.phoneDevs = async function () {
+    load();
+    const box = el("phoneDevs"), d = await get("/api/phone/devices"), xs = d && d.기기;
+    if (!xs) { box.innerHTML = ""; return; }
+    box.innerHTML = xs.length ? '<div class="qr-sub" style="margin-top:10px">붙어 있는 기기</div>' + xs.map((x) => `<div class="ai-item"><div>${E(x.이름 || "기기")} <small>${x.종류 === "PC" ? "다른 PC" : "폰"} · 붙인 때 ${E(x.등록 || "-")} · 마지막 ${E(x.마지막 || "아직 없음")}</small></div>`
+      + `<div class="ai-btns"><select class="gate-perm" data-dev="${E(x.기기)}" title="이 기기가 할 수 있는 일">${Object.keys(권한말).map((k) => `<option value="${k}"${k === x.권한 ? " selected" : ""}>${권한말[k]}</option>`).join("")}</select>`
+      + `<button class="sbtn" type="button" data-del="${E(x.기기)}" data-name="${E(x.이름 || "기기")}">끊기</button></div></div>`).join("")
+      : '<div class="qr-sub" style="margin-top:8px">붙어 있는 기기가 아직 없어요.</div>';
+    box.querySelectorAll("select.gate-perm").forEach((s) => { s.onchange = async () => { await post("/api/gate/perm", {device: s.dataset.dev, 권한: s.value}); window.phoneDevs(); }; });
+    box.querySelectorAll("[data-del]").forEach((b) => { b.onclick = async () => {
+      if (!confirm(`'${b.dataset.name}' 을(를) 끊을까요? 그 기기는 QR 로 다시 붙여야 해요.`)) return;
+      await post("/api/phone/remove", {device: b.dataset.del}); window.phoneDevs();
+    }; });
+  };
+
+  el("phoneQrBtn").onclick = async () => {
+    stop();
+    const box = el("phoneQrBox"); box.hidden = false; box.innerHTML = '<div class="qr-sub">QR 만드는 중…</div>';
+    const r = await post("/api/phone/qr", {});
+    if (!r.ok) { box.innerHTML = `<div class="ai-st bad">${E(r.오류 || "QR 을 만들지 못했어요.")}</div>`; return; }
+    until = Date.now() + (r.분 || 10) * 60000;
+    box.innerHTML = `${r.svg}<div class="qr-sub" id="qrLeft"></div><div class="qr-sub" id="qrWait"></div>`
+      + `<div class="qr-sub">폰: 구름 앱의 [QR 찍어서 연결]로 이 QR 을 찍으세요. 그다음 이 PC 화면에 뜨는 카드에서 [붙이기]를 눌러야 붙어요.<br>`
+      + `다른 PC: 그 PC 의 구름에서 '대표 PC 에 붙어서 쓰기'를 고르고 아래 연결 글을 붙여 넣으세요.<br>새 QR 을 띄우면 앞의 QR 은 못 써요. ${E(r.주소)}</div>`
+      + `<div class="ai-btns" style="justify-content:center"><button class="sbtn" type="button" id="qrCopy">연결 글 복사(다른 PC 용)</button></div>`;
+    el("qrCopy").onclick = async () => { try { await navigator.clipboard.writeText(r.링크); el("qrCopy").textContent = "복사했어요 — 10분 안에 한 번만 쓸 수 있어요"; } catch (_) { el("qrCopy").textContent = "복사하지 못했어요"; } };
+    const tick = async () => {
+      const left = Math.max(0, Math.round((until - Date.now()) / 1000)), e = el("qrLeft");
+      if (e) e.textContent = left ? `${Math.floor(left / 60)}분 ${left % 60}초 동안 쓸 수 있어요` : "시간이 지났어요 — QR 을 다시 띄워 주세요";
+      if (!left) { stop(); const g = box.querySelector("svg"); if (g) g.style.opacity = ".25"; return; }
+      const st = await get("/api/phone/qr/status");
+      if (st && st.연결) { stop(); box.innerHTML = `<div class="qr-ok">✓ ${E(st.연결.이름 || "기기")} 붙었어요</div>`; window.phoneDevs(); return; }
+      const w = el("qrWait"), x = st && st.기다림 && st.기다림[0];
+      if (!w) return;
+      if (!x) { w.innerHTML = ""; w.dataset.c = ""; return; }
+      if (w.dataset.c === x.카드) return;
+      // 대화 화면의 '새 기기 붙이기' 카드와 같은 카드 — 설정 화면을 보고 있어도 여기서 바로 누를 수 있게(이 PC 화면에서만 보임)
+      w.dataset.c = x.카드;
+      w.innerHTML = `<div class="gate-ask"><b>'${E(x.이름)}' (${x.종류 === "PC" ? "다른 PC" : "폰"}) 이(가) 붙으려고 해요.</b><br>지금 내가 붙이려던 기기가 맞으면 [붙이기]를 눌러 주세요.`
+        + `<div class="ai-btns" style="justify-content:center"><button class="sbtn" type="button" data-a="1">붙이기</button><button class="sbtn" type="button" data-a="0">거절</button></div></div>`;
+      w.querySelectorAll("button").forEach((b) => { b.onclick = async () => {
+        w.querySelectorAll("button").forEach((y) => { y.disabled = true; });
+        await post("/api/kbs/card/act", {id: x.카드, 동작: "답", 허락: b.dataset.a === "1"});
+        if (b.dataset.a !== "1") { w.innerHTML = "붙이지 않았어요."; }
+        tick();
+      }; });
+    };
+    tick(); timer = setInterval(tick, 2000);
+  };
+  load();
+})();

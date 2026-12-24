@@ -3,13 +3,18 @@
 보는 것: 켜짐 · AI 없을 때 안내 · 주소로 AI 찾기(IP 만 넣기·까닭 한 줄·대화 길이) · AI 연결 · 글 대화 · 생각 글 걸러내기 · 연결 부탁을 코드가 알아듣기 · 지어낸 '연결했다' 바로잡기 ·
         가짜 구글 로그인 · 일정 읽기 · 일정이 막는 AI 로 안 나가기(문·도구 둘 다) · 기록 파일에 일정 없음 · 일정 넣기 확인 카드 · 끊기 · 다른 곳에서 온 요청 거절"""
 import datetime
+import hashlib
+import http.client
 import io
 import json
 import os
 import re
+import socket
+import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -24,6 +29,7 @@ P_BODY, P_AI, P_GEM, P_GOOGLE = 29120, 29121, 29122, 29123
 P_SHORT, P_OVER, P_TIGHT, P_KEY, P_DEAD = 29124, 29125, 29126, 29127, 29129
 P_OUT, P_LACK = 29128, 29130
 P_IMAP, P_SMTP = 29132, 29133
+P_GATE = 29134
 BASE = f"http://127.0.0.1:{P_BODY}"
 DATA = os.path.join(WORK, "data")
 SENT, SENT_GEM, GLOG, OUTLOG = (os.path.join(WORK, n) for n in ("sent.jsonl", "sent_gem.jsonl", "google.log", "outside.jsonl"))
@@ -36,6 +42,8 @@ ENV["GUREUM_FAKE_GPU"] = "none"                # 그래픽카드가 없는 PC �
 ENV["GUREUM_NO_OPEN"] = "1"                    # 브라우저·파일 탐색기를 열지 않음
 ENV["GUREUM_SCAN_PORTS"] = str(P_AI)            # '흔한 포트' 대신 시험 포트 하나만(이 PC 의 다른 프로그램을 건드리지 않게)
 ENV["GAJJA_MAIL"] = f"{P_IMAP},{P_SMTP}"        # 메일은 가짜 메일 서버로만(본체_가짜바깥.py 가 길을 바꿈)
+ENV["GAJJA_GATE"] = "1"                        # 기기 관문은 127.0.0.1 로만 열고 받음(본체_가짜바깥.py)
+ENV["GUREUM_GATE_PORT"] = str(P_GATE)
 ENV["GAJJA_BAKKAT_AI"] = os.path.join(WORK, "bakkat_ai.on")     # 이 파일이 있는 동안 시험 본체는 '지금 AI 가 이 PC 밖'이라고 봄
 procs, results = [], []
 SECRET_WORD = "가상비밀검진"
@@ -67,11 +75,38 @@ def check(name, ok, note=""):
     print(("  통과  " if ok else "  실패  ") + name + (f" — {note}" if note else ""), flush=True)
 
 
-def say(text, wait=40, files=None):
-    """글(과 파일 id)을 보내고 차례가 끝날 때까지의 사건을 모음 → (구름이 한 말, 사건들)"""
+def gate(method, path, body=None, me=None, fp=None, host=None):
+    """가짜 기기(폰·다른 PC) — 기기 관문에 HTTPS 로, QR 로 받은 지문과 같은 인증서일 때만 말을 건다 → (상태, 답)"""
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    c = http.client.HTTPSConnection("127.0.0.1", P_GATE, context=ctx, timeout=40)
+    try:
+        c.connect()
+        if fp is not None and hashlib.sha256(c.sock.getpeercert(True)).hexdigest() != fp:
+            return 0, {"오류": "지문 다름"}
+        h = {"Host": host or f"127.0.0.1:{P_GATE}", **(me or {})}
+        data = None
+        if body is not None:
+            data, h["Content-Type"] = json.dumps(body, ensure_ascii=False).encode("utf-8"), "application/json"
+        c.request(method, path, body=data, headers=h)
+        r = c.getresponse()
+        raw = r.read()
+        try:
+            got = json.loads(raw.decode("utf-8"))
+            return r.status, got if isinstance(got, dict) else {"값": got}
+        except ValueError:
+            return r.status, {"글": raw.decode("utf-8", "replace")}
+    except OSError as e:
+        return -1, {"오류": type(e).__name__}
+    finally:
+        c.close()
+
+
+def say(text, wait=40, files=None, via=None):
+    """글(과 파일 id)을 보내고 차례가 끝날 때까지의 사건을 모음 → (구름이 한 말, 사건들). via = 붙은 기기로 보낼 때의 보내기 함수"""
     _c, st = call("/api/textchat/status")
     after = st.get("번호", 0)
-    _c, r = call("/api/textchat/send", {"text": text, **({"files": files} if files else {})})
+    _c, r = (via or (lambda b: call("/api/textchat/send", b)))({"text": text, **({"files": files} if files else {})})
     if not r.get("ok"):
         return "(보내기 실패: " + str(r.get("말")) + ")", []
     evs, t0, started = [], time.time(), False
@@ -86,10 +121,10 @@ def say(text, wait=40, files=None):
     return " ".join(e.get("text", "") for e in evs if e.get("type") == "bot"), evs
 
 
-def tool(name, **args):
+def tool(name, _via=None, **args):
     """가짜 AI 에게 그 도구를 부르게 함 → (도구가 AI 에게 돌려준 결과 글, 사건들)"""
     n0 = len(lines(SENT))
-    said, evs = say(f"도구:{name} " + json.dumps(args, ensure_ascii=False), wait=60)
+    said, evs = say(f"도구:{name} " + json.dumps(args, ensure_ascii=False), wait=60, via=_via)
     got = next((str(m.get("content")) for x in reversed(lines(SENT)[n0:]) for m in reversed(x["messages"]) if m["role"] == "tool"), None)
     return (got if got is not None else "(도구 결과 없음) " + said), evs
 
@@ -524,6 +559,117 @@ def main():
     check("메일 옮기기: '옮기지 마' → 안 옮김", "옮기지 않았어요" in said and len(mlog("옮김")) == 1, said[:60])
     body_log = open(os.path.join(WORK, "body.log"), encoding="utf-8", errors="ignore").read()
     check("메일: 본체 기록에 메일 주소·제목·본문이 없음(통 수·결과만)", "메일 보냄" in body_log and all(x not in body_log for x in ("sample-mail", "가상 회의", "kkoeneun", "계정 확인이", MAIL_PW)))
+    print("[5-1c] 폰·다른 기기 연결 — 기기 관문(이 PC 안 127.0.0.1 로만 · 가짜 기기 둘)")
+
+    def listening():
+        k = socket.socket()
+        k.settimeout(2)
+        try:
+            return k.connect_ex(("127.0.0.1", P_GATE)) == 0
+        finally:
+            k.close()
+
+    c, st = call("/api/gate/state")
+    pan = urllib.request.urlopen(BASE + "/api/pan.js", timeout=10).read().decode("utf-8")
+    check("기기 연결: 기본은 꺼짐 — 듣는 문 없음 · QR 도 안 나옴", st.get("켜짐") is False and st.get("듣는중") is False and not listening()
+          and call("/api/phone/qr", {})[1].get("ok") is False, str(st)[:120])
+    c, st = call("/api/gate/set", {"켜기": True})
+    gdir = os.path.join(DATA, "기기관문")
+    keypem = open(os.path.join(gdir, "관문.key"), "rb").read() if os.path.isfile(os.path.join(gdir, "관문.key")) else b""
+    check("기기 연결: 켜면 정한 주소·포트 하나로만 듣고, 열쇠 파일은 암호로 잠겨 있음(암호는 윈도우 보호 저장소)", st.get("ok") and st.get("듣는중") and st.get("주소수") == 1 and st.get("포트") == P_GATE and listening()
+          and b"ENCRYPTED PRIVATE KEY" in keypem and os.path.isfile(os.path.join(gdir, "관문암호.잠금")) and st.get("밖에서") is False, str(st)[:160])
+    c, qr = call("/api/phone/qr", {})
+    link = urllib.parse.parse_qs(urllib.parse.urlsplit(qr.get("링크", "")).query)
+    fp = (link.get("f") or [""])[0]
+    check("기기 연결: QR 에 주소·포트·한 번 쓰는 코드·인증서 지문 · 바깥 주소 0", qr.get("ok") and qr["링크"].startswith("gureum://pair?v=2&") and link.get("h") == ["127.0.0.1"] and link.get("p") == [str(P_GATE)]
+          and link.get("c") == [qr["코드"]] and len(qr["코드"]) == 8 and len(fp) == 64 and "<svg" in qr.get("svg", "") and "http" not in qr["링크"], qr.get("링크", "")[:60])
+    check("기기 연결: 지문이 다른 인증서에는 말을 걸지 않음(가짜 기기)", gate("GET", "/", fp="0" * 64)[0] == 0 and gate("GET", "/", fp=fp)[0] == 401)
+    c, r = gate("POST", "/gate/pair", {"code": "00000000" if qr["코드"] != "00000000" else "11111111", "name": "x"}, fp=fp)
+    check("기기 연결: 틀린 코드 → 거절 · 카드도 안 뜸", c == 403 and r.get("까닭") == "코드" and not waiting(), str(r)[:80])
+    c, r = gate("POST", "/gate/pair", {"code": qr["코드"], "name": "가상 폰", "kind": "폰"}, fp=fp)
+    w = waiting()
+    show = json.dumps(w[0] if w else {}, ensure_ascii=False)
+    check("기기 연결: 맞는 코드 → 이 PC 화면에 [붙이기]/[거절] 카드(단추로만) · 기기 이름·종류·주소 보임", c == 200 and r.get("ok") and len(w) == 1 and w[0]["허락"].get("네") == "붙이기" and w[0]["허락"].get("아니") == "거절"
+          and w[0].get("단추만") and all(x in show for x in ("가상 폰", "들어온 주소", "127.0.0.1")), show[:200])
+    c, wt = gate("POST", "/gate/pair/wait", {"대기": r.get("대기")}, fp=fp)
+    c2, devs = call("/api/phone/devices")
+    check("기기 연결: [붙이기] 전에는 열쇠를 주지 않음 · 기기 목록 0 · 같은 코드는 다시 못 씀", wt == {"ok": True, "상태": "기다림"} and devs.get("기기") == []
+          and gate("POST", "/gate/pair", {"code": qr["코드"], "name": "또"}, fp=fp)[0] == 403 and len(waiting()) == 1, str(wt)[:80])
+    said, _e = say("네 붙여 줘")
+    check("기기 연결: 글로 '네'라고 해도 붙지 않음(단추로만)", call("/api/phone/devices")[1].get("기기") == [] and len(waiting()) == 1, said[:80])
+    c, a = call("/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True})
+    c, got = gate("POST", "/gate/pair/wait", {"대기": r.get("대기")}, fp=fp)
+    me = {"X-Gureum-Device": got.get("기기", ""), "X-Gureum-Token": got.get("열쇠", "")}
+    c2, devs = call("/api/phone/devices")
+    check("기기 연결: 이 PC 에서 [붙이기] → 기기가 열쇠를 한 번 받음 · 목록에 1대(권한 '확인')", got.get("상태") == "붙음" and len(got.get("열쇠", "")) >= 40 and got.get("지문") == fp
+          and [(d["이름"], d["종류"], d["권한"]) for d in devs.get("기기") or []] == [("가상 폰", "폰", "확인")]
+          and gate("POST", "/gate/pair/wait", {"대기": r.get("대기")}, fp=fp)[1].get("상태") == "없음" and (call("/api/phone/qr/status")[1].get("연결") or {}).get("이름") == "가상 폰", str(a.get("한말"))[:80])
+    reg = open(os.path.join(gdir, "기기.json"), encoding="utf-8").read()
+    check("기기 연결: 이 PC 에는 열쇠의 해시만 남음", got.get("열쇠", "x") not in reg and hashlib.sha256(got.get("열쇠", "").encode()).hexdigest() in reg)
+    c, hello = gate("GET", "/gate/hello", me=me, fp=fp)
+    c2, gpan = gate("GET", "/api/pan.js", me=me, fp=fp)
+    c3, page = gate("GET", "/ui/index.html", me=me, fp=fp)
+    c4, hist = gate("GET", "/api/sync/history", me=me, fp=fp)
+    check("붙은 기기: 같은 화면·같은 대화를 받음 · 화면은 '붙은 기기'임을 앎", c == 200 and hello.get("주소들") == ["127.0.0.1"] and hello.get("권한") == "확인" and "data-far" in gpan.get("글", "") and "가상 폰" in gpan.get("글", "")
+          and "data-far" not in pan and c3 == 200 and "<html" in page.get("글", "").lower() and c4 == 200, str(hello)[:100])
+    blocked = [("POST", "/api/brains/save", {"종류": "로컬"}), ("POST", "/api/ui", {"두뇌": "x"}), ("POST", "/api/shutdown", {}), ("POST", "/api/phone/qr", {}), ("GET", "/api/phone/devices", None),
+               ("POST", "/api/gate/perm", {"device": got.get("기기"), "권한": "확인"}), ("POST", "/api/gate/set", {"밖에서": True}), ("POST", "/api/kbs/connect", {"id": "시험메일"}),
+               ("POST", "/api/memory/delete", {"id": "x"}), ("POST", "/api/workpc/delete", {}), ("POST", "/api/loginwin/open", {"id": "x"}), ("POST", "/api/phone/remove", {"device": got.get("기기")}),
+               ("POST", "/api/kbs/card/act", {"id": "k1", "동작": "로그인", "아이디": "a@mail.example", "비번": "x"})]
+    res = [(m, p, gate(m, p, b, me=me, fp=fp)) for m, p, b in blocked]
+    check("붙은 기기: AI 설정·끄기·새 기기·권한·비밀번호 넣기·지우기는 못 함(대표 PC 에서만)", all(c == 403 and r.get("대표PC만") for _m, _p, (c, r) in res) and call("/api/gate/state")[1].get("밖에서") is False
+          and len(call("/api/phone/devices")[1].get("기기") or []) == 1, str([(p, c) for _m, p, (c, _r) in res if c != 403])[:200])
+    gsend = lambda b: gate("POST", "/api/textchat/send", b, me=me, fp=fp)      # noqa: E731
+    n_sent = len(mlog("보냄"))
+    said, _e = tool("mail_send", _via=gsend, 받는사람=["gasang.kim@sample-mail.example"], 제목="가상 폰에서 보낸 메일", 본문="폰에서 부탁한 메일입니다.")
+    w = waiting()
+    show = json.dumps((w[0] if w else {}).get("자세히"), ensure_ascii=False)
+    check("붙은 기기가 시킨 일: 확인 카드에 어느 기기가 시켰는지 보임 · 아직 안 보냄", len(w) == 1 and '["시킨 기기", "가상 폰"]' in show and len(mlog("보냄")) == n_sent, show[:120])
+    # 둘째 기기(다른 PC)를 붙여, 두 기기가 같은 카드를 동시에 누름
+    c, qr2 = call("/api/phone/qr", {})
+    c, r2 = gate("POST", "/gate/pair", {"code": qr2["코드"], "name": "가상 노트북", "kind": "PC"}, fp=fp)
+    pc_card = [x for x in waiting() if x["허락"].get("네") == "붙이기"]
+    c, steal = gate("POST", "/api/kbs/card/act", {"id": pc_card[0]["id"], "동작": "답", "허락": True}, me=me, fp=fp)
+    check("붙은 기기: 새 기기 [붙이기]를 대신 누를 수 없음", c == 403 and steal.get("대표PC만") and len(call("/api/phone/devices")[1].get("기기") or []) == 1, str(steal)[:80])
+    call("/api/kbs/card/act", {"id": pc_card[0]["id"], "동작": "답", "허락": True})
+    c, got2 = gate("POST", "/gate/pair/wait", {"대기": r2.get("대기")}, fp=fp)
+    me2 = {"X-Gureum-Device": got2.get("기기", ""), "X-Gureum-Token": got2.get("열쇠", "")}
+    out = {}
+
+    def press(key, who):
+        out[key] = gate("POST", "/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True}, me=who, fp=fp)
+
+    ts = [threading.Thread(target=press, args=(k, who)) for k, who in (("폰", me), ("PC", me2))]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    time.sleep(1.5)
+    sent = mlog("보냄")
+    check("기기 둘이 같은 확인 카드를 동시에 눌러도 한 번만 실행(메일 1통)", got2.get("상태") == "붙음" and len(sent) == n_sent + 1 and sent[-1]["제목"] == "가상 폰에서 보낸 메일"
+          and sum(1 for _c, r in out.values() if "보냈어요" in str(r.get("한말"))) == 1, str({k: (c, str(r.get("한말") or r.get("오류"))[:30]) for k, (c, r) in out.items()}))
+    said, _e = tool("mail_send", 받는사람=["gasang.kim@sample-mail.example"], 제목="이 PC 에서 보낸 메일", 본문="이 PC 에서 부탁한 메일입니다.")
+    w = waiting()
+    check("이 PC 에서 시킨 일에는 '시킨 기기' 줄이 없음", len(w) == 1 and "시킨 기기" not in json.dumps(w[0].get("자세히"), ensure_ascii=False))
+    c, r = call("/api/gate/perm", {"device": got.get("기기"), "권한": "보기"})
+    c1, r1 = gsend({"text": "안녕"})
+    c2, r2b = gate("POST", "/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True}, me=me, fp=fp)
+    check("기기 권한 '보기만': 말 걸기·확인 단추가 막힘 · 보기는 됨", r.get("ok") and c1 == 403 and r1.get("까닭") == "권한" and c2 == 403 and len(mlog("보냄")) == n_sent + 1
+          and gate("GET", "/api/sync/history", me=me, fp=fp)[0] == 200, str((c1, c2)))
+    call("/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": False})
+    c, r = call("/api/phone/remove", {"device": got.get("기기")})
+    check("기기 끊기: 끊은 기기의 열쇠는 바로 못 씀 · 다른 기기는 그대로", r.get("ok") and gate("GET", "/api/status", me=me, fp=fp)[0] == 401 and gate("GET", "/api/status", me=me2, fp=fp)[0] == 200
+          and [d["이름"] for d in call("/api/phone/devices")[1].get("기기") or []] == ["가상 노트북"])
+    c, qr3 = call("/api/phone/qr", {})
+    c, r3 = gate("POST", "/gate/pair", {"code": qr3["코드"], "name": "모르는 폰"}, fp=fp)
+    no_card = [x for x in waiting() if x["허락"].get("네") == "붙이기"]
+    call("/api/kbs/card/act", {"id": no_card[0]["id"], "동작": "답", "허락": False})
+    c, got3 = gate("POST", "/gate/pair/wait", {"대기": r3.get("대기")}, fp=fp)
+    check("기기 연결: 이 PC 에서 [거절] → 열쇠 없음 · 목록 그대로", got3.get("상태") == "거절" and "열쇠" not in got3 and len(call("/api/phone/devices")[1].get("기기") or []) == 1, str(got3)[:80])
+    check("기기 관문: 다른 이름(Host)으로 온 요청은 거절", gate("GET", "/api/status", me=me2, fp=fp, host="nappeun.example")[0] == 403)
+    body_log = open(os.path.join(WORK, "body.log"), encoding="utf-8", errors="ignore").read()
+    check("기기 연결: 본체 기록에 열쇠·짝 코드가 없음", all(x and x not in body_log for x in (got.get("열쇠"), got2.get("열쇠"), qr["코드"], qr2["코드"], qr3["코드"])) and "기기 관문 열림" in body_log)
+    c, st = call("/api/gate/set", {"켜기": False})
+    check("기기 연결 끄기: 문이 닫힘 · 붙어 있던 기기도 못 들어옴", st.get("켜짐") is False and not listening() and gate("GET", "/api/status", me=me2, fp=fp)[0] == -1, str(st)[:100])
+
     said, _e = say("가상 메일 연결 끊어 줘")
     check("메일 끊기: 확인 카드 먼저(아직 저장값 있음)", "확인 카드를 띄웠어요" in said and "메일계정.json.보호" in os.listdir(DATA), said[:70])
     said, _e = say("네")

@@ -24,6 +24,14 @@
 | Pillow | 그림 줄이기 | MIT-CMU(HPND) | |
 
 
+### 파일째 들어 있는 부품
+
+| 파일 | 쓰는 곳 | 사용권 | 비고 |
+|---|---|---|---|
+| `qrcodegen.py` (QR Code generator library, Project Nayuki) | 폰·다른 기기 연결의 QR 그림 | MIT | 파일 머리의 저작권·사용권 글을 그대로 둠. 고치지 않음 |
+
+폰·다른 기기 연결의 인증서·열쇠는 `cryptography`(Apache-2.0 또는 BSD-3-Clause)로 만듭니다 — 배포 꾸러미에 함께 넣을 때 위 표에 적을 것.
+
 ## 1-2. 묶지 않는 선택 부품
 
 | 부품 | 쓰는 곳 | 사용권 | 비고 |

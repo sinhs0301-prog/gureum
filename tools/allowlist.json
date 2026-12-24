@@ -24,7 +24,7 @@
       "path": "NOTICE_초안.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "b84dfe60cfb174f767a2c8e432bee71b58a8ada29aa98cf17043e2b137c65349",
+      "sha256": "95453a69aee8b3d6473fb3b3327421de4e19f14e3cbb0b8f669364a702092b37",
       "exceptions": [
         {
           "line": null,
@@ -37,7 +37,13 @@
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "4aee30ce88b8ec46db8ac296d1e41277de0f8680e1fa743cfb5c133a5ded86ca"
+      "sha256": "ba045588cef25f806f0da578c4c5e714d23a98eb647ca7ab3b286d573db3a583"
+    },
+    {
+      "path": "qrcodegen.py",
+      "origin": "gureum:qrcodegen.py",
+      "treatment": "copy",
+      "sha256": "b089855caf16185c61421ea4927c1b213cf9468940d71fa8ab11ef83662dcc84"
     },
     {
       "path": "tools/allowlist.json",
@@ -62,7 +68,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "bf281b7980c6513d3b24e95e60e8381da151f9d5fb0437c694ab09da17ba67b4"
+      "sha256": "ecdfe8532a3036b22584eb299f6ac15715a421f69bbfb65ffd3cf067b7e5834e"
     },
     {
       "path": "가림.py",
@@ -80,7 +86,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "8ffd5410fc8264e2fb8a5b85bc57dba5b531eeb7eaeae9f9f265daf6fa1c2739"
+      "sha256": "cb1fad13de3e9547971af86221f485d53356db77a026a08f88b5f82254f6699f"
     },
     {
       "path": "글답꼴.py",
@@ -93,6 +99,24 @@
       "origin": "gureum:글대화.py",
       "treatment": "modified",
       "sha256": "535adb488af62cdd1fe4dea4cb71938beb42852922d9eef7c758c9751d916fd6"
+    },
+    {
+      "path": "기기관문.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "b9f611d7a4396629c70c5e312669689d67b39c21cfa1a7fb04d34ae4537620c2"
+    },
+    {
+      "path": "기기연결_방화벽_닫기.bat",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "7bd79c21cdfdafca7cfe44dbe9c8153708996f0ed5637f048c18002960467c4d"
+    },
+    {
+      "path": "기기연결_방화벽_열기.bat",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "7b5c84fd15ba45e06680c7f3a270f805647fd49a26316a482668c35e4fe775bf"
     },
     {
       "path": "기기연동.py",
@@ -158,7 +182,7 @@
       "path": "배포전_확인목록.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "23a66e5c27fbc668454655ee913ea9f374db4b09552e6c1508099fec5d7305e9"
+      "sha256": "2ee3243fd4f119cc606de9c3bb0542472195b428547238481c8fd80e70e368e9"
     },
     {
       "path": "보호저장.py",
@@ -182,7 +206,7 @@
       "path": "설정_기본.json",
       "origin": "new",
       "treatment": "new",
-      "sha256": "74c9b423a7c9b7c6cce8b6c7f1fa56215f4c243abca782308137cfb94c0f3abc",
+      "sha256": "16e77b528e4e64eb14f190c3734554e18c1894aff0d5f541316daedaa165d47d",
       "exceptions": [
         {
           "line": null,
@@ -198,10 +222,16 @@
       "sha256": "e56cb469739745364679796b7de02a46f471b3d2c019a59c2ac3724530e809cc"
     },
     {
+      "path": "시험/test_기기관문.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "515056d4df4e841482154fe2565e8c6f2962210394cb9485651ac08ce0b1a40d"
+    },
+    {
       "path": "시험/test_매장낱말.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "145eace1277b1b99c03d614ecfb025727e819749ec09e6d6b5638bfa27d270a9"
+      "sha256": "0a33184aedfe786dfce545e574564d390d40eb157edfb6a14e4e011d377badc7"
     },
     {
       "path": "시험/test_메일.py",
@@ -322,7 +352,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "5eaa23e480a76746b8fc543310b7c0c0e9584daae5ce3c6230363ef20cd961ab",
+      "sha256": "09e158190392f3552924f0fe10d418eccc020d30f528f86ac1d7f2011f7ad269",
       "exceptions": [
         {
           "line": null,
@@ -340,7 +370,7 @@
       "path": "시험/본체_가짜바깥.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "2e92f8bfa65b6aeb3dba2d6e89f84b3ad4b1d8da0707dc5e19159e5ddd6ff3ae"
+      "sha256": "42503088633bc15bb60eaabebb3eaa51ab53006ce655f9632f458ba281e6325b"
     },
     {
       "path": "시험/본체_가짜작업PC.py",
@@ -358,7 +388,7 @@
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "fa7e2d3e0bcee2f695cdd9c0a7948236f8b606b41480580c6e9683bbf73fdf14"
+      "sha256": "f125e04271aa028f67885b2884c0eb80d77bfa3eb369cf6b7982ed6db1aa9b0f"
     },
     {
       "path": "안전값.py",
@@ -499,13 +529,13 @@
       "path": "화면/공개판.css",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c57662f0c80fc77a392db6cddd908099b6aab2396e3e0a9fa1dfe897efa636a9"
+      "sha256": "f0ff9af0be06c75341337953fee760b4c4ed40a51a70b045adb849489cb361be"
     },
     {
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "26aa1098170e053e10e905d453419740e595b02fa136c164e823f701bdbb32c7",
+      "sha256": "580fbabe758404e1ab294ed6be0cf8e719d035d3d29b51ff69f28bc3cbe8aeef",
       "exceptions": [
         {
           "line": null,
@@ -524,7 +554,7 @@
       "path": "확인문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "b847b98220606f5a339d46642335631c4b1ab4365e0672362a791ef12014cfb3"
+      "sha256": "44ab91195acf6346c0825d9daa73cb81a8f62dc208f14ff5d32f5350bc2b2067"
     },
     {
       "path": "환율.py",

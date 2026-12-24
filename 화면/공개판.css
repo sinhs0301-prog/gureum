@@ -113,3 +113,14 @@ body:not(.light) #gwork em.gw-ok, body:not(.light) #gwork .gw-steps li.done i { 
 #glogin .gl-screen:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 #glogin #glKeys { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
 body:not(.light) #glogin .gl-site em.gw-ok { color: #6FD3A0; }
+
+/* 폰·다른 기기 연결(설정) */
+#phoneSet .gate-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; font-size: 14px; cursor: pointer; }
+#phoneSet .gate-row input { margin-top: 3px; flex-shrink: 0; }
+#phoneSet .gate-row small { display: block; color: var(--muted); font-size: 12px; }
+#phoneSet #gateSt { margin-top: 8px; line-height: 1.5; }
+#phoneSet .gate-perm { font: inherit; font-size: 13px; padding: 5px 6px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; }
+#phoneSet .gate-perm option { color: #222; }
+/* 붙은 기기(폰·다른 PC)의 화면에서는 대표 PC 에서만 되는 설정 구역을 가린다(관문도 그 길을 막는다) */
+html[data-far] :is(#aiSet, .set:has(#kcSites), .set:has(#kcLogins), .set:has(#kcSocials), .set:has(#kcProf), .set:has(#workPcBtn), #off) { display: none !important; }
+#phoneSet .gate-ask { margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--fg, inherit); line-height: 1.5; }
