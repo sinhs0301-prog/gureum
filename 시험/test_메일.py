@@ -8,6 +8,7 @@ import datetime
 import email
 import email.header
 import imaplib
+import json
 import os
 import shutil
 import smtplib
@@ -333,19 +334,28 @@ def test_tls_is_checked_and_table_is_safe():
     assert 메일.주소다듬기("네이버메일", " Gasang ").split("@") == ["gasang", "naver.com"]      # 아이디만 넣으면 그 회사 주소로
 
 
-def test_outside_ai_notice_once():
-    kinds = {"로컬": "내 PC·내부망 AI(OpenAI 호환 주소)", "키_클로드": "Claude — API 키"}
+def test_outside_ai_must_be_allowed_first():
+    kinds = {"로컬": "내 PC·내부망 AI(OpenAI 호환 주소)", "키_클로드": "Claude — API 키", "키_지피티": "GPT — API 키"}
     안 = [{"종류": "로컬", "주소": "http://127.0.0.1:8080/v1"}, {"종류": "로컬", "주소": "localhost:1234"}, {"종류": "로컬", "주소": "http://192.168.1.20:8000/v1"},
          {"종류": "로컬", "주소": "http://gasang-pc:8000/v1"}, {"종류": "로컬", "주소": "http://gasang.local/v1"}, {}, None]
     assert [메일.바깥AI(b, kinds) for b in 안] == [""] * len(안)
     assert 메일.바깥AI({"종류": "키_클로드", "주소": ""}, kinds) == "Claude"
-    assert 메일.바깥AI({"종류": "로컬", "주소": "https://ai.gasang-cloud.example/v1"}, kinds) == "이 PC 밖에 있는 AI 서버"
-    assert 메일.바깥AI({"종류": "로컬", "주소": "http://93.184.216.34:8000/v1"}, kinds) == "이 PC 밖에 있는 AI 서버"
+    assert 메일.바깥곳({"종류": "로컬", "주소": "https://ai.gasang-cloud.example/v1"}, kinds) == ("서버:ai.gasang-cloud.example", "이 PC 밖의 AI 서버(ai.gasang-cloud.example)")
+    assert 메일.바깥곳({"종류": "로컬", "주소": "http://93.184.216.34:8000/v1"}, kinds)[0] == "서버:93.184.216.34"
+    클로드, 지피티 = {"종류": "키_클로드"}, {"종류": "키_지피티"}
     with 판(연결=False):
-        assert 메일.바깥알림({"종류": "로컬", "주소": "http://127.0.0.1:8080/v1"}, kinds) is None and os.listdir(DATA) == []
-        t = 메일.바깥알림({"종류": "키_클로드"}, kinds)
-        assert t and "Claude" in t and "그 회사(서버)로 전해져요" in t and "한 번만" in t, t
-        assert 메일.바깥알림({"종류": "키_클로드"}, kinds) is None              # 두 번째부터는 알리지 않음
+        assert all(메일.읽기전물을것(b, kinds) is None for b in 안) and os.listdir(DATA) == []      # 이 PC·집 안의 AI 면 묻지 않음(적는 것도 없음)
+        assert 메일.읽기전물을것(클로드, kinds) == ("종류:키_클로드", "Claude")
+        assert 메일.읽기전물을것(클로드, kinds) == ("종류:키_클로드", "Claude") and os.listdir(DATA) == []   # 묻기만 해서는 허락이 생기지 않음
+        메일.읽기허락("종류:키_클로드", "Claude")
+        assert 메일.읽기전물을것(클로드, kinds) is None
+        assert 메일.읽기전물을것(지피티, kinds) == ("종류:키_지피티", "GPT")                          # 다른 회사로 바뀌면 다시 물음
+        메일.읽기허락("종류:키_지피티", "GPT")
+        assert 메일.읽기전물을것(지피티, kinds) is None and 메일.읽기전물을것(클로드, kinds) is not None  # 돌아가도 다시 물음(마지막으로 허락한 곳만)
+        saved = json.load(open(os.path.join(DATA, "메일허락.json"), encoding="utf-8"))
+        assert sorted(saved) == ["곳", "이름", "허락한때"], saved
+        open(os.path.join(DATA, "메일허락.json"), "w").write("{깨진 글")
+        assert 메일.읽기전물을것(지피티, kinds) is not None                                          # 파일이 깨졌으면 허락 안 한 것으로
 
 
 if __name__ == "__main__":

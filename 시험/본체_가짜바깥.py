@@ -82,8 +82,15 @@ if os.environ.get("GAJJA_MAIL"):            # "IMAP 포트,SMTP 포트" — 메�
     메일.잇기_imap = lambda host, port: imaplib.IMAP4("127.0.0.1", _ip, timeout=10)
     메일.잇기_smtp = lambda host, port, 방식: smtplib.SMTP("127.0.0.1", _sp, timeout=10)
     메일.보낸함기다림 = 0.5
-    _안인가, _표시 = 메일.바깥AI, os.environ.get("GAJJA_BAKKAT_AI")   # 이 파일이 있는 동안만 '지금 AI 가 이 PC 밖에 있다'고 답함(알림이 한 번만 뜨는지 보려고)
-    메일.바깥AI = lambda b, *a: "가상 클라우드" if _표시 and os.path.isfile(_표시) else _안인가(b, *a)
+    _안인가, _표시 = 메일.바깥곳, os.environ.get("GAJJA_BAKKAT_AI")   # 이 파일이 있는 동안만 '지금 AI 가 이 PC 밖(파일에 적힌 이름의 회사)'이라고 답함(읽기 전에 묻는지 보려고)
+
+    def _밖인척(b, *a):
+        if _표시 and os.path.isfile(_표시):
+            name = open(_표시, encoding="utf-8").read().strip() or "가상 클라우드"
+            return "종류:" + name, name
+        return _안인가(b, *a)
+
+    메일.바깥곳 = _밖인척
 
 import 구름_본체  # noqa: E402
 

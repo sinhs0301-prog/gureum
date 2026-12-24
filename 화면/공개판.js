@@ -379,3 +379,14 @@
   setInterval(() => { if (G.wrap && eng.S.ui && eng.S.ui["두뇌"]) close(true); }, 800);
   check();
 })();
+
+// 아래에 붙는 카드 칸이 커지거나 사라지면 대화 칸 높이가 바뀐다. 맨 아래를 보고 있었으면 계속 맨 아래를 보게 한다
+// (안 그러면 카드가 뜨는 순간 마지막 말이 가려지고, [네] 뒤의 결과 말도 스크롤해야 보인다).
+(function () {
+  const m = document.getElementById("msgs");
+  if (!m || !window.ResizeObserver) return;
+  let near = true, h = m.clientHeight;
+  // 높이가 막 바뀐 참(아직 아래 ResizeObserver 가 돌기 전)에 온 스크롤 알림은 세지 않는다 — 그때 잰 값은 '카드가 떠서 가려진' 값이라 맨 아래가 아닌 것으로 잘못 본다
+  m.addEventListener("scroll", () => { if (m.clientHeight === h) near = m.scrollHeight - m.scrollTop - m.clientHeight < 80; }, {passive: true});
+  new ResizeObserver(() => { if (m.clientHeight === h) return; h = m.clientHeight; if (near) m.scrollTop = m.scrollHeight; }).observe(m);
+})();

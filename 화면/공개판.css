@@ -67,7 +67,10 @@ body.light .kc .prot, body.light .kc .exp { opacity: .72; }
 .kc .kcdetail > div { display: flex; gap: 8px; margin: 2px 0; }
 .kc .kcdetail > div b { flex: 0 0 6.2em; font-weight: 600; opacity: .75; }
 .kc .kcdetail > div span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.kc .kcdetail pre { margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed rgba(127,127,127,.4); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; max-height: 30vh; overflow-y: auto; }
+.kc .kcdetail pre { margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed rgba(127,127,127,.4); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; max-height: 20vh; overflow-y: auto; }
+/* 보여 줄 것이 있는 확인 카드(메일 보내기 등)와 값을 넣는 메일 연결 카드: 아래 붙은 칸을 넉넉히 키워 받는 사람·본문·단추가 한눈에 보이게. 긴 본문만 그 안에서 스크롤하고, 물음과 단추는 늘 아래에 붙어 보임 */
+#kcPin:has(.kcdetail), #kcPin:has(.kcbig) { max-height: min(72vh, 680px); }
+#kcPin .kc:has(.kcdetail) .kcask { position: sticky; bottom: 0; z-index: 1; margin: 0 -4px; padding: 8px 4px 4px; background: inherit; border-top: 1px solid rgba(127,127,127,.22); margin-top: 6px; }
 .kc .kcwarn { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(214,138,0,.16); border: 1px solid rgba(214,138,0,.55); font-size: 13.5px; line-height: 1.45; }
 body.light .kc .kcwarn { color: #6B4500; }
 .kc .kcbig { margin: 6px 0 4px; font-size: 16px; font-weight: 700; line-height: 1.4; }

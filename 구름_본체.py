@@ -821,12 +821,27 @@ def 도구붙이기(llm, state, std_tools):
         _메일도구(reg, state)
 
 
-def _메일알림(state):
-    """지금 연결한 AI 가 이 PC·집 안에 있지 않으면, 메일을 처음 읽을 때 한 번 알린다(그 뒤로는 알리지 않음)."""
-    t = 메일.바깥알림(지금두뇌()[1], 내두뇌.KINDS, 주소찾기.이PC)
-    if t:
-        state.event("bot", text=t + "\n\n")
-        logger.info("메일 내용이 바깥 AI 로 간다는 알림을 한 번 보여 줌")
+def _메일읽기전(state):
+    """지금 연결한 AI 가 이 PC·집 안에 있지 않으면, 메일을 읽기 전에 사용자에게 단추로 묻는다(그 회사로 메일 내용이 나가므로).
+    → None(읽어도 됨) 또는 AI 에게 돌려줄 결과(아직 읽지 않음). 허락은 카드 단추로만 받고, AI 가 다른 회사로 바뀌면 다시 묻는다."""
+    need = 메일.읽기전물을것(지금두뇌()[1], 내두뇌.KINDS, 주소찾기.이PC)
+    if need is None:
+        return None
+    key, name = need
+
+    async def run():
+        await asyncio.to_thread(메일.읽기허락, key, name)
+        logger.info("메일 내용을 바깥 AI 에게 보여 줘도 된다고 사용자가 허락함")
+        return "알겠어요. 이제 메일을 읽어 드릴 수 있어요. 방금 부탁을 한 번 더 말씀해 주세요."
+
+    return 확인문.띄우기(
+        state, "메일AI허락", "메일을 읽어서 이 AI 에게 보여 줘도 될까요?", run, 제목="메일 읽기 전 확인",
+        안함말="알겠어요. 메일을 읽지 않았어요. 설정 → AI 모델에서 이 PC 안의 AI 를 고르면 메일 내용이 밖으로 나가지 않아요.",
+        자세히={"줄": [["지금 AI", name], ["나가는 것", "읽는 메일의 보낸 사람·받는 사람·제목·본문·첨부 이름"], ["안 나가는 것", "앱 비밀번호(이 PC 에만 잠가 둠)"]]},
+        주의=["지금 연결한 AI 는 이 PC 밖에 있어서, 메일을 읽으면 그 내용이 그 회사(서버)로 전해져요."],
+        단추=("읽어도 돼요", "아니요"), 단추만=True, 하나만=True,
+        말=f"메일을 아직 읽지 않았습니다. 지금 연결한 AI({name})가 이 PC 밖에 있어서, 메일 내용을 보여 줘도 되는지 사용자에게 묻는 카드를 띄웠습니다. "
+          "사용자가 카드에서 [읽어도 돼요]를 눌러야 읽을 수 있습니다. 그렇게만 짧게 알려 주세요. 메일 내용을 지어내지 마세요.")
 
 
 def _메일도구(reg, state):
@@ -867,12 +882,15 @@ def _메일도구(reg, state):
         if err:
             await params.result_callback(err)
             return
+        ask = _메일읽기전(state)
+        if ask:
+            await params.result_callback(ask)
+            return
         state.event("search", state="start", tool="mail_list", text=f"{메일.메일표[key]['이름']} 보는 중")
         r = await 해보기(params, 메일.목록, key, a.get("메일함") or "받은편지함", a.get("며칠") or 7, bool(a.get("안읽음만")), a.get("찾는말") or "")
         state.event("search", state="done" if r else "error", tool="mail_list")
         if r is None:
             return
-        _메일알림(state)
         logger.info(f"메일 목록 읽음: {key} · {len(r['메일'])}통")
         await params.result_callback({**r, "알림": 메일.자료말})
 
@@ -883,12 +901,15 @@ def _메일도구(reg, state):
 
     async def mail_read(params: FunctionCallParams):
         mid = str(params.arguments.get("메일id") or "")
+        ask = _메일읽기전(state)
+        if ask:
+            await params.result_callback(ask)
+            return
         state.event("search", state="start", tool="mail_read", text="메일 읽는 중")
         r = await 해보기(params, 메일.읽기, mid)
         state.event("search", state="done" if r else "error", tool="mail_read")
         if r is None:
             return
-        _메일알림(state)
         logger.info(f"메일 한 통 읽음: 글 {len(r['본문'])}자 · 첨부 {len(r['첨부'])}개")
         await params.result_callback(r)
 

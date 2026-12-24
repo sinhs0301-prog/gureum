@@ -112,34 +112,53 @@ def _쉬운말(ex, 무엇="메일 서버"):
     return f"메일 일을 하다가 문제가 생겼어요({type(ex).__name__})."
 
 
-# ---------------------------------------------------------------- 메일 내용이 가는 곳 알림
-def 바깥AI(b, 종류이름=None, 이PC=None):
-    """지금 고른 AI(두뇌 칸)가 이 PC·집 안에 있지 않으면 그 이름(회사), 안에 있으면 ''. 주소만 보고 판단한다(이름 풀이를 하지 않음)."""
+# ---------------------------------------------------------------- 메일 내용이 가는 곳(이 PC 밖의 AI 면 읽기 전에 허락)
+def 바깥곳(b, 종류이름=None, 이PC=None):
+    """지금 고른 AI(두뇌 칸)가 이 PC·집 안에 있지 않으면 (열쇠, 보여 줄 이름), 안에 있으면 ("", ""). 주소만 보고 판단한다(이름 풀이를 하지 않음).
+    열쇠는 '어느 회사(서버)인가'가 바뀌었는지 견주는 데만 쓴다."""
     b = b or {}
     kind = b.get("종류")
     if kind and kind != "로컬":
-        return str((종류이름 or {}).get(kind) or "클라우드 AI").split(" — ")[0]
+        return "종류:" + str(kind), str((종류이름 or {}).get(kind) or "클라우드 AI").split(" — ")[0]
     addr = str(b.get("주소") or "")
     host = (urlsplit(addr if "://" in addr else "http://" + addr).hostname or "").lower()
     if not host or host == "localhost" or (이PC is not None and 이PC(host)):
-        return ""
+        return "", ""
     try:
         ip = ipaddress.ip_address(host)
-        return "" if (ip.is_private or ip.is_loopback or ip.is_link_local) else "이 PC 밖에 있는 AI 서버"
+        안 = ip.is_private or ip.is_loopback or ip.is_link_local
     except ValueError:
-        return "" if ("." not in host or host.endswith(".local")) else "이 PC 밖에 있는 AI 서버"
+        안 = "." not in host or host.endswith(".local")
+    return ("", "") if 안 else ("서버:" + host, f"이 PC 밖의 AI 서버({host})")
 
 
-def 바깥알림(b, 종류이름=None, 이PC=None):
-    """메일을 읽을 때마다 부른다 → 사용자에게 한 번 보여 줄 알림 글, 또는 None(AI 가 안에 있거나 이미 알렸음). 알렸다는 사실만 적어 둔다."""
-    who = 바깥AI(b, 종류이름, 이PC)
-    mark = 자리.안("메일알림.json")
-    if not who or os.path.isfile(mark):
+def 바깥AI(b, 종류이름=None, 이PC=None):
+    return 바깥곳(b, 종류이름, 이PC)[1]
+
+
+def _허락파일():
+    return 자리.안("메일허락.json")
+
+
+def 읽기전물을것(b, 종류이름=None, 이PC=None):
+    """메일을 읽기 전에 부른다 → None(AI 가 이 PC·집 안에 있거나, 지금 이 AI 에게 보여 줘도 된다고 이미 허락함) 또는 (열쇠, 이름)(먼저 물어야 함).
+    허락은 '마지막으로 허락한 곳' 하나만 적어 둔다 — AI 가 다른 회사(서버)로 바뀌면 다시 묻게 된다."""
+    key, name = 바깥곳(b, 종류이름, 이PC)
+    if not key:
         return None
-    with open(mark, "w", encoding="utf-8") as f:
-        json.dump({"바깥AI알림": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}, f, ensure_ascii=False)
-    return (f"알림: 지금 연결한 AI 는 {who}라서, 읽은 메일 내용이 그 회사(서버)로 전해져요. 이 PC 안의 AI 를 고르면 밖으로 나가지 않아요. "
-            "(이 알림은 한 번만 보여 드려요.)")
+    try:
+        with open(_허락파일(), encoding="utf-8") as f:
+            if json.load(f).get("곳") == key:
+                return None
+    except (OSError, ValueError, AttributeError):
+        pass
+    return key, name
+
+
+def 읽기허락(key, name):
+    """사용자가 카드에서 [읽어도 돼요]를 눌렀을 때만 부른다. 어느 곳에 언제 허락했는지만 적는다(메일 내용은 적지 않음)."""
+    with open(_허락파일(), "w", encoding="utf-8") as f:
+        json.dump({"곳": key, "이름": name, "허락한때": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}, f, ensure_ascii=False)
 
 
 # ---------------------------------------------------------------- 저장(잠근 파일 하나)

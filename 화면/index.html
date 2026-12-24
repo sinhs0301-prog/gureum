@@ -1378,7 +1378,7 @@ function kcHtml(c) {
   if (c.로그인창 && !c.끝남) h += `<button data-ka="로그인창" data-c="${id}">로그인 창 열기</button>`;
   if (c.자세히 && !c.끝남) h += `<div class="kcdetail">${(c.자세히.줄 || []).map((x) => `<div><b>${kcE(x[0])}</b><span>${kcE(x[1])}</span></div>`).join("")}${c.자세히.본문 != null ? `<pre>${kcE(c.자세히.본문)}</pre>` : ""}</div>`;
   if (c.주의 && c.허락) h += c.주의.map((x) => `<div class="kcwarn">${kcE(x)}</div>`).join("");
-  if (c.허락) h += `<div class="pr now"><b>${kcE(c.허락.문구)}</b></div><button data-ka="yes" data-c="${id}">네, 진행해 주세요</button><button class="g" data-ka="no" data-c="${id}">아니요</button>`;
+  if (c.허락) h += `<div class="kcask"><div class="pr now"><b>${kcE(c.허락.문구)}</b></div><button data-ka="yes" data-c="${id}">${kcE(c.허락.네 || "네, 진행해 주세요")}</button><button class="g" data-ka="no" data-c="${id}">${kcE(c.허락.아니 || "아니요")}</button></div>`;
   if (c.선택지 && !["끝", "그만", "앱안내"].includes(c.상태)) {
     const s = c.선택지;
     h += `<div class="pr now"><b>${kcE(s.질문)}</b></div>` + (s.목록 || []).map((o) => `<button class="g opt" ${s.만료 ? "disabled" : `data-ka="고르기" data-c="${id}" data-v="${o.번호}"`}>${s.고름 === o.번호 ? "✓ " : ""}${o.번호}. ${kcE(o.제목)}${o.추천 ? " 👍" : ""}<small>${kcE(o.설명 || "")}</small></button>`).join("")
