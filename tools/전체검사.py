@@ -9,6 +9,8 @@
   ⑦ 메일이 잠가서만 저장하고, 인증서를 확인하고, 읽기는 읽기 전용이고, 보여 준 그대로만 보내는지 (시험/test_메일.py — 가짜 메일 서버)
   ⑧ 폰·다른 기기 연결의 문(기기 관문)이 정한 주소로만 듣고, 대표 PC 가 눌러야 붙고, 표에 없는 길은 막는지 (시험/test_기기관문.py — 이 PC 안에서만)
   ⑨ 다른 PC 쪽 붙는 다리가 지문이 같은 대표 PC 로만 넘기고, 구름이 연 창만 받는지 (시험/test_붙는다리.py — 이 PC 안에서만)
+  ⑩ 사이트에서 대신 누르기·칸 채우기가 묻지 않고는 위험한 것을 누르지 않고, 비밀번호 칸·보안문자·사이트 밖에서 멈추는지
+     (시험/test_사이트일.py — 이 PC 의 크롬 + 지어낸 사이트, 바깥 접속 0. 크롬·엣지가 없는 PC 에서는 건너뜀)
   python tools/전체검사.py [--비공개필수] [--폴더]
 git 저장소면 커밋에 담길 것(git 색인)만 꺼내서 본다 — 폴더에 생긴 캐시와 무관하게. --폴더 를 주면 지금 폴더를 그대로 본다.
 비공개 낱말 목록(금지 낱말·씨앗 글·매장 낱말)은 저장소 밖에 둔다. 찾는 차례: 환경변수 → <저장소>/../../자료/
@@ -67,7 +69,9 @@ def run(tree):
     h = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_기기관문.py")], env=env).returncode
     print("== ⑨ 붙는 다리(다른 PC 에서 대표 PC 에 붙어 쓰기) — 지문이 다르면 아무것도 안 보냄·표 없는 요청 막기·열쇠는 잠가서만·꺼졌다 켜지면 이어짐", flush=True)
     i = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_붙는다리.py")], env=env).returncode
-    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0 and g == 0 and h == 0 and i == 0
+    print("== ⑩ 사이트 일(이 PC 의 크롬 + 지어낸 사이트) — 묻기 전엔 안 누름·'네' 뒤 한 번만·바뀐 화면 안 누름·비밀번호 칸 안 채움·보안문자·밖에서 멈춤·프로필만 지움", flush=True)
+    j = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_사이트일.py")], env=env).returncode
+    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0 and g == 0 and h == 0 and i == 0 and j == 0
     print("\n전체 검사:", "통과" if ok else "실패")
     return 0 if ok else 1
 

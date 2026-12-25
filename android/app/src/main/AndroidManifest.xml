@@ -10,6 +10,10 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- 앱 잠금(지문·기기 잠금) -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- 새 소식 알림(사용자가 켰을 때만): 알림 띄우기 · 폰을 껐다 켠 뒤에도 가끔 물어보기 · 인터넷이 될 때만 물어보기(폰이 요구함) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
@@ -40,6 +44,11 @@
                 <data android:scheme="gureum" android:host="pair" />
             </intent-filter>
         </activity>
+        <!-- 폰이 정해 주는 때(15분에 한 번쯤)에 내 PC 에 새 소식을 묻는 일. 늘 떠 있는 서비스가 아니다. -->
+        <service
+            android:name=".NewsJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullSensor"

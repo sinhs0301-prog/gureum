@@ -55,7 +55,7 @@
       "path": "android/app/src/main/AndroidManifest.xml",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f853020ce41e06cd349cffab62be06c540a41a776c3ab8fa4b558f312c09089c"
+      "sha256": "5af8d7a339f0b61e5cb776cba60b61142b1dd15e90d30bd886d893de293f4375"
     },
     {
       "path": "android/app/src/main/java/kr/kimbiseo/phone/Gate.kt",
@@ -73,13 +73,19 @@
       "path": "android/app/src/main/java/kr/kimbiseo/phone/MainActivity.kt",
       "origin": "new",
       "treatment": "new",
-      "sha256": "8436e4cdc13ada03c0704faf8b10347ed77a4bda79bb4c38017d84c7975b5b74"
+      "sha256": "fec20a537303fe01367b79f74e42d2c9e47908b85ed208f75b240bfecd2dbbd4"
+    },
+    {
+      "path": "android/app/src/main/java/kr/kimbiseo/phone/News.kt",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "6436cffd3a65af2e83903e64f97239db6eb02d59c25c5049045a78011f8ab1c8"
     },
     {
       "path": "android/app/src/main/java/kr/kimbiseo/phone/Store.kt",
       "origin": "new",
       "treatment": "new",
-      "sha256": "3abb3e964bff6606d211e02540e7521d647c82869d8c73d490e1b1396900b02a"
+      "sha256": "7ebde1489ef3b184058961f7d86e9907fbbc88266f8b1e6262d7f426e23da658"
     },
     {
       "path": "android/app/src/main/res/drawable-nodpi/ic_launcher_background.png",
@@ -92,6 +98,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "723e2955fb27276276404bd3f0e68cce8e06e59882b8794eba35b62eb7d5504d"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/ic_news.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "c73efc61cecf7d5c27beaefcb3b3d3702f2365553f154deca2cf43c233693483"
     },
     {
       "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
@@ -176,7 +188,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "4e0f24b052c4d0f4b066437168f54ba1d15720a6d62ca93ec9e57ed0f16dbdf0"
+      "sha256": "65f4d406de58b615f27b514726820cb907c89ea5239673343cc3adcfb6cc91d9"
     },
     {
       "path": "가림.py",
@@ -194,7 +206,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "6ef9c16bfa72a913a7cc626e0fadd9c4d2832c28a6e41017bc615591a2289b53"
+      "sha256": "03bf11a6a4b6efd6895b18c527edda92d6db25599b3a3daf0d8cfb479b12c769"
     },
     {
       "path": "글답꼴.py",
@@ -212,7 +224,7 @@
       "path": "기기관문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "3a314c8a8766fcad956dbc8c62b223d273eccebdcbfa0995f425085c8f1fdf0c"
+      "sha256": "c22eb5672f615eb9db3003e90fe94f800a146fc0b653e7e21c54727594b62941"
     },
     {
       "path": "기기연결_방화벽_닫기.bat",
@@ -266,7 +278,7 @@
       "path": "로그인창.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "98ae47bcc534d1dffc4c3d431894146cef13809c1c2739239496c8c0c23ea191"
+      "sha256": "3604f8407bd2730cbd60a274c96f34503e8d766ff92757091401e7b14e5f5d04"
     },
     {
       "path": "말투.py",
@@ -314,7 +326,13 @@
       "path": "사이트연결.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "363e6fea9da59e1b11fa791ba144ef3dadbb018e0933d0700316e0f0098adb04"
+      "sha256": "3fb632116654ff0edfb65f7fdd56fb40b141e3b2e19e0625366fd1e9803bdbb4"
+    },
+    {
+      "path": "사이트일.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "7817c5287b448da7116214d367bb854215aceb74a8e5e3f9cc84d0607c79ad95"
     },
     {
       "path": "설정_기본.json",
@@ -333,19 +351,19 @@
       "path": "승인판정.py",
       "origin": "gureum:승인판정.py",
       "treatment": "modified",
-      "sha256": "e56cb469739745364679796b7de02a46f471b3d2c019a59c2ac3724530e809cc"
+      "sha256": "92a5a9e3ec153b11f32037c6cc2c74a0ed902d1bd9efe79a322ee21b4c9ee1eb"
     },
     {
       "path": "시험/test_기기관문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "515056d4df4e841482154fe2565e8c6f2962210394cb9485651ac08ce0b1a40d"
+      "sha256": "5e79a2d34cc7b9837b73370e4c6613e3a473845096984ed175e92f0ed2a13c7d"
     },
     {
       "path": "시험/test_매장낱말.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "2bd64ad834320816f0945d8bb9b6109a4ea6704a6d182d3de0c8aed8f117b56d"
+      "sha256": "54d017cd6e1a782d7619e6ed760cf77ee54b62d225fc501d1a2428a27d80863d"
     },
     {
       "path": "시험/test_메일.py",
@@ -382,6 +400,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "51ee2bdf6343a08b75aacc0116ec000a7d694c2a14438423561ac8fb3f8b16c4"
+    },
+    {
+      "path": "시험/test_사이트일.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "e7b6fc886a6316a3c8c72262c42179b66c904c6400d29346bb6eb3c7cd2df46f"
     },
     {
       "path": "시험/test_웹자리.py",
@@ -423,7 +447,7 @@
       "path": "시험/test_확인문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "270122af655196db0dbc729122cf80d578352a9ed5c937be73b7a023d45f5398"
+      "sha256": "0bf11f3b4375b32847f5252f07c60c8f431898967cc375cac2b03a27880f063a"
     },
     {
       "path": "시험/가짜구글.py",
@@ -435,7 +459,7 @@
       "path": "시험/가짜두뇌.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "501dd8fc206795d2ae1b9fbc3ddfb4da278cd71594dc98fbda252159401a7e08"
+      "sha256": "acd0713e85d603036dd6b04b8ac5898176e7e040214ec2b3935776051eb69787"
     },
     {
       "path": "시험/가짜메일서버.py",
@@ -472,7 +496,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "6e210c9306b006e85eb90c4804c46b64e4c2a9d95b64af3b7d1e01830d07cdec",
+      "sha256": "ebbf708b0636cb32e73073f1b7ce36a06e72d740857570b7a98db3223e965cf4",
       "exceptions": [
         {
           "line": null,
@@ -490,7 +514,7 @@
       "path": "시험/본체_가짜바깥.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c2481d9085e1b20d31253ae43dcece016ad30df1135a6332447164219d6dfe9b"
+      "sha256": "f19437b72cc1de915df36fab36c99a58a0edcf130b09e174154c9963ba321c6a"
     },
     {
       "path": "시험/본체_가짜작업PC.py",
@@ -503,6 +527,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "fc24a9a3316bab0243387a51d4b0df3eec82b146f51ac4153cae154e1491ff54"
+    },
+    {
+      "path": "시험/지어낸사이트.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "ce9b4230c9e827428d22924ee26375fe7eee7fac6e3f322a3ae1edc57c6e2f19"
     },
     {
       "path": "아직_안_붙인_것.md",
@@ -520,7 +550,7 @@
       "path": "연결카드.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "0e40453b26b87d8a51ca1bf18b494579e24a327ee3a405cee55e85da4ce2d9ac"
+      "sha256": "54735985796b534b96b3eabd31b1ef796aeb5e92451f6bf7a94f2099f0198c54"
     },
     {
       "path": "웹도구.py",
@@ -612,7 +642,7 @@
       "path": "크롬통로.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c88231b4cbacfe400c3a906932e4568b3a4692cc76b74aecd50606b48da20ea1"
+      "sha256": "5c035f5e5b845b33aba97adad2eabe9b6b25ef07909612db908289a719270d0b"
     },
     {
       "path": "허락정책.py",
@@ -636,7 +666,7 @@
       "path": "화면/index.html",
       "origin": "gureum:화면/index.html",
       "treatment": "modified",
-      "sha256": "9cab434954e308adce89ea51ee837af9b776c54838e0e86cd9eeece527d34e67",
+      "sha256": "9a7d90bf961a18d914809ee98cd9e5493c0476e81cb2cedf3166c4bb5510804e",
       "exceptions": [
         {
           "line": null,
@@ -649,13 +679,13 @@
       "path": "화면/공개판.css",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f978e16bc85e13548d82896fd4e2996e45a15ef83dec77d36dc9a19f9f456c6f"
+      "sha256": "d06946da8ce2bcc5225f46c695d38fe6426c1ef9757a9837e77a0165e0821fa1"
     },
     {
       "path": "화면/공개판.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "16243e750c7caa5133c929406efc127df48fab0958f6d46dab383f5038a104aa",
+      "sha256": "c89990c4c56b87952d2ee938ab460e934b46effae5d38f39844d95fcc1191a20",
       "exceptions": [
         {
           "line": null,
@@ -674,7 +704,7 @@
       "path": "확인문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "44ab91195acf6346c0825d9daa73cb81a8f62dc208f14ff5d32f5350bc2b2067"
+      "sha256": "38371802a66ec2e7ee0fa51ff725f6766831e2815821d196e6224f1d80c22887"
     },
     {
       "path": "환율.py",

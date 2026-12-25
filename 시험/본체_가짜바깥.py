@@ -117,6 +117,32 @@ if os.environ.get("GAJJA_GATE"):       # 기기 관문 시험: 실제 집 안 �
 
         붙는다리.브라우저열기 = _열린주소적기
 
+_site = None
+if os.environ.get("GAJJA_SITE"):       # 사이트 일 시험: 이 PC 에 깔린 크롬 안에서 지어낸 사이트(*.example)만 대신 답한다(시험/지어낸사이트.py) — 바깥 접속 0
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import 지어낸사이트 as _site  # noqa: E402
+    import 로그인창  # noqa: E402
+    import 사이트연결  # noqa: E402
+    import 크롬통로  # noqa: E402
+
+    크롬통로.탭 = _site.시험탭
+    사이트연결.사이트표["가상몰"] = dict(_site.시험곳)
+    로그인창.로그인자리["가상몰"] = ("가상몰", "https://login.shop.example/")
+
 import 구름_본체  # noqa: E402
+
+if _site is not None:
+    async def _site_state(request: 구름_본체.Request):
+        if request.method == "POST":
+            d = await request.json()
+            if "쿠키" in d:
+                _site.쿠키넣기["값"] = d["쿠키"]
+            if d.get("비움"):
+                del _site.요청[:]
+        return {"ok": True, "크롬": 크롬통로.깔린크롬() is not None, "요청": [list(q) for q in _site.요청], "바깥": list(_site.바깥)}
+
+    구름_본체.app.add_api_route("/api/_gajja/site", _site_state, methods=["GET", "POST"])
+    _r = 구름_본체.app.router.routes
+    _r.insert(0, _r.pop())          # 본체의 '아직 없는 기능' 받이보다 앞에 둠
 
 구름_본체.main()

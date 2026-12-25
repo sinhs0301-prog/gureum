@@ -78,9 +78,19 @@ def 띄우기_윈도우(exe, 프로필, 더=()):
     return proc, os.fdopen(a_w, "wb", buffering=0), os.fdopen(b_r, "rb", buffering=0)
 
 
+def 우분투_프로필(사용자):
+    return "/home/" + 사용자 + "/.config/gureum-chrome"
+
+
+def 우분투_프로필지우기_명령(배포판, 사용자):
+    """구름 전용 우분투 안의 크롬 프로필(로그인 정보)만 지우는 명령 — 정해 둔 그 폴더 하나. 다 지워졌으면 0 으로 끝난다."""
+    p = _따옴(우분투_프로필(사용자))
+    return ["wsl.exe", "--distribution", 배포판, "--user", 사용자, "--exec", "sh", "-c", f"rm -rf -- {p} && test ! -e {p}"]
+
+
 def 우분투_명령(배포판, 사용자, 더=()):
     """구름 전용 우분투 안에서 크롬을 띄우는 명령. 크롬의 3번·4번 관을 wsl.exe 의 표준 입력·출력에 잇는다."""
-    args = " ".join(_따옴(a) for a in 크롬인자("/home/" + 사용자 + "/.config/gureum-chrome", ("--disable-gpu", *더)))
+    args = " ".join(_따옴(a) for a in 크롬인자(우분투_프로필(사용자), ("--disable-gpu", *더)))
     return ["wsl.exe", "--distribution", 배포판, "--user", 사용자, "--exec", "sh", "-c",
             "exec google-chrome " + args + " about:blank 3<&0 4>&1 </dev/null >/dev/null 2>&1"]
 
@@ -409,6 +419,8 @@ class 탭:
         self.주소 = ""
         self.닫힘 = False
         self.알림 = None          # 바깥이 듣는 함수(method, params) — 로그인 창이 화면 그림을 받는 데 씀
+        self.창허락 = 0           # 사이트가 띄우는 '정말 할까요?' 창에 '예'라고 답할 횟수. 평소 0(늘 '아니요') — 사용자가 확인 카드에서 허락한 누르기 한 번에만 1
+        self.창글 = []            # 사이트가 띄운 창의 글(가장 최근 5개) — 무슨 창에 어떻게 답했는지 사용자에게 말해 주려고
         self._다실림 = asyncio.Event()
         self._가는중 = set()
         self._조용한때 = time.time()
@@ -468,7 +480,11 @@ class 탭:
             if session == self.s and not f.get("parentId"):
                 self.주소 = str(f.get("url") or "")
         elif method == "Page.javascriptDialogOpening":
-            self._일거리(self.크롬._조용히("Page.handleJavaScriptDialog", {"accept": False}, session))
+            yes = self.창허락 > 0 and p.get("type") in ("confirm", "alert")
+            if yes:
+                self.창허락 -= 1
+            self.창글 = (self.창글 + [("예" if yes else "아니요", str(p.get("message") or "")[:200])])[-5:]
+            self._일거리(self.크롬._조용히("Page.handleJavaScriptDialog", {"accept": yes}, session))
         elif method == "Target.attachedToTarget":
             self._일거리(self._자식붙음(p))
         elif method == "Target.detachedFromTarget":

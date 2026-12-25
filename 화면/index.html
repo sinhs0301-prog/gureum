@@ -1375,8 +1375,8 @@ function kcHtml(c) {
   if (c.상태 === "폰확인") h += `<button data-ka="했어" data-c="${id}">${c.번호표시 ? "폰에서 넣었어요" : "눌렀어요(했어)"}</button>`;
   if (c.상태 === "코드") h += `<input type="text" inputmode="numeric" data-kcode="${id}" placeholder="문자로 온 인증번호"><button data-ka="code" data-c="${id}">넣기</button>`;
   if (c.상태 === "새비번") h += `<input type="password" autocomplete="new-password" data-kpw="${id}" placeholder="새 비밀번호"><label style="font-size:13px;display:block"><input type="checkbox" data-ksave="${id}" checked> 저장해 두기</label><button data-ka="newpw" data-c="${id}">이 비밀번호로 바꾸기</button>`;
-  if (c.로그인창 && !c.끝남) h += `<button data-ka="로그인창" data-c="${id}">로그인 창 열기</button>`;
-  if (c.자세히 && !c.끝남) h += `<div class="kcdetail">${(c.자세히.줄 || []).map((x) => `<div><b>${kcE(x[0])}</b><span>${kcE(x[1])}</span></div>`).join("")}${c.자세히.본문 != null ? `<pre>${kcE(c.자세히.본문)}</pre>` : ""}</div>`;
+  if (c.로그인창 && !c.끝남) h += `<button data-ka="로그인창" data-c="${id}">${kcE(c.창단추 || "로그인 창 열기")}</button>`;
+  if (c.자세히 && !c.끝남) h += `<div class="kcdetail">${(c.자세히.줄 || []).map((x) => `<div><b>${kcE(x[0])}</b><span>${kcE(x[1])}</span></div>`).join("")}${c.자세히.본문 != null ? `<pre>${kcE(c.자세히.본문)}</pre>` : ""}${c.자세히.그림 && c.허락 ? `<a class="kcshot" href="${kcE(c.자세히.그림)}" target="_blank" rel="noopener"><img src="${kcE(c.자세히.그림)}" alt="구름이 지금 보고 있는 화면"><small>구름이 지금 보고 있는 화면이에요. 누르면 크게 보여요.</small></a>` : ""}</div>`;
   if (c.주의 && c.허락) h += c.주의.map((x) => `<div class="kcwarn">${kcE(x)}</div>`).join("");
   if (c.허락) h += `<div class="kcask"><div class="pr now"><b>${kcE(c.허락.문구)}</b></div><button data-ka="yes" data-c="${id}">${kcE(c.허락.네 || "네, 진행해 주세요")}</button><button class="g" data-ka="no" data-c="${id}">${kcE(c.허락.아니 || "아니요")}</button></div>`;
   if (c.선택지 && !["끝", "그만", "앱안내"].includes(c.상태)) {

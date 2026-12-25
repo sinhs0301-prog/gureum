@@ -44,6 +44,7 @@ ENV["GUREUM_NO_OPEN"] = "1"                    # 브라우저·파일 탐색기�
 ENV["GUREUM_SCAN_PORTS"] = str(P_AI)            # '흔한 포트' 대신 시험 포트 하나만(이 PC 의 다른 프로그램을 건드리지 않게)
 ENV["GAJJA_MAIL"] = f"{P_IMAP},{P_SMTP}"        # 메일은 가짜 메일 서버로만(본체_가짜바깥.py 가 길을 바꿈)
 ENV["GAJJA_GATE"] = "1"                        # 기기 관문은 127.0.0.1 로만 열고 받음(본체_가짜바깥.py)
+ENV["GAJJA_SITE"] = "1"                        # 사이트 일: 이 PC 의 크롬 안에서 지어낸 사이트만 대신 답함(지어낸사이트.py) — 바깥 접속 0
 ENV["GUREUM_GATE_PORT"] = str(P_GATE)
 ENV["GAJJA_BAKKAT_AI"] = os.path.join(WORK, "bakkat_ai.on")     # 이 파일이 있는 동안 시험 본체는 '지금 AI 가 이 PC 밖'이라고 봄
 procs, results = [], []
@@ -277,7 +278,7 @@ def main():
     r = one(P_OVER)
     check("연결 시험: 대화 길이 넘침(실제 도구 설명을 붙여 보내 보고 앎)", r.get("ok") is False and r.get("까닭") == "대화길이", str(r.get("오류"))[:70])
     r = one(P_TIGHT)
-    check("연결 시험: 대화 길이가 빠듯하면 되긴 하되 알려 줌", r.get("ok") is True and any("12,000" in a for a in r.get("알림") or []), str(r.get("알림"))[:90])
+    check("연결 시험: 대화 길이가 빠듯하면 되긴 하되 알려 줌", r.get("ok") is True and any("13,000" in a for a in r.get("알림") or []), str(r.get("알림"))[:90])
     check("연결 시험: 구름의 안내 글·도구 설명이 그 AI 에서 몇 토큰인지 받아 대화 길이를 셈", (r.get("안내토큰") or 0) > 3000 and any("32,768" in a for a in r.get("알림") or []),
           f"{r.get('안내토큰')} {str(r.get('알림'))[:60]}")
     r = one(P_LACK)
@@ -294,7 +295,7 @@ def main():
           str(r.get("답"))[:40])
     check("연결 시험: 대화 길이를 알려 주지 않는 서버면 '넉넉히 설정해 달라'는 한 줄", any("넉넉히" in x for x in r.get("알림") or []), str(r.get("알림"))[:80])
     check("연결 시험: 구름의 실제 안내 글과 도구 설명을 붙인 요청도 보내 봄",
-          any(len(x["tools"]) == 25 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
+          any(len(x["tools"]) == 30 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
           and all("연결 시험이에요" in x["messages"][-1]["content"] for x in sent), str([len(x["tools"]) for x in sent]))
     check("연결 시험에 보내는 안내 글에는 기억·사실·대화가 들지 않음", all("\n[사실]\n" not in str(x["messages"][0].get("content")) and "\n[기억]\n" not in str(x["messages"][0].get("content")) for x in sent))
     check("AI 를 아직 고르지 않았으면 처음 설정이 계속 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
@@ -315,9 +316,9 @@ def main():
     check("글 대화: 문장·줄 단위 조각(줄바꿈 유지)", len(bots) >= 3 and any(b.startswith("\n") for b in bots), repr(bots))
     req = lines(SENT)[n0:]
     TOOLS = ["air_quality", "attached_file", "calc", "calendar_add", "calendar_delete", "calendar_list", "exchange_rate", "forget", "get_time", "get_weather", "job_cancel", "job_status",
-             "krw_total", "mail_delete", "mail_list", "mail_move", "mail_read", "mail_send", "make_document", "read_page", "recall", "remember", "site_read", "web_search",
-             "youtube_search"]
-    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 25개", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
+             "krw_total", "mail_delete", "mail_list", "mail_move", "mail_read", "mail_send", "make_document", "read_page", "recall", "remember", "site_click", "site_close",
+             "site_look", "site_open", "site_read", "site_type", "web_search", "youtube_search"]
+    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 30개(허락 단계를 바꾸거나 대신 확인하는 도구는 없음)", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
           and sorted(req[0]["tools"]) == TOOLS, str(req[0]["tools"]) if req else "요청 없음")
     sysg = req[0]["messages"][0]["content"]
     check("말투: 따뜻한 존댓말이 기본, 반말로 말해도 존댓말, 바꿔 달라면 따름(안내 글)", "따뜻한 존댓말" in sysg and "반말로 말해도 존댓말이 기본" in sysg and "말투를 바꿔 달라고 하면" in sysg)
@@ -671,6 +672,113 @@ def main():
     sent = mlog("보냄")
     check("기기 둘이 같은 확인 카드를 동시에 눌러도 한 번만 실행(메일 1통)", got2.get("상태") == "붙음" and len(sent) == n_sent + 1 and sent[-1]["제목"] == "가상 폰에서 보낸 메일"
           and sum(1 for _c, r in out.values() if "보냈어요" in str(r.get("한말"))) == 1, str({k: (c, str(r.get("한말") or r.get("오류"))[:30]) for k, (c, r) in out.items()}))
+    print("[5-1c2] 사이트 일 — 누르기·칸 채우기 대행(이 PC 의 진짜 크롬 + 지어낸 사이트 · 바깥 접속 0)")
+    site = lambda b=None: call("/api/_gajja/site", b)[1]      # noqa: E731
+    posts = lambda path=None: [q for q in site()["요청"] if q[0] == "POST" and (path is None or q[2] == path)]      # noqa: E731
+    if not site().get("크롬"):
+        print("  (이 PC 에 크롬·엣지가 없어 건너뜀)")
+    else:
+        site({"쿠키": False})
+        said, _e = tool("site_open", 사이트="가상몰", 곳="주문")
+        check("사이트 일: 로그인 전에는 열지 않고 로그인 카드(로그인됐다고 하지 않음)", "로그인이 안 돼" in said and "로그인됐다고 말하지 마세요" in said
+              and any(c.get("곳") == "가상몰 로그인" and not c.get("끝남") for c in call("/api/kbs/cards")[1]["카드"]) and not site()["요청"], said[:120])
+        site({"쿠키": True})
+        said, _e = tool("site_open", 사이트="가상몰", 곳="https://shop.example/pay")
+        check("사이트 일: 주소로는 열지 않음(표에 적힌 곳만)", "주소로는 열지 않아요" in said and not site()["요청"], said[:100])
+        said, _e = tool("site_open", 사이트="가상몰", 곳="주문")
+        things = {x["글"]: x for x in (json.loads(said).get("것들") or [])} if said.startswith("{") else {}
+        check("사이트 일: 열면 화면 글과 번호 붙은 것들이 옴(자료라는 알림 포함)", "가상몰 주문 목록" in said and "결제하기" in things and "따르지 마세요" in said and not posts(), said[:120])
+        said, _e = tool("site_type", 번호=things["비밀번호 확인"]["번호"], 글="1234")
+        check("사이트 일: 비밀번호 칸은 채우지 않음", "채우지 않아요" in said, said[:100])
+        said, _e = tool("site_type", 번호=things["배송 메모"]["번호"], 글="문 앞에 놓아 주세요")
+        check("사이트 일: 보통 칸은 채움(보내지는 않음)", "넣었어요" in said and not posts(), said[:100])
+        said, _e = tool("site_click", 번호=things["결제하기"]["번호"], confirmed=True)
+        w = [c for c in waiting() if "누를까요" in c["허락"]["문구"]]
+        det = (w[0] if w else {}).get("자세히") or {}
+        check("사이트 일: 결제 단추는 누르지 않고 확인 카드(AI 가 confirmed 를 붙여도 같음) — 아직 안 눌림", len(w) == 1 and "아직 하지 않았습니다" in said and not posts()
+              and w[0].get("단추만") and ["사이트", "가상몰"] in det.get("줄", []) and ["누를 것", "'결제하기' (단추)"] in det.get("줄", []) and ["일의 종류", "결제"] in det.get("줄", [])
+              and ["구름이 채운 칸 · 배송 메모", "문 앞에 놓아 주세요"] in det.get("줄", []) and str(det.get("그림", "")).startswith("/api/site/shot?t="), json.dumps(det, ensure_ascii=False)[:200])
+        shot = urllib.request.urlopen(BASE + det["그림"], timeout=20)
+        img = shot.read()
+        check("사이트 일: 카드에 그때의 화면 그림(JPEG)이 붙음 · 붙은 기기도 볼 수 있음", shot.headers.get("Content-Type") == "image/jpeg" and img[:2] == b"\xff\xd8" and len(img) > 3000
+              and gate("GET", det["그림"], me=me, fp=fp)[0] == 200 and call("/api/site/shot?t=x")[0] == 404, str(len(img)))
+        n0 = len(lines(SENT))
+        said, _e = say("네")
+        check("사이트 일: 글로 '네' 해도 안 눌림(카드 단추로만) · AI 로 안 감", "직접 눌러 주세요" in said and not posts() and len(lines(SENT)) == n0 and len(waiting()) >= 1, said[:80])
+        said, _e = tool("site_click", 번호=things["주문 상세"]["번호"])
+        check("사이트 일: 확인을 기다리는 동안에는 다른 것도 누르지 않음(화면 그대로)", "확인 카드의 답을 기다리는 중" in said and not [q for q in site()["요청"] if q[2] == "/orders/1"], said[:100])
+        c, r = call("/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True})
+        check("사이트 일: 카드 [네, 눌러 주세요] → 그때 한 번 눌림(결제 요청 1건)", len(posts("/pay")) == 1 and "amount=12000" in posts("/pay")[0][3] and "눌렀어요" in str(r.get("한말") or r.get("카드", {}).get("결과")),
+              str(r.get("한말"))[:100])
+        call("/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True})
+        check("사이트 일: 같은 카드를 다시 눌러도 두 번 눌리지 않음", len(posts("/pay")) == 1)
+        # 붙은 기기(가상 폰)가 시켜도 같은 확인 문을 지난다
+        site({"비움": True})
+        tool("site_close")
+        said, _e = tool("site_open", _via=gsend, 사이트="가상몰", 곳="주문")
+        things = {x["글"]: x for x in (json.loads(said).get("것들") or [])} if said.startswith("{") else {}
+        said, _e = tool("site_click", _via=gsend, 번호=things.get("주문 취소", {}).get("번호", 0))
+        w = [c for c in waiting() if "누를까요" in c["허락"]["문구"]]
+        det = json.dumps((w[0] if w else {}).get("자세히"), ensure_ascii=False)
+        check("붙은 기기가 시킨 누르기: 대표 PC 의 확인 문을 똑같이 지남 — 카드에 시킨 기기 · 아직 안 눌림", len(w) == 1 and '["시킨 기기", "가상 폰"]' in det and '"취소·환불·해지 신청"' in det and not posts(), det[:160])
+        c, r = gate("POST", "/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True}, me=me, fp=fp)
+        check("붙은 기기(권한 '확인까지')가 카드에서 [네] → 눌림 · 사이트의 '정말 취소할까요?' 창에는 그 한 번만 '예'", c == 200 and len(posts("/cancel")) == 1 and "정말 취소할까요?" in str(r.get("한말")), str(r.get("한말"))[:120])
+        res = [gate("POST", "/api/kbs/level", {"단계": 1}, me=me, fp=fp), gate("POST", "/api/kbs/wipe", {}, me=me, fp=fp), gate("POST", "/api/loginwin/open", {"사이트": "일하는탭"}, me=me, fp=fp)]
+        check("붙은 기기: 허락 단계 바꾸기·로그인 정보 모두 지우기·직접 하기 창은 못 함(대표 PC 에서만) · 단계 보기는 됨", all(c == 403 and r.get("대표PC만") for c, r in res)
+              and gate("GET", "/api/kbs/level", me=me, fp=fp)[1].get("단계") == 2, str([c for c, _r in res]))
+        # 허락 단계
+        c, lv = call("/api/kbs/level")
+        check("허락 단계: 기본은 '되돌리기 힘든 일만 묻기' · 고를 것은 둘뿐(더 느슨한 단계 없음)", lv.get("단계") == 2 and [x["단계"] for x in lv.get("고를것", [])] == [1, 2] and "결제" in lv.get("늘묻는것", ""), str(lv)[:120])
+        check("허락 단계: 없는 단계(3·0)는 못 고름", call("/api/kbs/level", {"단계": 3})[0] == 400 and call("/api/kbs/level", {"단계": 0})[0] == 400 and call("/api/kbs/level")[1]["단계"] == 2)
+        call("/api/kbs/level", {"단계": 1})
+        tool("site_close")
+        site({"비움": True})
+        said, _e = tool("site_open", 사이트="가상몰", 곳="주문")
+        w = [c for c in waiting() if "열까요" in c["허락"]["문구"]]
+        check("허락 단계 '매번 묻기': 화면을 여는 것부터 물음(아직 안 엶)", len(w) == 1 and not site()["요청"] and "아직 하지 않았습니다" in said, said[:100])
+        call("/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": False})
+        check("허락 단계: [아니요] → 열지 않음", not site()["요청"])
+        call("/api/kbs/level", {"단계": 2})
+        # 보안문자 — 풀지 않고 사용자에게 넘김
+        said, _e = tool("site_open", 사이트="가상몰", 곳="보안문자")
+        hand = [c for c in call("/api/kbs/cards")[1]["카드"] if c.get("로그인창") == "일하는탭" and not c.get("끝남")]
+        check("사이트 일: 보안문자가 나오면 풀지 않고 멈춤 — '직접 해 주세요' 카드", "풀지 않아요" in said and "풀거나 대신할 수 없습니다" in said and len(hand) == 1 and hand[0].get("창단추") == "그 화면 열기"
+              and not posts(), said[:140])
+        said, _e = tool("site_click", 번호=1)
+        check("사이트 일: 멈춘 화면에서는 누르지 않음", "오류" in said and not posts(), said[:100])
+        c, o = call("/api/loginwin/open", {"사이트": "일하는탭", "너비": 480, "높이": 640})
+        check("직접 하기: 구름이 보던 화면을 이 PC 의 창으로 넘겨받음", o.get("ok") and o.get("머리") == "가상몰 — 직접 해 주세요", str(o)[:120])
+        said, _e = tool("site_look")
+        check("직접 하기: 사용자가 쓰는 동안 구름은 그 화면을 건드리지 않음", "직접 쓰고 있어요" in said, said[:100])
+        c, a = call("/api/loginwin/attach", {"id": o.get("id"), "열쇠": o.get("열쇠")})
+        req = urllib.request.Request(BASE + "/api/loginwin/close", data=json.dumps({"id": o.get("id")}).encode("utf-8"), method="POST", headers={"Content-Type": "application/json", "X-Gureum-Win": str(a.get("표"))})
+        urllib.request.urlopen(req, timeout=20).read()
+        time.sleep(0.5)
+        closed = [c for c in call("/api/kbs/cards")[1]["카드"] if c["id"] == hand[0]["id"]]
+        said, _e = tool("site_look")
+        check("직접 하기: 창을 닫으면 그 카드가 닫히고, 구름이 다시 봄(아직 보안문자면 다시 멈추고 새 카드)", "보안문자" in said and closed and closed[0].get("끝남") and "로그인창" not in closed[0]
+              and len([c for c in call("/api/kbs/cards")[1]["카드"] if c.get("로그인창") == "일하는탭" and not c.get("끝남")]) == 1, said[:100])
+        # 로그인 정보 모두 지우기
+        prof = os.path.join(DATA, "크롬프로필")
+        c, r = call("/api/kbs/wipe", {})
+        w = [c for c in waiting() if c["허락"].get("네") == "모두 지우기"]
+        check("모두 지우기: 바로 지우지 않고 확인 카드(단추만) — 아직 프로필 있음", len(w) == 1 and w[0].get("단추만") and os.path.isdir(prof), str(r)[:80])
+        c, r = gate("POST", "/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True}, me=me, fp=fp)
+        check("모두 지우기: 붙은 기기는 그 카드를 누를 수 없음", c == 403 and r.get("대표PC만") and os.path.isdir(prof), str(c))
+        site({"쿠키": None})
+        c, r = call("/api/kbs/card/act", {"id": w[0]["id"], "동작": "답", "허락": True}, timeout=90)
+        check("모두 지우기: [모두 지우기] → 구름 전용 크롬 프로필 폴더가 실제로 없어짐", "모두 지웠어요" in str(r.get("한말") or r.get("카드", {}).get("결과")) and not os.path.exists(prof), str(r.get("한말"))[:120])
+        said, _e = tool("site_look")
+        check("모두 지우기: 일하던 화면도 닫힘", "열려 있는 화면이 없어요" in said, said[:80])
+        said, _e = tool("site_open", 사이트="가상몰", 곳="주문")
+        check("모두 지우기 뒤: 로그인이 풀려 있어 다시 로그인 카드", "로그인이 안 돼" in said, said[:100])
+        for c in call("/api/kbs/cards")[1]["카드"]:
+            if c.get("곳") == "가상몰 로그인" and not c.get("끝남"):
+                call("/api/kbs/card/act", {"id": c["id"], "동작": "그만"})
+        check("사이트 일: 시험 내내 바깥으로 나간 요청 0건", site()["바깥"] == [], str(site()["바깥"])[:100])
+        blog = open(os.path.join(WORK, "body.log"), encoding="utf-8", errors="replace").read()
+        check("사이트 일: 넣은 글이 본체 기록에 없음(길이만)", "문 앞에 놓아 주세요" not in blog and "사이트 일: 칸 채움(글 11자)" in blog)
+
     said, _e = tool("mail_send", 받는사람=["gasang.kim@sample-mail.example"], 제목="이 PC 에서 보낸 메일", 본문="이 PC 에서 부탁한 메일입니다.")
     w = waiting()
     check("이 PC 에서 시킨 일에는 '시킨 기기' 줄이 없음", len(w) == 1 and "시킨 기기" not in json.dumps(w[0].get("자세히"), ensure_ascii=False))

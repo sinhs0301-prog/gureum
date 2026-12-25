@@ -37,13 +37,26 @@ class Store(ctx: Context) {
     fun hosts(h: List<String>) { if (h.isNotEmpty()) sp.edit().putString("hosts", h.joinToString(",")).apply() }
 
     fun forget() {
-        sp.edit().remove("pc").remove("hosts").remove("port").remove("fp").remove("device").remove("token").commit()
+        sp.edit().remove("pc").remove("hosts").remove("port").remove("fp").remove("device").remove("token").remove("news").remove("askedNews").remove("newsAfter").commit()
         try { KeyStore.getInstance(KS).apply { load(null) }.deleteEntry(ALIAS) } catch (_: Exception) {}
     }
 
     var lock: Boolean
         get() = sp.getBoolean("lock", false)
         set(v) { sp.edit().putBoolean("lock", v).apply() }
+    /** 새 소식 알림: 켰는가 · 물어봤는가 · 알림에 무슨 일인지 보일까 · 여기까지는 봤음(PC 시계, 1/1000초) */
+    var news: Boolean
+        get() = sp.getBoolean("news", false)
+        set(v) { sp.edit().putBoolean("news", v).apply() }
+    var askedNews: Boolean
+        get() = sp.getBoolean("askedNews", false)
+        set(v) { sp.edit().putBoolean("askedNews", v).apply() }
+    var newsTitles: Boolean
+        get() = sp.getBoolean("newsTitles", false)
+        set(v) { sp.edit().putBoolean("newsTitles", v).apply() }
+    var newsAfter: Long
+        get() = sp.getLong("newsAfter", 0L)
+        set(v) { sp.edit().putLong("newsAfter", v).commit() }
     var myName: String
         get() = sp.getString("my", "") ?: ""
         set(v) { sp.edit().putString("my", v).apply() }

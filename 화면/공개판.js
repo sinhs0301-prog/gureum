@@ -283,7 +283,7 @@
     jget("/api/workpc/state").then((st) => { W.st = st; wNote(); if (st && st.단계 && st.단계 !== "없음" && st.단계 !== "끝") wOpen(); }).catch(() => {});
   }
   // ---- ⑤ 로그인 창: 구름이 띄운 크롬의 로그인 화면만 앱 안에 보여 주고, 누른 자리·친 글자를 그대로 넘김. 넣은 글자는 여기에도 남기지 않음(보내고 바로 비움).
-  const L = {wrap: null, id: "", tok: "", n: 0, w: 480, h: 640, on: false, url: "", name: "", info: null, msg: "", bad: false, note: "", stop: ""};
+  const L = {wrap: null, id: "", tok: "", n: 0, w: 480, h: 640, on: false, url: "", name: "", head: "", bye: "", info: null, msg: "", bad: false, note: "", stop: ""};
   const LKEYS = ["Enter", "Tab", "Backspace", "Delete", "Escape", "ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "Home", "End", "PageUp", "PageDown"];
   function lSend(what) {
     if (!L.on) return;
@@ -297,7 +297,7 @@
   }
   function lDraw() {
     if (!L.wrap) return;
-    L.wrap.innerHTML = `<div id="glogin"><h3>${esc(L.name || "로그인")} 로그인</h3>
+    L.wrap.innerHTML = `<div id="glogin"><h3>${esc(L.head || ((L.name || "로그인") + " 로그인"))}</h3>
       <p class="gs-note">${esc(L.note || "여기에 넣는 글자는 구름이 저장하지도, 기록하지도, AI 에게 보여 주지도 않아요.")}</p>
       <div class="gl-site"></div>
       <div class="gl-screen" style="max-width:${L.w}px"><img id="glImg" alt="로그인 화면" draggable="false"><input id="glKeys" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="로그인 화면에 넣을 글자"></div>
@@ -359,7 +359,7 @@
     const m = document.getElementById("msgs"); m.parentNode.insertBefore(L.wrap, m);
     L.wrap.addEventListener("click", (ev) => {
       const k = ev.target && ev.target.dataset && ev.target.dataset.gl;
-      if (k === "close") lClose("로그인 창을 닫았어요. 연결됐는지는 구름이 따로 확인해요.");
+      if (k === "close") lClose(L.bye || "로그인 창을 닫았어요. 연결됐는지는 구름이 따로 확인해요.");
       else if (k === "blocked") lBlocked();
       else if (k === "back") lSend({종류: "뒤로"});
       else if (k === "reload") lSend({종류: "다시읽기"});
@@ -367,14 +367,14 @@
     document.body.classList.add("glogin-on");
     try { showTab(null); } catch (_) {}
     L.w = Math.max(320, Math.min(520, L.wrap.clientWidth - 30)); L.h = Math.max(420, Math.min(760, window.innerHeight - 330));
-    L.name = ""; L.msg = "로그인 화면을 여는 중이에요…"; L.bad = false; lDraw();
+    L.name = ""; L.head = ""; L.bye = ""; L.msg = "화면을 여는 중이에요…"; L.bad = false; lDraw();
     let o;
     try { o = await jpost("/api/loginwin/open", {사이트: site, 너비: L.w, 높이: L.h}); } catch (_) { o = {ok: false, 오류: "로그인 창을 열지 못했어요."}; }
     if (!o || !o.ok) { lClose((o && o.오류) || "로그인 창을 열지 못했어요.", true); return false; }
     let a;
     try { a = await jpost("/api/loginwin/attach", {id: o.id, 열쇠: o.열쇠}); } catch (_) { a = null; }
     if (!a || !a.ok) { lClose((a && a.오류) || "로그인 창에 붙지 못했어요.", true); return false; }
-    L.id = o.id; L.tok = a.표; L.w = o.너비; L.h = o.높이; L.name = o.이름; L.note = o.안내 || ""; L.stop = o.막힘안내 || ""; L.n = 0; L.on = true; L.msg = ""; lDraw();
+    L.id = o.id; L.tok = a.표; L.w = o.너비; L.h = o.높이; L.name = o.이름; L.head = o.머리 || ""; L.bye = o.닫는말 || ""; L.note = o.안내 || ""; L.stop = o.막힘안내 || ""; L.n = 0; L.on = true; L.msg = ""; lDraw();
     lLoop(o.id);
     return true;
   }
@@ -579,5 +579,54 @@
     load();
   }
   window.GUREUM_FAR_SHOW = () => { const g = document.getElementById("gearBtn"); if (g) g.click(); setTimeout(() => { set.scrollIntoView({block: "start"}); const i = document.getElementById("farLink"); if (i) i.focus(); }, 300); };
+  load();
+})();
+
+// ---- 허락 단계 · 로그인 정보 모두 지우기(설정의 '앱·서비스 연결' 아래). 바꾸기·지우기는 이 PC(대표 PC) 화면에서만. AI 가 바꾸는 길은 없다.
+(function () {
+  const anchor = document.getElementById("kcSites");
+  const host = anchor && anchor.closest(".set");
+  if (!host) return;
+  const far = (window.GUREUM_PAN || {}).붙은기기;
+  const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const post = async (p, b) => {
+    try { return await (await fetch(p, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b || {})})).json(); }
+    catch (_) { return {ok: false, 오류: "구름 본체에 닿지 못했어요."}; }
+  };
+  const wipe = document.createElement("div"); wipe.className = "set"; wipe.style.display = "block"; wipe.id = "wipeSet";
+  const box = document.createElement("div"); box.className = "set"; box.style.display = "block"; box.id = "lvlSet";
+  host.parentNode.insertBefore(wipe, host.nextSibling);
+  host.parentNode.insertBefore(box, wipe);
+  wipe.innerHTML = `<div>로그인 정보 모두 지우기<small>구름 전용 크롬에 남아 있는 로그인 상태·쿠키를 한꺼번에 지워요. 내 크롬·엣지 같은 다른 브라우저는 건드리지 않아요.`
+    + (far ? " 이 일은 구름이 켜져 있는 PC(대표 PC) 화면에서만 할 수 있어요." : " 누르면 확인 카드가 먼저 떠요.") + `</small></div>`
+    + (far ? "" : `<div class="ai-btns"><button class="sbtn" type="button" id="wipeBtn">로그인 정보 모두 지우기</button></div><div id="wipeMsg" class="qr-sub"></div>`);
+  let msg = "";
+  function draw(s) {
+    if (!s || !s.ok || !s.고를것) { box.innerHTML = `<div>허락 단계<small>불러오지 못했어요.</small></div>`; return; }
+    box.innerHTML = `<div>허락 단계<small>구름이 사이트에서 대신 누르고 칸을 채울 때, 어디까지 먼저 물어볼지 정해요.`
+      + (far ? " 바꾸는 것은 구름이 켜져 있는 PC(대표 PC) 화면에서만 돼요." : "") + `</small></div>`
+      + s.고를것.map((x) => `<label class="gate-row"><input type="radio" name="gLevel" value="${E(x.단계)}"${x.단계 === s.단계 ? " checked" : ""}${far ? " disabled" : ""}>`
+        + `<span>${E(x.이름)}${x.기본 ? " (기본)" : ""}<small>${E(x.설명)}</small></span></label>`).join("")
+      + `<div class="qr-sub"><b>어느 단계든 늘 먼저 묻는 것</b> — ${E(s.늘묻는것)}<br>이보다 덜 묻는 단계는 없어요. 구름(AI)이 이 단계를 바꿀 수는 없어요.</div>`
+      + (msg ? `<div class="qr-sub" id="lvlMsg">${E(msg)}</div>` : "");
+  }
+  async function load() { let s = null; try { const r = await fetch("/api/kbs/level", {cache: "no-store"}); s = r.ok ? await r.json() : null; } catch (_) {} draw(s); }
+  box.addEventListener("change", async (ev) => {
+    const t = ev.target;
+    if (!t || t.name !== "gLevel") return;
+    const r = await post("/api/kbs/level", {단계: +t.value});
+    msg = r && r.ok ? "바꿨어요. 지금부터 이 단계로 물어봐요." : ((r && r.오류) || "바꾸지 못했어요.");
+    if (r && r.ok) draw(r); else load();
+  });
+  wipe.addEventListener("click", async (ev) => {
+    if (!ev.target || ev.target.id !== "wipeBtn") return;
+    const r = await post("/api/kbs/wipe", {});
+    const m = document.getElementById("wipeMsg");
+    if (r && r.ok) { if (m) m.textContent = "확인 카드를 띄웠어요. 카드에서 [모두 지우기]를 눌러야 지워져요."; try { showTab(null); } catch (_) {} try { kcLoad(); } catch (_) {} }
+    else if (m) m.textContent = (r && r.오류) || "하지 못했어요.";
+  });
+  const gear = document.getElementById("gearBtn");
+  if (gear) gear.addEventListener("click", () => { msg = ""; load(); });
+  window.GureumLevel = {load};
   load();
 })();

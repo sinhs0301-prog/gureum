@@ -102,10 +102,11 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        News.visible = true; News.clear(this); News.sync(this)
         if (store.pc() != null && store.lock && (!unlocked || SystemClock.elapsedRealtime() - leftAt > LOCK_AFTER_MS)) { unlocked = false; showLock() }
     }
 
-    override fun onStop() { super.onStop(); visible = false; leftAt = SystemClock.elapsedRealtime() }
+    override fun onStop() { super.onStop(); visible = false; leftAt = SystemClock.elapsedRealtime(); News.left(this) }
 
     override fun onDestroy() {
         ui.removeCallbacksAndMessages(null); gen++
@@ -253,7 +254,7 @@ class MainActivity : Activity() {
                         val ok = pc.device.isNotEmpty() && j.optString("열쇠").length >= 20 && store.save(pc, j.optString("열쇠"))
                         return@execute post(g) {
                             if (!ok) showPair("이 폰의 안전한 저장소에 열쇠를 넣지 못해서 붙이지 않았어요. PC 의 기기 목록에서 방금 붙인 기기를 끊어 주세요.")
-                            else { unlocked = true; host = h0; connect(false) }
+                            else { unlocked = true; host = h0; connect(false); askNews() }
                         }
                     }
                     else -> return@execute post(g) { showPair(j.optString("오류").ifEmpty { "붙이지 못했어요." }) }
@@ -280,6 +281,7 @@ class MainActivity : Activity() {
         for (h in (listOf(host) + pc.hosts).filter { it.isNotEmpty() }.distinct()) {
             val r = gate.call(h, "GET", "/gate/hello", device = pc.device, token = token)
             if (r.code == 200 && r.json?.optBoolean("ok") == true) {
+                News.heard(r.json.optLong("때"))
                 val learned = hostsOf(r.json)
                 if (learned.isNotEmpty()) store.hosts(learned)          // PC 주소가 바뀌었으면 새 주소를 배운다(집 안·테일스케일 주소만)
                 return Found("ok", h)
@@ -350,7 +352,7 @@ class MainActivity : Activity() {
             try {
                 val gate = Gate(pc.fp, pc.port)
                 val r = gate.call(h, "GET", "/gate/hello", device = pc.device, token = token)
-                if (r.code == 200) return@execute
+                if (r.code == 200) { News.heard(r.json?.optLong("때") ?: 0L); return@execute }
                 if (r.code == 401) return@execute post(g) { showGone(pc) }
                 val f = probe(pc, token)
                 post(g) {
@@ -447,6 +449,12 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
+        if (code == REQ_NOTI) {
+            val ok = res.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            store.news = ok; News.sync(this)
+            if (!ok) AlertDialog.Builder(this).setMessage("폰에서 구름의 알림을 허락하지 않아서 켜지 않았어요. 나중에 폰 앱 설정에서 다시 켤 수 있어요.").setPositiveButton("확인", null).show()
+            return
+        }
         if (code != REQ_MIC) return
         val req = pendingMic ?: return
         pendingMic = null
@@ -504,7 +512,16 @@ class MainActivity : Activity() {
         fun add(v: View) = col.addView(v, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
         val d = AlertDialog.Builder(this).setTitle("폰 앱 설정").setView(ScrollView(this).apply { addView(col) }).setNegativeButton("닫기", null).create()
         add(label((if (pc != null) "붙은 PC: ${pc.name}\n" else "") + "이 폰 이름: ${store.myName.ifEmpty { "-" }}\n판 ${BuildConfig.VERSION_NAME}", 15f))
-        add(note("새 말과 확인 카드는 구름 앱을 화면에 켜 두었을 때만 보여요. 앱을 닫거나 다른 앱으로 넘어가면 알림이 오지 않아요.\n구름이 켜진 PC 가 있어야 쓸 수 있어요."))
+        add(note("구름이 켜진 PC 가 있어야 쓸 수 있어요."))
+        if (pc != null) {
+            val on = store.news && News.allowed(this)
+            add(button(if (on) "새 소식 알림 끄기" else "새 소식 알림 받기", false) { d.dismiss(); if (on) { store.news = false; News.sync(this); News.clear(this) } else newsOn() })
+            add(note(NEWS_NOTE))
+            if (on) add(button(if (store.newsTitles) "알림에 무슨 일인지 보이지 않기" else "알림에 무슨 일인지 보이기", false) {
+                d.dismiss(); store.newsTitles = !store.newsTitles
+                if (store.newsTitles) AlertDialog.Builder(this).setMessage("이제 알림에 '확인을 기다려요 · 메일 보내기'처럼 무슨 일인지 한 줄이 보여요(내용은 넣지 않아요). 폰의 잠금 화면 설정에 따라 잠긴 화면에도 보일 수 있어요.").setPositiveButton("확인", null).show()
+            })
+        }
         add(button(if (store.lock) "앱 잠금 끄기" else "앱 잠금 켜기(지문·폰 화면 잠금)", false) {
             d.dismiss()
             val km = getSystemService(KeyguardManager::class.java)
@@ -525,16 +542,31 @@ class MainActivity : Activity() {
         d.show()
     }
 
+    /** 처음 붙였을 때 한 번 묻는다 */
+    private fun askNews() {
+        if (store.askedNews) return
+        store.askedNews = true
+        AlertDialog.Builder(this).setTitle("새 소식 알림 받기").setMessage("구름 앱을 닫아 두어도, 시킨 일의 답이 왔거나 구름이 확인을 기다릴 때 알려 드려요.\n\n" + NEWS_NOTE)
+            .setPositiveButton("받기") { _, _ -> newsOn() }.setNegativeButton("안 받기", null).show()
+    }
+
+    private fun newsOn() {
+        if (News.allowed(this)) { store.news = true; News.sync(this) }
+        else if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTI)
+    }
+
     private fun forget() {
         gen++; host = ""; down = false; loaded = false
         store.forget(); store.lock = false; secureFlag()
+        News.sync(this); News.clear(this)
         CookieManager.getInstance().apply { removeAllCookies(null); flush() }
         WebStorage.getInstance().deleteAllData()
         web?.apply { loadUrl("about:blank"); clearHistory(); clearCache(true) }
     }
 
     private companion object {
-        const val REQ_MIC = 71; const val REQ_FILE = 72; const val REQ_LOCK = 73
+        const val REQ_MIC = 71; const val REQ_FILE = 72; const val REQ_LOCK = 73; const val REQ_NOTI = 74
+        const val NEWS_NOTE = "· 폰이 15분쯤마다 내 PC 에 물어보는 방식이라 15분 이상 늦을 수 있어요. 폰이 쉬는 동안에는 더 늦어요.\n· PC 가 꺼져 있거나, 폰이 같은 와이파이(또는 같은 테일스케일)에 없으면 오지 않아요.\n· 알림에는 내용을 넣지 않아요('구름에 새 소식이 있어요')."
         const val LOCK_AFTER_MS = 60_000L
         val BG = 0xFFF5F6FA.toInt(); val INK = 0xFF1D2030.toInt(); val SUB = 0xFF5C6275.toInt(); val MAIN = 0xFF5B5BD6.toInt(); val LINE = 0xFFD9DCE8.toInt(); val BAD = 0xFFC0392B.toInt()
         const val BAD_LINK = "구름의 연결 글(QR)이 아니거나, 집 안 주소가 아니에요. PC 의 구름에서 QR 을 다시 띄워 주세요."

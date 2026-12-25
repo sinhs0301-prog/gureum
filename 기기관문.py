@@ -20,7 +20,7 @@ import shutil
 import socket
 import subprocess
 import time
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote
 
 import 보호저장
 
@@ -33,7 +33,7 @@ import 보호저장
 보는길 = frozenset({
     "/", "/api/pan.js", "/api/status", "/api/hello", "/api/ui", "/api/face/state", "/api/face.png", "/api/setup/state",
     "/api/textchat/status", "/api/textchat/events", "/api/sync/events", "/api/sync/history", "/api/sync/devices",
-    "/api/kbs/cards", "/api/kbs/sites", "/api/jobs", "/api/memory", "/api/brains", "/api/brains/roles"})
+    "/api/kbs/cards", "/api/kbs/sites", "/api/kbs/level", "/api/site/shot", "/api/jobs", "/api/memory", "/api/brains", "/api/brains/roles"})
 보는머리 = ("/ui/",)                                   # 화면 파일
 대화길 = frozenset({"/api/textchat/send", "/api/textchat/stop", "/api/sync/send", "/api/attach", "/api/jobs/cancel", "/api/clientlog"})
 확인길 = frozenset({"/api/kbs/card/act"})
@@ -383,10 +383,11 @@ def 조용한서버꼴():
 
 # ---------------------------------------------------------------- 관문
 class 관문:
-    def __init__(self, app, 본체포트, folder, 기본포트, *, 확인띄우기=None, 카드찾기=None, 대표PC카드=None, 판="", log=None,
+    def __init__(self, app, 본체포트, folder, 기본포트, *, 확인띄우기=None, 카드찾기=None, 대표PC카드=None, 소식찾기=None, 판="", log=None,
                  주소들=None, 테일=None, 잠금=None, 상대허용=None, now=time.time):
         self.app, self.본체포트, self.folder, self.기본포트 = app, int(본체포트), folder, int(기본포트)
         self.확인띄우기, self.카드찾기, self.대표PC카드 = 확인띄우기, 카드찾기, 대표PC카드 or (lambda c: False)
+        self.소식찾기 = 소식찾기      # 함수(기기, 뒤) → [{"번호": 생긴 때(1/1000초), "제목": 짧은 글}] — 폰의 '새 소식 알림'이 묻는 것
         self.판, self.log = 판, log or (lambda *a, **k: None)
         self.주소들 = 주소들 or (lambda: 집안주소들())
         self.테일 = 테일 or (lambda: 테일상태())
@@ -576,7 +577,22 @@ class 관문:
         self.장부.다녀감(did, ip)
         if path == "/gate/hello" and method == "GET":
             return await _보내기(send, _json(200, {"ok": True, "기기": did, "이름": dev["이름"], "권한": dev.get("권한", "확인"), "PC": socket.gethostname()[:30],
-                                                 "주소들": list(self.listening), "포트": self.port, "지문": self.cert["지문"], "판": self.판}))
+                                                 "주소들": list(self.listening), "포트": self.port, "지문": self.cert["지문"], "판": self.판,
+                                                 "때": int(self.장부.now() * 1000)}))
+        if path == "/gate/news" and method == "GET":
+            # 폰이 가끔(15분쯤마다) 묻는다: 내가 마지막으로 본 때 뒤로 새 소식이 몇 건인가. 내용은 주지 않는다 — 건수와 짧은 제목(무슨 일인지)만.
+            try:
+                after = max(0, int((parse_qs((scope.get("query_string") or b"").decode("ascii", "replace")).get("after") or ["0"])[0]))
+            except ValueError:
+                after = 0
+            try:
+                items = sorted((x for x in (self.소식찾기(dev, after) if self.소식찾기 else []) if int(x["번호"]) > after), key=lambda x: int(x["번호"]))
+            except Exception as ex:  # noqa: BLE001
+                self.log(f"기기 관문: 새 소식을 찾다가 문제({type(ex).__name__})")
+                items = []
+            self.log(f"기기 관문: 새 소식 물음 — {dev['이름']} · {len(items)}건")
+            return await _보내기(send, _json(200, {"ok": True, "때": int(self.장부.now() * 1000), "끝": max([after] + [int(x["번호"]) for x in items]),
+                                                 "개수": len(items), "제목": [str(x["제목"])[:40] for x in items[-5:]]}))
         if method not in ("GET", "HEAD"):
             origin = _머리(scope, b"origin").strip().lower()
             if origin and origin != "https://" + _머리(scope, b"host").strip().lower():

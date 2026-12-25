@@ -361,6 +361,51 @@ def test_gate_end_to_end():
     asyncio.run(run())
 
 
+def test_news_only_count_and_short_titles_for_paired_devices():
+    """폰의 '새 소식 알림'이 묻는 길: 붙은 기기만 · 건수와 짧은 제목만 · 본 것 뒤만 · 본체로 넘기지 않음 · 찾다가 탈이 나도 0건으로"""
+    async def run():
+        news = [{"번호": 1000, "제목": "확인을 기다려요 · 메일 보내기"}, {"번호": 3000, "제목": "시킨 일의 답이 왔어요"}, {"번호": 2000, "제목": "가" * 90}]
+        asked_for = []
+
+        def 찾기(dev, after):
+            asked_for.append((dev["이름"], after))
+            if after == 77:
+                raise RuntimeError("탈")
+            return list(news)                    # 걸러 주지 않는 찾기여도 관문이 '뒤'만 남긴다
+
+        g, app, cards, asked = 세우기(_임시("gureum_gate_n_"), 소식찾기=찾기, now=lambda: 5.0)
+        assert (await g.켜기())["ok"]
+        try:
+            fp, host = g.cert["지문"], f"{LO}:{g.port}"
+            req = lambda *a, **k: asyncio.to_thread(요청, g.port, *a, **{"fp": fp, "host": host, **k})   # noqa: E731
+            st, r = await req("GET", "/gate/news?after=0")
+            assert st == 401 and not asked_for, (st, r)                                              # 안 붙은 기기는 못 물음
+            got, me = await 붙이고(g, asked)
+            n_seen = len(app.seen)
+            st, r = await req("GET", "/gate/news?after=0", headers=me)
+            assert st == 200 and r["개수"] == 3 and r["끝"] == 3000 and r["때"] == 5000, r
+            assert r["제목"] == ["확인을 기다려요 · 메일 보내기", "가" * 40, "시킨 일의 답이 왔어요"] and set(r) == {"ok", "때", "끝", "개수", "제목"}, r
+            st, r = await req("GET", "/gate/news?after=2000", headers=me)
+            assert r["개수"] == 1 and r["끝"] == 3000 and r["제목"] == ["시킨 일의 답이 왔어요"], r
+            st, r = await req("GET", "/gate/news?after=3000", headers=me)
+            assert st == 200 and r["개수"] == 0 and r["끝"] == 3000 and r["제목"] == [], r               # 같은 소식을 두 번 주지 않음
+            st, r = await req("GET", "/gate/news?after=77", headers=me)
+            assert st == 200 and r["개수"] == 0 and r["끝"] == 77, r                                    # 찾다가 탈이 나도 조용히 0건
+            st, r = await req("GET", "/gate/news?after=abc", headers=me)
+            assert st == 200 and r["개수"] == 3, r
+            assert asked_for[0] == ("가상 폰", 0) and len(app.seen) == n_seen                           # 본체로 넘어간 요청 0
+            st, r = await req("POST", "/gate/news", {}, headers=me)
+            assert st == 403, (st, r)
+            st, r = await req("GET", "/gate/hello", headers=me)
+            assert r["때"] == 5000
+            g.장부.지우기(got["기기"])
+            st, r = await req("GET", "/gate/news?after=0", headers=me)
+            assert st == 401, (st, r)                                                                # 끊은 기기는 못 물음
+        finally:
+            await g.끄기()
+    asyncio.run(run())
+
+
 def test_refuses_peers_outside_home():
     async def run():
         g, app, cards, asked = 세우기(_임시("gureum_gate_p_"), 상대허용=lambda a: False)

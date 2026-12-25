@@ -84,11 +84,11 @@ def test_nothing_preconnected():
 
 
 def test_phone_app_has_no_relay_login_push():
-    """폰 앱 소스: 만든 곳의 서버(중계)·구글 로그인·푸시·옛 판의 다른 기능이 한 줄도 없어야 하고, 권한은 정해 둔 넷뿐이어야 한다.
+    """폰 앱 소스: 만든 곳의 서버(중계)·구글 로그인·푸시·옛 판의 다른 기능이 한 줄도 없어야 하고, 권한은 정해 둔 것뿐이어야 한다(새 소식 알림 = 폰이 가끔 내 PC 에 묻는 방식 — 늘 떠 있는 서비스·바깥 푸시 없음).
     앱에 적힌 바깥 주소도 없어야 한다(붙는 곳은 QR 로 받은 내 PC 주소뿐)."""
     src = [(p, t) for p, t in shipped() if p.startswith("android/") and p.endswith((".kt", ".kts", ".xml", ".properties"))]
     assert len([p for p, _ in src if p.endswith(".kt")]) >= 4, "폰 앱 소스를 못 찾음"
-    banned = re.compile(r"firebase|fcm|com\.google\.android\.gms|googleid|credentials|GoogleLogin|relay|wss?://|kakao|accessibility|litert|okhttp|FOREGROUND_SERVICE|READ_CONTACTS|CALENDAR|POST_NOTIFICATIONS", re.I)
+    banned = re.compile(r"firebase|fcm|com\.google\.android\.gms|googleid|credentials|GoogleLogin|relay|wss?://|kakao|accessibility|litert|okhttp|FOREGROUND_SERVICE|READ_CONTACTS|CALENDAR|WAKE_LOCK|SCHEDULE_EXACT_ALARM|IGNORE_BATTERY", re.I)
     bad = [(p, i, m[0]) for p, t in src for i, line in enumerate(t.splitlines(), 1) for m in banned.finditer(line)]
     assert not bad, f"폰 앱에 들어가면 안 되는 것: {bad[:8]}"
     urls = [(p, m[0]) for p, t in src for m in re.finditer(r"https?://[A-Za-z0-9.$\-{}:]+", t)
@@ -96,7 +96,7 @@ def test_phone_app_has_no_relay_login_push():
     assert not urls, f"폰 앱에 적힌 바깥 주소: {urls[:8]}"
     manifest = dict(src)["android/app/src/main/AndroidManifest.xml"]
     perms = sorted(re.findall(r'uses-permission android:name="android\.permission\.([A-Z_]+)"', manifest))
-    assert perms == ["CAMERA", "INTERNET", "MODIFY_AUDIO_SETTINGS", "RECORD_AUDIO", "USE_BIOMETRIC"], perms
+    assert perms == ["ACCESS_NETWORK_STATE", "CAMERA", "INTERNET", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "RECORD_AUDIO", "USE_BIOMETRIC"], perms
     assert 'usesCleartextTraffic="false"' in manifest and 'allowBackup="false"' in manifest
     gradle = dict(src)["android/app/build.gradle.kts"]
     assert 'applicationId = "kr.kimbiseo.phone"' in gradle and "versionCode = 12" in gradle and 'versionName = "0.2.0"' in gradle
