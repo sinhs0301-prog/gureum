@@ -92,6 +92,9 @@ def _테일실행파일():
     p = shutil.which("tailscale")
     if p:
         return p
+    for q in ("/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/opt/homebrew/bin/tailscale", "/usr/local/bin/tailscale"):
+        if os.path.isfile(q):
+            return q
     for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramW6432")):
         q = os.path.join(base, "Tailscale", "tailscale.exe") if base else ""
         if q and os.path.isfile(q):

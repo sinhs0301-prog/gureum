@@ -33,7 +33,7 @@
 ## 快速开始（3 步）
 
 1. 准备 Python 3.11+ 并安装核心依赖：`pipecat-ai`, `fastapi`, `uvicorn`, `httpx`, `openai`, `loguru`（文档/附件可选 `pypdfium2`, `openpyxl`, `python-pptx`, `Pillow`；设备连接需 `cryptography`）。
-2. 双击 `켜기.bat` 或运行：
+2. **Windows** 双击 `켜기.bat`，**macOS（Apple Silicon / Intel）** 双击 `켜기_mac.command`（原生 `Gureum.app` 打包见 `macos/README.md`），或运行：
    ```bash
    python -X utf8 구름_본체.py --열기
    ```

@@ -28,13 +28,13 @@
 
 1. 파이썬 3.11 과 필수 꾸러미(`pipecat-ai`, `fastapi`, `uvicorn`, `httpx`, `openai`, `loguru`)를 준비합니다.  
    *(문서·첨부파일: `pypdfium2`, `openpyxl`, `xlrd`, `python-pptx`, `python-hwpx`, `olefile`, `lxml`, `Pillow` / 폰·기기 연결: `cryptography`)*
-2. `켜기.bat` 을 누르거나 아래 명령을 실행합니다.
+2. **윈도우**는 `켜기.bat`, **맥(Apple Silicon · Intel)**은 `켜기_mac.command` 를 더블클릭하거나(맥용 `Gureum.app` 아이콘 생성은 [macos/README.md](macos/README.md) 참고) 아래 명령을 실행합니다.
    ```bash
    python -X utf8 구름_본체.py --열기
    ```
 3. 브라우저에 `http://127.0.0.1:29100/` 이 열리면 원하는 언어(`한국어 / English / 中文 / 日本語`)와 AI 를 연결해 바로 대화를 시작합니다.
 
-환경변수: `GUREUM_PORT`(포트, 기본 `29100`) · `GUREUM_DATA`(사용자 자료 폴더, 기본 `%LOCALAPPDATA%\Gureum`)
+환경변수: `GUREUM_PORT`(포트, 기본 `29100`) · `GUREUM_DATA`(사용자 자료 폴더, 윈도우 기본 `%LOCALAPPDATA%\Gureum` · 맥 기본 `~/Library/Application Support/Gureum`)
 
 ---
 

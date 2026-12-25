@@ -6,6 +6,7 @@
 import os
 import shutil
 import subprocess
+import sys
 
 import 주소찾기
 
@@ -74,6 +75,29 @@ def _윈도우등록정보():
     return res
 
 
+def _맥그래픽(brand: str = "", mem_bytes: int = 0):
+    """macOS(Apple Silicon 통합 메모리 · Intel Mac) 그래픽/메모리 감지."""
+    if not brand and not mem_bytes:
+        if sys.platform != "darwin":
+            return []
+        try:
+            brand = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, timeout=4).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            brand = ""
+        try:
+            mem_bytes = int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=4).stdout.strip() or 0)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            mem_bytes = 0
+    if not mem_bytes:
+        return []
+    total_mib = int(mem_bytes) // (1024 * 1024)
+    is_apple = "apple" in brand.lower() or brand.lower().startswith("m")
+    # Apple Silicon 은 통합 메모리의 약 75%를 GPU(Metal)로 사용 가능
+    gpu_mib = int(total_mib * 0.75) if is_apple else min(total_mib // 4, 4096)
+    name = (brand or "Apple Silicon Mac") + (" (통합 메모리)" if is_apple else " (Mac)")
+    return [{"이름": name, "전체_MiB": gpu_mib, "남은_MiB": None, "종류": "Apple" if is_apple else "Mac"}]
+
+
 def 그래픽카드():
     fake = os.environ.get("GUREUM_FAKE_GPU")
     if fake:
@@ -85,7 +109,7 @@ def 그래픽카드():
         except ValueError:
             return []
         return [{"이름": name or "시험용 그래픽카드", "전체_MiB": total, "남은_MiB": total, "종류": "시험"}]
-    return _엔비디아() + _윈도우등록정보()
+    return _엔비디아() + _윈도우등록정보() + _맥그래픽()
 
 
 def 판정(cards=None):

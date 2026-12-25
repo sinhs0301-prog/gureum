@@ -34,16 +34,15 @@ import 자리
 
 
 def _열쇠파일() -> str:
-    return 자리.안("목소리열쇠.json.보호")
+    return 자리.안("목소리열쇠.json")
 
 
 def _열쇠읽기() -> dict:
     p = _열쇠파일()
-    if not os.path.isfile(p):
+    if not 보호저장.잠김(p):
         return {}
     try:
-        raw = 보호저장.열기(open(p, "rb").read())
-        d = json.loads(raw.decode("utf-8"))
+        d = 보호저장.읽기(p)
         return d if isinstance(d, dict) else {}
     except Exception:  # noqa: BLE001
         return {}
@@ -57,18 +56,11 @@ def _열쇠저장(kind: str, val: str) -> bool:
         cur.pop(kind, None)
     p = _열쇠파일()
     if not cur:
-        with contextlib.suppress(OSError):
-            os.remove(p)
+        for fp in (p, 보호저장.잠근경로(p)):
+            with contextlib.suppress(OSError):
+                os.remove(fp)
         return True
-    blob = 보호저장.잠그기(json.dumps(cur, ensure_ascii=False).encode("utf-8"))
-    if not blob:
-        return False
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    tmp = p + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(blob)
-    os.replace(tmp, p)
-    return True
+    return 보호저장.쓰기(p, cur) == "보호"
 
 
 def 주소다듬기(raw: str) -> tuple[str, str]:

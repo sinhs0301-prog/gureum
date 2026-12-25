@@ -33,7 +33,7 @@
 ## クイックスタート（3 ステップ）
 
 1. Python 3.11 以上と基本パッケージ（`pipecat-ai`, `fastapi`, `uvicorn`, `httpx`, `openai`, `loguru`）を用意します（端末連携には `cryptography` が必要）。
-2. `켜기.bat` を開くか、次を実行します：
+2. **Windows** は `켜기.bat`、**macOS（Apple Silicon / Intel）** は `켜기_mac.command` を開く（`Gureum.app` 作成手順は `macos/README.md` を参照）か、次を実行します：
    ```bash
    python -X utf8 구름_본체.py --열기
    ```

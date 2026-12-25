@@ -39,7 +39,7 @@ A personal AI assistant that runs entirely on your own PC — with **zero vendor
 - Optional for Phone/Multi-PC Pairing: `cryptography`
 
 ### Launch
-1. Double-click `켜기.bat` (Windows) or run:
+1. **Windows**: Double-click `켜기.bat` — **macOS (Apple Silicon & Intel)**: Double-click `켜기_mac.command` (or build a native app icon via `python3 macos/make_mac_app.py --out ~/Applications`; see [`macos/README.md`](macos/README.md)) — or run:
    ```bash
    python -X utf8 구름_본체.py --열기
    ```
@@ -48,7 +48,7 @@ A personal AI assistant that runs entirely on your own PC — with **zero vendor
 
 Environment variables:
 - `GUREUM_PORT`: HTTP port (default `29100`)
-- `GUREUM_DATA`: User data directory (default `%LOCALAPPDATA%\Gureum`)
+- `GUREUM_DATA`: User data directory (default `%LOCALAPPDATA%\Gureum` on Windows, `~/Library/Application Support/Gureum` on macOS)
 
 ---
 

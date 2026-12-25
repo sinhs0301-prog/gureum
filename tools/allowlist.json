@@ -30,25 +30,25 @@
       "path": "README.ja.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "2a119dd69244b9a1c191276134f1655c72c751fba31c79540b1a92e75890dfba"
+      "sha256": "22db452d20f3008d380a6cf327564f54515bd6b1d0df741412c494183876b930"
     },
     {
       "path": "README.ko.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "369f2353d7d8b81941c46694866774077a22b11a10bc9c421eb6a5aa70d37d0c"
+      "sha256": "4c076de46305c4ce825fe6d962f357961b85f679eafc623ee23a97ed1ee91abe"
     },
     {
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "deccb5d8a87e409b0c847b3dcd2d634d7c426bc17b161300473acc412c631381"
+      "sha256": "7f7c77527d1e4fe1f6ea3305c8b355724a6a1f52208135e43c3236107c853f60"
     },
     {
       "path": "README.zh.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "4b67ec154bef329a836543cc593ffc587a93762944c0a46ef4598838c372e03d"
+      "sha256": "d7ebb642cb5b00d9af13227ab2236cf6a4eb4cf15aae55fcaee6167eb31283e5"
     },
     {
       "path": "android/README.md",
@@ -231,6 +231,18 @@
       "sha256": "11e2b4b9528ab20242f131b8e98a6cc390ff31c1142b3c7c08ddddb97ae65454"
     },
     {
+      "path": "macos/README.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "4a4db099e3f67c0ff89c877f4816b0794467166d74b61785589cf34d5f9cf8fb"
+    },
+    {
+      "path": "macos/make_mac_app.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "8e7aea4e970607dafe7790fbc09542a0e6d5a11a633c51d5e410fd9ee4ea68f7"
+    },
+    {
       "path": "qrcodegen.py",
       "origin": "gureum:qrcodegen.py",
       "treatment": "copy",
@@ -259,7 +271,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "db45ce32ea196cc308ba59655015447125ab717c9ae7eaca41b2ea2f81be835e"
+      "sha256": "df1f110c08db8ad44bef9b6fb071994969fb380eb46a6fad49af2af990fc0054"
     },
     {
       "path": "가림.py",
@@ -295,7 +307,7 @@
       "path": "기기관문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "fc3832d0cdde91580a77cc857170c02e5638a4da335245d194c79cb5c213044d"
+      "sha256": "dda14aa4135be8976a641c6fbb1e4182c0d29ce7f9c412430479bc620357d3a3"
     },
     {
       "path": "기기연결_방화벽_닫기.bat",
@@ -373,7 +385,7 @@
       "path": "목소리.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c27da595eebc07ccaf91256b4fa1041abafdd52a66d8531039908073c58098ae"
+      "sha256": "34d158bbb2e067146a920d3009eb58c5858fe92933dcbf14ac467274c017bc3a"
     },
     {
       "path": "문서만들기.py",
@@ -391,7 +403,7 @@
       "path": "보호저장.py",
       "origin": "gureum:보호저장.py",
       "treatment": "modified",
-      "sha256": "bde174172abe153e56427be2e11c866e86515a2010ffedbd879ab4f484fbe484"
+      "sha256": "cc4f5adbe17080cb47ff00bfc1f652e022fbf384bbb989cc21f75a4e8e048b66"
     },
     {
       "path": "붙는다리.py",
@@ -403,7 +415,7 @@
       "path": "사양.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "2a22912299e315643a58de82158d4e3eae1e2e7861beb3be51fe7a93168719c4"
+      "sha256": "b7b9c4d14e2669e4c4ecc538264ed51a8fc7d03893733a63b8998f91eb2fe64c"
     },
     {
       "path": "사이트연결.py",
@@ -459,6 +471,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "54d017cd6e1a782d7619e6ed760cf77ee54b62d225fc501d1a2428a27d80863d"
+    },
+    {
+      "path": "시험/test_맥지원.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "fd7a7dee6b8aeb394b69d084826252bf7ebc1d0685488768e2b62e704d214d01"
     },
     {
       "path": "시험/test_메일.py",
@@ -694,7 +712,7 @@
       "path": "자리.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "1871647791410730f6ca6de73fc3c958230183ca94ef3a5ec002e1f021235273"
+      "sha256": "f4d16c80d545c193a77226bb0796ded2694475833e54af3be724bbbb0eba3704"
     },
     {
       "path": "작업PC.py",
@@ -752,10 +770,16 @@
       "sha256": "fb015260b0c9ceeb3796c4a44af19119d01941f07a2711346048c3db02458a82"
     },
     {
+      "path": "켜기_mac.command",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "2d9345a8b3d051d31b25c27051157f204a8349c7cea596f82b1eb20b279385a5"
+    },
+    {
       "path": "크롬통로.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "5c035f5e5b845b33aba97adad2eabe9b6b25ef07909612db908289a719270d0b"
+      "sha256": "64a2325f71cbe74ea1589b6c48b8cce06ae6a818e9b000c4f94c52790943f551"
     },
     {
       "path": "허락정책.py",

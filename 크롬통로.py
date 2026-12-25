@@ -17,8 +17,10 @@ import itertools
 import json
 import os
 import queue
+import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
@@ -42,14 +44,37 @@ def 크롬인자(프로필, 더=()):
             "--host-resolver-rules=" + 안쪽_못풀기, "--disable-quic", "--window-size=1100,800", *더]
 
 
-def 깔린크롬():
-    """이 PC 에 깔린 크롬 또는 엣지의 실행 파일(없으면 None) — 새로 받지 않고 있는 것만 씀"""
-    for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)"), os.environ.get("LOCALAPPDATA")):
-        for rel in (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe"):
-            p = os.path.join(base or "", rel)
-            if base and os.path.isfile(p):
-                return p
-    return None
+def 깔린크롬(platform=None):
+    """이 PC(윈도우·맥·리눅스)에 깔린 크롬 또는 엣지의 실행 파일(없으면 None) — 새로 받지 않고 있는 것만 씀"""
+    plat = platform or sys.platform
+    if plat == "darwin":
+        home = os.path.expanduser("~")
+        cands = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+            os.path.join(home, "Applications", "Google Chrome.app", "Contents", "MacOS", "Google Chrome"),
+        ]
+        return next((p for p in cands if os.path.isfile(p)), None)
+    if plat.startswith("win"):
+        for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)"), os.environ.get("LOCALAPPDATA")):
+            for rel in (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe"):
+                p = os.path.join(base or "", rel)
+                if base and os.path.isfile(p):
+                    return p
+        return None
+    return next((shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge") if shutil.which(n)), None)
+
+
+def 유닉스_명령(exe, 프로필, 더=()):
+    """macOS·리눅스에서 포트를 열지 않고 3번·4번 관(파이프)으로 크롬을 띄우는 명령."""
+    args = " ".join(_따옴(a) for a in 크롬인자(프로필, 더))
+    return ["sh", "-c", f"exec {_따옴(exe)} {args} about:blank 3<&0 4>&1 </dev/null >/dev/null 2>&1"]
+
+
+def 띄우기_유닉스(exe, 프로필, 더=()):
+    os.makedirs(프로필, exist_ok=True)
+    return 띄우기_표준입출력(유닉스_명령(exe, 프로필, 더))
 
 
 def 띄우기_윈도우(exe, 프로필, 더=()):
@@ -658,7 +683,8 @@ def _띄우는법(이름):
             exe = 깔린크롬()
             if not exe:
                 raise OSError("크롬 없음")
-            return 띄우기_윈도우(exe, 자리.안("크롬프로필"))
+            prof = 자리.안("크롬프로필")
+            return 띄우기_윈도우(exe, prof) if os.name == "nt" else 띄우기_유닉스(exe, prof)
         return go
     if 이름 == "우분투크롬":
         import 작업PC
