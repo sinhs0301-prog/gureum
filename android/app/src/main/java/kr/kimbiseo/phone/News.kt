@@ -103,11 +103,13 @@ object News {
     private fun show(ctx: Context, n: Int, titles: List<String>) {
         if (!allowed(ctx)) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(NotificationChannel(CH, "새 소식", NotificationManager.IMPORTANCE_DEFAULT))
+        val lang = I18n.resolve(Store(ctx).lang)
+        val appTitle = I18n.t(lang, "app")
+        nm.createNotificationChannel(NotificationChannel(CH, I18n.t(lang, "news_ch"), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val plain = "구름에 새 소식이 있어요" + (if (n > 1) " · ${n}건" else "")
-        fun base(text: String) = Notification.Builder(ctx, CH).setSmallIcon(R.drawable.ic_news).setContentTitle("구름").setContentText(text)
+        val plain = I18n.t(lang, "news_plain") + (if (n > 1) " · $n" else "")
+        fun base(text: String) = Notification.Builder(ctx, CH).setSmallIcon(R.drawable.ic_news).setContentTitle(appTitle).setContentText(text)
             .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(false)
         val b = base(if (titles.isEmpty()) plain else titles.joinToString(" / "))
         if (titles.isNotEmpty()) {                 // 무슨 일인지 보이게 켠 때: 잠금 화면에는 건수만 보이게 한다(폰 설정이 '내용 숨기기'일 때)

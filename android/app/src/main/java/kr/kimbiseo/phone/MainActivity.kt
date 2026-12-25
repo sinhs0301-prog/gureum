@@ -174,38 +174,55 @@ class MainActivity : Activity() {
         if (warn) { background = box(0xFFFFF3D6.toInt(), 12); setPadding(dp(12), dp(10), dp(12), dp(10)) }
     }
 
+    private fun lang() = I18n.resolve(store.lang)
+    private fun tr(key: String, vararg args: Any) = I18n.t(lang(), key, *args)
+
+    private fun pickLang(onPicked: () -> Unit) {
+        val codes = I18n.CODES
+        val items = codes.map { I18n.LABELS[it] ?: it }.toTypedArray()
+        val cur = codes.indexOf(lang()).coerceAtLeast(0)
+        AlertDialog.Builder(this).setTitle(tr("lang_title")).setSingleChoiceItems(items, cur) { dlg, which ->
+            val chosen = codes[which]
+            store.lang = chosen
+            dlg.dismiss()
+            web?.evaluateJavascript("try{if(window.GureumI18n)window.GureumI18n.set('$chosen',false);}catch(e){}", null)
+            onPicked()
+        }.setNegativeButton(tr("close"), null).show()
+    }
+
     // ---------------------------------------------------------------- 짝짓기
     private fun showPair(msg: String = "") {
         down = false; host = ""
-        val name = input("이 폰 이름", store.myName.ifEmpty { Link.cleanName(Build.MODEL ?: "", "내 폰") })
+        val name = input(tr("phone_name_hint"), store.myName.ifEmpty { Link.cleanName(Build.MODEL ?: "", tr("my_phone")) })
         val paste = input("gureum://pair?…")
         setPane(column(
             logo(),
-            label("구름", 26f, true).apply { gravity = Gravity.CENTER_HORIZONTAL },
-            label("내 PC 의 구름에 붙어서, 폰에서도 같은 대화를 이어 쓰는 앱이에요."),
-            note("이 폰만으로는 쓸 수 없어요. 구름이 켜진 PC(그래픽카드가 있는 PC, 또는 클라우드 AI 를 연결한 PC)가 있어야 해요.", true),
+            label(tr("app"), 26f, true).apply { gravity = Gravity.CENTER_HORIZONTAL },
+            button("🌐 " + tr("lang_btn"), false) { pickLang { showPair(msg) } },
+            label(tr("pair_intro")),
+            note(tr("pair_pc_req"), true),
             if (msg.isNotEmpty()) label(msg, 15f, true, BAD) else null,
-            label("붙이는 순서", 17f, true),
-            label("1. PC 의 구름에서 설정 → 폰·다른 기기 연결 → [폰·다른 기기 연결 켜기] → [QR 띄우기]\n2. 아래 [QR 찍기]로 그 QR 찍기\n3. PC 화면에 뜬 카드에서 [붙이기] 누르기", 15f),
-            note("이 폰 이름 — PC 의 기기 목록에 이렇게 보여요"),
+            label(tr("pair_steps_title"), 17f, true),
+            label(tr("pair_steps"), 15f),
+            note(tr("phone_name_note")),
             name,
-            button("QR 찍기", true) { store.myName = Link.cleanName(name.text.toString(), "내 폰"); scan() },
-            note("카메라를 못 쓰면: PC 의 [연결 글 복사]로 받은 글을 아래에 붙여 넣어도 돼요."),
+            button(tr("scan_qr"), true) { store.myName = Link.cleanName(name.text.toString(), tr("my_phone")); scan() },
+            note(tr("paste_note")),
             paste,
-            button("이 글로 붙이기", false) {
-                store.myName = Link.cleanName(name.text.toString(), "내 폰")
+            button(tr("pair_by_link"), false) {
+                store.myName = Link.cleanName(name.text.toString(), tr("my_phone"))
                 val l = Link.parse(paste.text.toString())
-                if (l == null) showPair(BAD_LINK) else pair(l)
+                if (l == null) showPair(tr("bad_link")) else pair(l)
             },
-            note("같은 와이파이에서는 바로 붙어요. 집 밖에서는 PC 와 폰에 내 테일스케일(Tailscale)을 깔고, PC 에서 '집 밖에서도 쓰기'를 켜야 해요.\n새 말과 확인 카드는 구름 앱을 화면에 켜 두었을 때만 보여요. 앱을 닫거나 다른 앱으로 넘어가면 알림이 오지 않아요.\n만든 곳의 서버를 거치지 않고 내 PC 와 바로 이어져요. · 판 ${BuildConfig.VERSION_NAME}")))
+            note(tr("pair_footer") + " · v${BuildConfig.VERSION_NAME}")))
         nameBox = name
     }
 
     private fun scan() {
         try {
-            IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setPrompt("PC 화면의 구름 QR 을 네모 안에 맞춰 주세요")
+            IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setPrompt(tr("qr_prompt"))
                 .setBeepEnabled(false).setOrientationLocked(false).initiateScan()
-        } catch (_: Exception) { showPair("카메라를 열지 못했어요. 연결 글을 붙여 넣어 주세요.") }
+        } catch (_: Exception) { showPair(tr("cam_err")) }
     }
 
     private fun handleLink(i: Intent?) {
@@ -297,7 +314,7 @@ class MainActivity : Activity() {
         val token = store.token()
         if (token == null) { forget(); return showPair("저장해 둔 연결을 열지 못했어요. 다시 붙여 주세요.") }
         if (busy) return
-        if (!silent) setPane(column(logo(), label("'${pc.name}' 의 구름에 잇는 중…", 19f, true).apply { gravity = Gravity.CENTER_HORIZONTAL }))
+        if (!silent) setPane(column(logo(), label(tr("connecting", pc.name), 19f, true).apply { gravity = Gravity.CENTER_HORIZONTAL }))
         busy = true
         val g = gen
         io.execute {
@@ -317,17 +334,17 @@ class MainActivity : Activity() {
         if (down && pane != null && pane?.tag == why) return
         down = true
         setPane(column(logo(),
-            label("'${pc.name}' 에 닿지 못하고 있어요", 20f, true).apply { gravity = Gravity.CENTER_HORIZONTAL },
-            if (why == "지문다름") note(MSG_FP, true) else label("PC 와 그 구름이 켜져 있는지, 폰이 같은 와이파이(또는 같은 테일스케일)에 있는지 확인해 주세요."),
-            note("다시 이어 보는 중… 닿으면 저절로 이어져요."),
-            button("지금 다시 해 보기", true) { connect(true) },
-            button("폰 앱 설정", false) { settings() }).apply { tag = why })
+            label(tr("down_title", pc.name), 20f, true).apply { gravity = Gravity.CENTER_HORIZONTAL },
+            if (why == "지문다름") note(tr("msg_fp"), true) else label(tr("down_msg")),
+            note(tr("retrying")),
+            button(tr("retry_now"), true) { connect(true) },
+            button(tr("app_settings"), false) { settings() }).apply { tag = why })
     }
 
     private fun showGone(pc: Pc) {
         down = false; host = ""; web?.loadUrl("about:blank")
-        setPane(column(logo(), label("'${pc.name}' 에서 이 폰을 끊었어요", 20f, true).apply { gravity = Gravity.CENTER_HORIZONTAL },
-            label("다시 쓰려면 PC 의 구름에서 QR 을 띄워 다시 붙여 주세요."), button("다시 붙이기", true) { forget(); showPair() }))
+        setPane(column(logo(), label(tr("gone_title", pc.name), 20f, true).apply { gravity = Gravity.CENTER_HORIZONTAL },
+            label(tr("gone_msg")), button(tr("pair_again"), true) { forget(); showPair() }))
     }
 
     private val tick = object : Runnable {
@@ -422,6 +439,8 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String?) {
                 if (mainError || !isGate(try { Uri.parse(url) } catch (_: Exception) { null })) return
                 loaded = true
+                val chosen = store.lang
+                if (chosen.isNotEmpty()) view.evaluateJavascript("try{if(window.GureumI18n)window.GureumI18n.set('$chosen',false);}catch(e){}", null)
                 if (!store.lock || unlocked) setPane(null)
             }
         }
@@ -480,8 +499,8 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- 앱 잠금·설정
     private fun showLock() {
         if (pane?.tag == "lock") return
-        setPane(column(logo(), label("구름이 잠겨 있어요", 20f, true).apply { gravity = Gravity.CENTER_HORIZONTAL },
-            button("잠금 풀기", true) { askUnlock { unlocked = true; if (loaded && host.isNotEmpty()) setPane(null) else connect(false) } }).apply { tag = "lock" })
+        setPane(column(logo(), label(tr("locked_title"), 20f, true).apply { gravity = Gravity.CENTER_HORIZONTAL },
+            button(tr("unlock_btn"), true) { askUnlock { unlocked = true; if (loaded && host.isNotEmpty()) setPane(null) else connect(false) } }).apply { tag = "lock" })
         pane?.post { if (pane?.tag == "lock" && visible) askUnlock { unlocked = true; if (loaded && host.isNotEmpty()) setPane(null) else connect(false) } }
     }
 
@@ -510,33 +529,33 @@ class MainActivity : Activity() {
         val pc = store.pc()
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
         fun add(v: View) = col.addView(v, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
-        val d = AlertDialog.Builder(this).setTitle("폰 앱 설정").setView(ScrollView(this).apply { addView(col) }).setNegativeButton("닫기", null).create()
-        add(label((if (pc != null) "붙은 PC: ${pc.name}\n" else "") + "이 폰 이름: ${store.myName.ifEmpty { "-" }}\n판 ${BuildConfig.VERSION_NAME}", 15f))
-        add(note("구름이 켜진 PC 가 있어야 쓸 수 있어요."))
+        val d = AlertDialog.Builder(this).setTitle(tr("app_settings")).setView(ScrollView(this).apply { addView(col) }).setNegativeButton(tr("close"), null).create()
+        add(label((if (pc != null) "PC: ${pc.name}\n" else "") + "${tr("phone_name_hint")}: ${store.myName.ifEmpty { "-" }}\nv${BuildConfig.VERSION_NAME}", 15f))
+        add(button("🌐 " + tr("lang_btn"), false) { d.dismiss(); pickLang { if (pane != null && store.pc() == null) showPair() else settings() } })
         if (pc != null) {
             val on = store.news && News.allowed(this)
-            add(button(if (on) "새 소식 알림 끄기" else "새 소식 알림 받기", false) { d.dismiss(); if (on) { store.news = false; News.sync(this); News.clear(this) } else newsOn() })
-            add(note(NEWS_NOTE))
-            if (on) add(button(if (store.newsTitles) "알림에 무슨 일인지 보이지 않기" else "알림에 무슨 일인지 보이기", false) {
+            add(button(if (on) tr("news_off") else tr("news_on"), false) { d.dismiss(); if (on) { store.news = false; News.sync(this); News.clear(this) } else newsOn() })
+            add(note(tr("news_note")))
+            if (on) add(button(if (store.newsTitles) tr("news_titles_off") else tr("news_titles_on"), false) {
                 d.dismiss(); store.newsTitles = !store.newsTitles
-                if (store.newsTitles) AlertDialog.Builder(this).setMessage("이제 알림에 '확인을 기다려요 · 메일 보내기'처럼 무슨 일인지 한 줄이 보여요(내용은 넣지 않아요). 폰의 잠금 화면 설정에 따라 잠긴 화면에도 보일 수 있어요.").setPositiveButton("확인", null).show()
+                if (store.newsTitles) AlertDialog.Builder(this).setMessage("이제 알림에 '확인을 기다려요 · 메일 보내기'처럼 무슨 일인지 한 줄이 보여요(내용은 넣지 않아요). 폰의 잠금 화면 설정에 따라 잠긴 화면에도 보일 수 있어요.").setPositiveButton(tr("ok"), null).show()
             })
         }
-        add(button(if (store.lock) "앱 잠금 끄기" else "앱 잠금 켜기(지문·폰 화면 잠금)", false) {
+        add(button(if (store.lock) tr("lock_off") else tr("lock_on"), false) {
             d.dismiss()
             val km = getSystemService(KeyguardManager::class.java)
-            if (!store.lock && !km.isDeviceSecure) AlertDialog.Builder(this).setMessage("폰에 화면 잠금(PIN·무늬·지문)이 없어서 앱 잠금을 켤 수 없어요. 폰 설정에서 먼저 화면 잠금을 만들어 주세요.").setPositiveButton("확인", null).show()
+            if (!store.lock && !km.isDeviceSecure) AlertDialog.Builder(this).setMessage("폰에 화면 잠금(PIN·무늬·지문)이 없어서 앱 잠금을 켤 수 없어요. 폰 설정에서 먼저 화면 잠금을 만들어 주세요.").setPositiveButton(tr("ok"), null).show()
             else askUnlock {                                                  // 켤 때도 끌 때도 본인 확인
                 store.lock = !store.lock; unlocked = true; secureFlag()
-                AlertDialog.Builder(this).setMessage(if (store.lock) "앱 잠금을 켰어요. 앱을 열 때와 1분 넘게 다른 곳에 다녀온 뒤에 물어봐요." else "앱 잠금을 껐어요.").setPositiveButton("확인", null).show()
+                AlertDialog.Builder(this).setMessage(if (store.lock) "앱 잠금을 켰어요. 앱을 열 때와 1분 넘게 다른 곳에 다녀온 뒤에 물어봐요." else "앱 잠금을 껐어요.").setPositiveButton(tr("ok"), null).show()
             }
         })
         if (pc != null) {
-            add(button("화면 새로 읽기", false) { d.dismiss(); if (!store.lock || unlocked) connect(false) })
-            add(button("연결 지우기", false) {
+            add(button(tr("reload"), false) { d.dismiss(); if (!store.lock || unlocked) connect(false) })
+            add(button(tr("forget_btn"), false) {
                 d.dismiss()
-                AlertDialog.Builder(this).setTitle("연결을 지울까요?").setMessage("이 폰에 저장한 연결을 지워요. PC 의 구름 설정 → 기기 목록에서도 이 폰을 [끊기] 해 주세요.")
-                    .setPositiveButton("지우기") { _, _ -> forget(); showPair() }.setNegativeButton("그만", null).show()
+                AlertDialog.Builder(this).setTitle(tr("forget_title")).setMessage(tr("forget_msg"))
+                    .setPositiveButton(tr("forget_ok")) { _, _ -> forget(); showPair() }.setNegativeButton(tr("cancel"), null).show()
             })
         }
         d.show()

@@ -71,6 +71,7 @@ import 안전값  # noqa: E402
 import 확인문  # noqa: E402
 import 말투  # noqa: E402
 import 사양  # noqa: E402
+import 언어  # noqa: E402
 import 연결카드  # noqa: E402
 import 일정막기  # noqa: E402
 import 작업PC  # noqa: E402
@@ -131,6 +132,18 @@ def 설정저장(**두뇌칸):
     os.replace(tmp, USER_CFG)
 
 
+def 언어저장(code: str) -> str:
+    lang = 언어.정규화(code)
+    cur = _읽기(USER_CFG)
+    cur["언어"] = lang
+    CFG["언어"] = lang
+    tmp = USER_CFG + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cur, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, USER_CFG)
+    return lang
+
+
 def 지금두뇌():
     """→ (이름, 두뇌 칸) 또는 (None, None). 고른 것이 없거나 지워졌으면 연결된 것 중 첫째."""
     lst = CFG["두뇌"].get("목록") or {}
@@ -145,9 +158,11 @@ def 지금두뇌():
 def ui_settings():
     name, _b = 지금두뇌()
     b = CFG["두뇌"]
+    lang = 언어.현재(CFG)
     return {"스타일": "얼굴", "스타일목록": ["얼굴"], "두뇌": name, "두뇌목록": list((b.get("목록") or {}).keys()), "지금두뇌": name,
             "두뇌표시": 내두뇌.화면목록(CFG), "예비두뇌": "", "내AI종류": 내두뇌.종류목록(),
-            "이름부르기": False, "비서이름": "구름", "목소리인증": "끄기", "목소리인증_준비": False, "내목소리만": False,
+            "언어": lang, "언어목록": 언어.목록(),
+            "이름부르기": False, "비서이름": 언어.비서이름(lang), "목소리인증": "끄기", "목소리인증_준비": False, "내목소리만": False,
             "말속도": 1.0, "말속도목록": [1.0], "끼어들기감도": 0.3, "끼어들기감도목록": [0.3]}
 
 
@@ -225,6 +240,9 @@ def 시스템글():
     mem = MEM.prompt_block()
     if mem:
         out += "\n\n[기억]\n" + mem
+    lang_note = 언어.안내추가(언어.현재(CFG))
+    if lang_note:
+        out += lang_note
     return out
 
 
@@ -445,7 +463,7 @@ class 구름LLM(OpenAILLMService):
         st = self._state
         st.event("brain_error", name=name or "AI 모델", n=1, total=1, reason=why)
         st.event("bot", text=(f"'{name}' AI 에 연결이 안 돼요({why}). 설정 → AI 모델에서 연결 시험을 해 보시거나 다른 AI 를 골라 주세요." if name
-                              else 연결안내))
+                              else 언어.연결안내(언어.현재(CFG))))
         return _빈스트림()
 
     async def get_chat_completions(self, context):
@@ -1186,7 +1204,7 @@ async def run_session(conn, request_data, who="?", phone_transport=None, text_tr
         if files:
             state.turn_outside = True       # 붙인 파일의 글도 바깥 글 — 이 차례에 나온 보내기·지우기는 주의를 붙이고 카드 단추로만
             if 지금두뇌()[0] is None:
-                await say(연결안내, user_text=text or None)
+                await say(언어.연결안내(언어.현재(CFG)), user_text=text or None)
                 return
             state.event("status", state="파일 읽는 중")
 
@@ -1222,7 +1240,7 @@ async def run_session(conn, request_data, who="?", phone_transport=None, text_tr
             await say(said, user_text=text, card=card)
             return
         if 지금두뇌()[0] is None:
-            await say(연결안내, user_text=text)
+            await say(언어.연결안내(언어.현재(CFG)), user_text=text)
             return
         state.event("status", state="생각 중")
         await worker.queue_frame(LLMMessagesAppendFrame(messages=[{"role": "user", "content": text}], run_llm=True))
@@ -1351,11 +1369,30 @@ async def pan_js(request: Request):
     soon = " ".join(k for k, v in 기능.items() if v == "준비중")
     dev = request.scope.get("gureum_device")         # 기기 관문이 넘긴 요청이면 '붙은 기기'(폰·다른 PC) — 화면이 대표 PC 에서만 되는 것을 가림
     far = {"이름": dev["이름"], "종류": dev["종류"], "권한": dev["권한"], "대표PC": socket.gethostname()[:30]} if dev else None
-    js = (f"window.GUREUM_PAN = {json.dumps({'판': 판, '기능': 기능, '붙은기기': far}, ensure_ascii=False)};"
+    lang = 언어.현재(CFG)
+    js = (f"window.GUREUM_PAN = {json.dumps({'판': 판, '기능': 기능, '붙은기기': far, '언어': lang, '언어목록': 언어.목록()}, ensure_ascii=False)};"
           f"document.documentElement.setAttribute('data-off', {json.dumps(off, ensure_ascii=False)});"
           f"document.documentElement.setAttribute('data-soon', {json.dumps(soon, ensure_ascii=False)});"
           + ("document.documentElement.setAttribute('data-far', '1');" if far else ""))
     return Response(js, media_type="text/javascript; charset=utf-8", headers=NO_STORE)
+
+
+@app.get("/api/lang")
+async def lang_get():
+    return {"ok": True, "언어": 언어.현재(CFG), "목록": 언어.목록()}
+
+
+@app.post("/api/lang")
+async def lang_set(request: Request):
+    if request.scope.get("gureum_device"):
+        return JSONResponse({"ok": False, "오류": 기기관문.대표PC말, "대표PC만": True}, status_code=403)
+    d = await _body(request)
+    raw = d.get("언어") if "언어" in d else d.get("lang")
+    if not 언어.유효한가(raw):
+        return JSONResponse({"ok": False, "오류": "지원하지 않는 언어예요(ko · en · zh · ja)."}, status_code=400)
+    lang = 언어저장(str(raw))
+    logger.info(f"언어 바꿈: {lang}")
+    return {"ok": True, "언어": lang, "목록": 언어.목록()}
 
 
 @app.get("/api/status")

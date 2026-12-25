@@ -31,7 +31,7 @@ import 보호저장
 
 # ---- 붙은 기기가 갈 수 있는 길(본체로 넘기는 것). 여기 없는 길은 전부 "대표 PC 에서 해 주세요"
 보는길 = frozenset({
-    "/", "/api/pan.js", "/api/status", "/api/hello", "/api/ui", "/api/face/state", "/api/face.png", "/api/setup/state",
+    "/", "/api/pan.js", "/api/lang", "/api/status", "/api/hello", "/api/ui", "/api/face/state", "/api/face.png", "/api/setup/state",
     "/api/textchat/status", "/api/textchat/events", "/api/sync/events", "/api/sync/history", "/api/sync/devices",
     "/api/kbs/cards", "/api/kbs/sites", "/api/kbs/level", "/api/site/shot", "/api/jobs", "/api/memory", "/api/brains", "/api/brains/roles"})
 보는머리 = ("/ui/",)                                   # 화면 파일

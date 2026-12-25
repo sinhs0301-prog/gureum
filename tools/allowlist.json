@@ -34,10 +34,28 @@
       ]
     },
     {
+      "path": "README.ja.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "97b9c566c8342d7af0cbb473ddb042d8d5f9817ad1ebe62d5219a90d7598ceee"
+    },
+    {
+      "path": "README.ko.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "af14149b4b111abac44fe73eca1b75210f3692a64c8139ab97d93c2c55eaa7aa"
+    },
+    {
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "0ef097e44af9b113444a928d7af37b8161679b95ddb328a90f8b317808d5091c"
+      "sha256": "87c8093723754547f3720d28e0b1e4b02e044751914e4811930105bd15cb81b1"
+    },
+    {
+      "path": "README.zh.md",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "0ec20d85da4aee2143e78e7ace6ec28dc1efb0cccc786f3cc59c409900a1a357"
     },
     {
       "path": "android/README.md",
@@ -64,6 +82,12 @@
       "sha256": "6307f9e94bb0ebb5ec18ae493611bb451256335601bfb2816888b29d00112979"
     },
     {
+      "path": "android/app/src/main/java/kr/kimbiseo/phone/I18n.kt",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "c77fc0e1eb0d72d567c67202ca9856d9af3924f3639dcca8921f459ecd205123"
+    },
+    {
       "path": "android/app/src/main/java/kr/kimbiseo/phone/Link.kt",
       "origin": "new",
       "treatment": "new",
@@ -73,19 +97,19 @@
       "path": "android/app/src/main/java/kr/kimbiseo/phone/MainActivity.kt",
       "origin": "new",
       "treatment": "new",
-      "sha256": "fec20a537303fe01367b79f74e42d2c9e47908b85ed208f75b240bfecd2dbbd4"
+      "sha256": "04eee2bd490cefff4160121e46babde62079aaec3f9a4d561c341c0cf9d0589d"
     },
     {
       "path": "android/app/src/main/java/kr/kimbiseo/phone/News.kt",
       "origin": "new",
       "treatment": "new",
-      "sha256": "6436cffd3a65af2e83903e64f97239db6eb02d59c25c5049045a78011f8ab1c8"
+      "sha256": "1044105f1ef4b4ba274c59a7838e4ccc27f0cfd73a392fac22ebb939d3287f46"
     },
     {
       "path": "android/app/src/main/java/kr/kimbiseo/phone/Store.kt",
       "origin": "new",
       "treatment": "new",
-      "sha256": "7ebde1489ef3b184058961f7d86e9907fbbc88266f8b1e6262d7f426e23da658"
+      "sha256": "8e975a7d26979e16b13f2385efebce75e44e936e9c399d6033e077cbf8664bd9"
     },
     {
       "path": "android/app/src/main/res/drawable-nodpi/ic_launcher_background.png",
@@ -118,16 +142,40 @@
       "sha256": "1c832bf194d8eecd439a92bcced0df144c9f566b934b3d7865e983d8ee8dbdeb"
     },
     {
-      "path": "android/app/src/main/res/values/strings.xml",
+      "path": "android/app/src/main/res/values-ja/strings.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "0fd3675383c69eafcdc2f01fe444882fbb8c9a03a982fe49e58fc5b1d8902245"
+    },
+    {
+      "path": "android/app/src/main/res/values-ko/strings.xml",
       "origin": "new",
       "treatment": "new",
       "sha256": "4f47715e2f4d4922f32e3b95a59ff97ffb9dffb520291269b0a52ed732e143ca"
+    },
+    {
+      "path": "android/app/src/main/res/values-zh-rCN/strings.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "0fd3675383c69eafcdc2f01fe444882fbb8c9a03a982fe49e58fc5b1d8902245"
+    },
+    {
+      "path": "android/app/src/main/res/values/strings.xml",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "0fd3675383c69eafcdc2f01fe444882fbb8c9a03a982fe49e58fc5b1d8902245"
     },
     {
       "path": "android/app/src/main/res/xml/no_backup.xml",
       "origin": "new",
       "treatment": "new",
       "sha256": "ee6772f60e5698f4a920e8ad9b5779652e0f4a1c538534775b3feecf68ae6ea1"
+    },
+    {
+      "path": "android/app/src/test/java/kr/kimbiseo/phone/I18nTest.kt",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "ae0b09a5aa5ccabd5f8d8708049aabb5f2505ae1a57d422ef1fcea8290c96a45"
     },
     {
       "path": "android/app/src/test/java/kr/kimbiseo/phone/LinkTest.kt",
@@ -188,7 +236,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "65f4d406de58b615f27b514726820cb907c89ea5239673343cc3adcfb6cc91d9"
+      "sha256": "cb16fdf519942bae802ec2086cee1cd022d548db30911f3537c6051d5b89cbdf"
     },
     {
       "path": "가림.py",
@@ -206,7 +254,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "03bf11a6a4b6efd6895b18c527edda92d6db25599b3a3daf0d8cfb479b12c769"
+      "sha256": "7be79df45356368a20a5358fcc337b053d0740a553eb9bc6c191016bd1b7980d"
     },
     {
       "path": "글답꼴.py",
@@ -224,7 +272,7 @@
       "path": "기기관문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c22eb5672f615eb9db3003e90fe94f800a146fc0b653e7e21c54727594b62941"
+      "sha256": "4eb8058fe2fea7d621ab8932d7bb3f041121e7e7ff97c6ac29f255fadfb7a31c"
     },
     {
       "path": "기기연결_방화벽_닫기.bat",
@@ -338,7 +386,7 @@
       "path": "설정_기본.json",
       "origin": "new",
       "treatment": "new",
-      "sha256": "c3c95bc054561de7355546cda6c3082caab941a5fb9765d73e4d1f5a6871b704",
+      "sha256": "40d56251f95948615b501834393faac9ac25dd502ec899aa2b106aa9545b6ba3",
       "exceptions": [
         {
           "line": null,
@@ -358,6 +406,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "5e79a2d34cc7b9837b73370e4c6613e3a473845096984ed175e92f0ed2a13c7d"
+    },
+    {
+      "path": "시험/test_다국어.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "519449804f99e52cc8dd30d835658b64cb918c94f058e697c54a8fa81395b09a"
     },
     {
       "path": "시험/test_매장낱말.py",
@@ -547,6 +601,12 @@
       "sha256": "a96b26e298f762af766f202ce3ac83253ab08d1a82a4c67b35e37aabbffa5476"
     },
     {
+      "path": "언어.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "92d4981c9f58780f9fd6241b84716a6aa70f467c5bf20b5ecbdc93fb01bf4d3e"
+    },
+    {
       "path": "연결카드.py",
       "origin": "new",
       "treatment": "new",
@@ -663,10 +723,16 @@
       "sha256": "f40b43a263c79b9db9684b03d1ed18f36ec52f1db66f4e6071734122a2f053c0"
     },
     {
+      "path": "화면/i18n.js",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "77d8090f34cfeb412133ef5d77b4745bfb48a22e82ff60eb69b7c88537d49075"
+    },
+    {
       "path": "화면/index.html",
       "origin": "gureum:화면/index.html",
       "treatment": "modified",
-      "sha256": "9a7d90bf961a18d914809ee98cd9e5493c0476e81cb2cedf3166c4bb5510804e",
+      "sha256": "3a4e5d8c5cda25776be9a3f49650162d2f3cfee334b432ad3808a24355dd4d95",
       "exceptions": [
         {
           "line": null,

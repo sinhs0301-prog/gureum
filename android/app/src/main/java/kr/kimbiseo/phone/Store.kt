@@ -60,6 +60,9 @@ class Store(ctx: Context) {
     var myName: String
         get() = sp.getString("my", "") ?: ""
         set(v) { sp.edit().putString("my", v).apply() }
+    var lang: String
+        get() = sp.getString("lang", "") ?: ""
+        set(v) { sp.edit().putString("lang", v).apply() }
 
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance(KS).apply { load(null) }

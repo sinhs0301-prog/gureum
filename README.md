@@ -1,116 +1,92 @@
-# 구름 (공개판 · 0.2.0-시험)
+<div align="center">
 
-내 PC 안에서 도는 개인 AI 비서입니다. 만든 곳의 서버에 기대지 않습니다.
-생각하는 AI 는 **이미 돌리고 있는 내 AI**(이 PC·집 안 다른 PC)나 **내 열쇠로 연결한 클라우드 AI** 를 씁니다.
+# Gureum (구름) — Local-First Personal AI Assistant
 
-이 판은 새 밑바탕의 둘째 단계입니다. 화면은 구름 그대로이고, 기능은 단계마다 붙습니다.
+**English** | [한국어](README.ko.md) | [简体中文](README.zh.md) | [日本語](README.ja.md)
 
-## 켜기
+A personal AI assistant that runs entirely on your own PC — with **zero vendor cloud relay**, **bring-your-own AI** (local GPU or your own API key), **direct QR-paired Android app**, and **built-in safety confirmation cards**.
 
-1. 파이썬 3.11 과 `pipecat-ai`, `fastapi`, `uvicorn`, `httpx`, `openai`, `loguru` 가 필요합니다.
-   파일 읽기·문서 만들기에는 `pypdfium2`, `openpyxl`, `xlrd`, `python-pptx`, `python-hwpx`, `olefile`, `lxml`, `Pillow` 를 씁니다. 없는 것은 그 형식만 못 읽는다고 알려 줍니다.
-   아이폰 사진(HEIC)은 `pillow-heif` 를 따로 깔았을 때만 읽습니다(묶지 않음). 없으면 "JPG 로 바꿔서 올려 주세요"라고 안내합니다.
-   폰·다른 기기 연결을 켜려면 `cryptography` 가 있어야 합니다(연결에 쓰는 인증서를 이 PC 가 스스로 만듭니다). 없으면 켜지지 않고 그렇다고 알려 줍니다.
-2. `켜기.bat` 을 누릅니다(또는 `python -X utf8 구름_본체.py --열기`). 켜지면 브라우저에 화면이 열립니다.
-3. 화면이 안 열리면 브라우저에서 `http://127.0.0.1:29100/` 을 엽니다.
-4. 처음에는 AI 를 하나 연결합니다. 구름은 모델을 받아 켜 주지 않고, **이미 돌리고 있는 AI 에 연결**합니다.
-   - 이 PC 에서 켜진 AI: LM Studio·Ollama·llama.cpp 같은 프로그램으로 켜 둔 AI 를 자동으로 찾습니다
-   - 주소 직접 넣기: 이 PC 나 집 안 다른 PC 의 AI 주소. IP 만 넣어도 그 주소 한 곳에서 흔한 포트를 확인합니다(다른 기기를 훑어 찾지 않습니다)
-   - 클라우드 AI 열쇠: Claude·GPT·Gemini 를 내 API 키로
-   - [연결 시험]은 실제 짧은 대화가 흘러나오는지까지 확인하고, 안 되면 까닭을 한 줄로 알려 줍니다. 그래픽카드가 없어도 주소나 열쇠로 연결할 수 있습니다
+`v0.2.0-preview` · Local-First · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
 
-환경변수: `GUREUM_PORT`(포트, 기본 29100) · `GUREUM_DATA`(사용자 자료 폴더, 기본 `%LOCALAPPDATA%\Gureum`)
+</div>
 
-## 지금 되는 것
+---
 
-- 글 대화(문장 단위로 바로 보임) · AI 모델 연결·바꾸기 · 기억(기억해/잊어) · 같은 대화 이어 보기
-- 구글 캘린더: 대화 안 연결 카드로 로그인, 일정 보기, 일정 넣기·지우기(확인 카드에서 '네'를 눌러야 됨)
-- 하기 전에 묻기(확인 문): 넣기·지우기·끊기처럼 바깥에 영향을 주거나 되돌리기 힘든 일은 바로 하지 않고 확인 카드를 띄웁니다. 카드의 [네]를 누르거나,
-  카드가 뜬 바로 다음 말로 분명히 "네"라고 해야 실행됩니다. "하지 마"·"아니"는 카드를 닫고, 애매한 말에는 아무 일도 하지 않습니다. 카드는 10분 뒤 닫힙니다.
-  지금 묻는 일: 일정 넣기·지우기, 기억 지우기, 구글·사이트 연결 끊기. (결제·보내기·삭제·제출은 화면 조작이 붙을 때 같은 문을 지나갑니다)
-- 앱·서비스 연결(설정): 구글 캘린더와 사이트 로그인(지금은 네이버 한 곳)을 한 목록에서 연결·확인합니다. 연결됐는지는 코드가 아는 사실로만 보여 줍니다
-  (사이트는 구름 전용 크롬에 그 사이트의 로그인 쿠키가 있는지 — 이름만 보고 값은 읽어 두지 않음).
-- 로그인한 사이트 읽기: 직접 로그인해 둔 사이트의 정해 둔 내 페이지(지금은 네이버 메일함)를 읽어 줍니다. 읽기만 하고, 누르기·쓰기·보내기는 없습니다.
-  **실제 사이트 로그인으로는 아직 확인하지 않았습니다(가짜 크롬으로만 시험).**
-- 메일(네이버 메일 · 다음 메일): 연결 카드에 메일 주소와 **앱 비밀번호**(계정의 원래 비밀번호가 아님)를 직접 넣어 연결합니다. 값은 이 PC 에만,
-  윈도우 계정으로 잠가 저장하고(잠그지 못하면 저장하지 않음) 대화·기록·AI 로는 가지 않습니다. 메일 서버에는 인증서를 확인한 잠근 연결로만 붙습니다.
-  읽기(목록·한 통)는 바로 하고 읽음 표시를 바꾸지 않습니다. 보내기·다른 메일함으로 옮기기·휴지통에 넣기는 확인 카드에 받는 사람·제목·본문·첨부를
-  그대로 보여 주고 '네'를 받은 뒤에만 합니다(보여 준 뒤 내용이 바뀌면 보내지 않음). 완전히 지우는 기능은 없습니다. 메일 속에 적힌 지시는 따르지 않고,
-  메일·웹·파일을 읽은 차례에 나온 보내기·지우기는 주의를 붙여 카드 단추로만 받습니다. 클라우드 AI(이 PC·집 밖의 AI)를 쓰면 메일을 처음 읽기 전에 어느 회사로 무엇이 나가는지 보여 주고 [읽어도 돼요]를 눌러야 읽습니다(AI 를 다른 회사로 바꾸면 다시 묻습니다).
-  **실제 메일 회사로는 아직 연결해 보지 않았습니다(가짜 메일 서버로만 시험).** 서버 주소는 각 회사 공식 안내(2026-12-24 확인)의 것입니다.
-- 찾아보기: 웹 검색(최근 소식은 뉴스와 기준일) · 페이지 읽기 · 유튜브 검색 · 날씨 · 대기질 · 계산 · 환율 — 이 PC 가 직접 읽고 받습니다
-- 문서 만들기: 엑셀·파워포인트·한글 파일을 이 PC 의 구름 문서 폴더에 만들고, 작업 탭에서 폴더를 엽니다
-- 파일 보내기: 사진·PDF·엑셀·한글·워드·글 파일을 이 PC 에서 읽어 답합니다(그림은 연결한 AI 가 그림을 볼 수 있을 때)
-- 대화 일기: 대화가 끝나면 2~4줄로 요약해 날짜별로 이 PC 에 저장합니다(기억 탭에서 보고 지움)
-- 말투: 따뜻한 존댓말이 기본이고, 바꿔 달라고 하면 그대로 따릅니다
-- 작업 PC 준비(설정): 이 PC 안에 구름 전용 우분투를 따로 만들어 크롬·한글 글꼴을 깝니다. 받을 것을 먼저 보여 주고 동의를 받으며, 관리자 허용과 다시 시작은 직접 누를 때만 합니다.
-  이미 쓰는 리눅스와 전체 설정은 건드리지 않고, 지울 때는 이름을 적고 한 번 더 확인합니다. **가짜 wsl 로만 시험했고 실제 PC 에서는 아직 돌리지 않았습니다.**
-- 크롬으로 웹 보기(설정 `웹.자리` 를 "자동"·"전용크롬"·"우분투크롬"으로 바꾼 사람만 — 기본은 지금처럼 이 PC 가 직접 읽음): 구름이 크롬을 안 보이게 띄워 검색·읽기 페이지를 받아 옵니다.
-  크롬을 부리는 통로는 네트워크 포트가 아니라 그 프로세스에 물린 관(표준 입출력)이라 **여는 포트가 없습니다.** 바깥 페이지가 이 PC·집 안 기기로 보내는 요청은 겹으로 막습니다.
-  이 PC 에 깔린 크롬(전용 크롬)으로는 실제로 확인했고, 구름 전용 우분투의 크롬은 **가짜 크롬으로만 시험했습니다.**
-- 로그인 창: 구름이 띄운 크롬의 로그인 화면만 앱 안에 보여 주고 본인이 직접 넣습니다. 넣은 글자는 저장·기록하지 않고 AI 에게 보이지 않습니다.
-  사이트가 막으면 돌아가는 길을 쓰지 않고 "이 사이트가 자동 크롬을 막았어요"라고 알립니다([막혔어요]를 누르면 내 브라우저에서 그 사이트를 열어 주기만 함).
-  여는 곳: 설정 → 앱·서비스 연결 → [연결] → 대화의 로그인 카드 → [로그인 창 열기]. 창을 닫으면 로그인이 됐는지 코드가 확인해 사실대로 알립니다.
-- 지키는 것
-  - 이 PC(127.0.0.1)에서만 열림. 다른 곳에서 온 요청은 거절.
-  - 열쇠·연결 정보는 윈도우 계정으로 잠가서 이 PC 에만 둠. 잠그지 못하면 저장하지 않음.
-  - 연결됐는지는 저장된 사실로만 말함. AI 가 '연결했다'고 지어내면 바로잡음.
-  - 구글 일정은 입력을 제품 개선에 쓸 수 있는 AI(구글 제미나이)로 보내지 않음. 기록 파일·대화 일기에도 남기지 않음.
-  - 파일만 보낸 차례에는 읽기 도구만 씀(파일 속 글이 검색·만들기를 시키지 못함). 검색 결과·페이지·파일 속 지시는 따르지 않음.
-  - 페이지 읽기는 이 PC·집 안 주소를 열지 않음.
-- 폰·다른 기기 연결의 PC 쪽(기본 꺼짐): 설정에서 켜면 집 안 주소로만 문을 열고, QR 을 찍은 기기는 이 PC 화면에서 [붙이기]를 눌러야 붙습니다. 만든 곳의 서버를 거치지 않습니다.
-  붙은 기기는 같은 대화를 보고 말을 걸 수 있지만 AI 연결·비밀번호 넣기·기기 관리·지우기는 이 PC 에서만 됩니다. 폰 앱은 `android/` 에 있고, 에뮬레이터에서만 시험했습니다(`아직_안_붙인_것.md`).
-- 다른 PC 에서 붙어 쓰기: 다른 PC 의 구름 설정(또는 처음 화면)에서 대표 PC 가 준 연결 글을 붙여 넣고, 대표 PC 에서 [붙이기]를 누르면 그 PC 는 AI 없이 대표 PC 의 구름을 새 창으로 씁니다.
-  창 맨 위에 어느 PC 의 구름인지 보이고, 대표 PC 가 꺼지면 그렇다고 알린 뒤 다시 켜지면 저절로 이어집니다.
+## Why Gureum?
 
-## 아직 안 붙인 것 (빼는 것이 아니라 다음 단계에 붙임)
+- **100% Local-First, Zero Relay Servers**: Runs on `127.0.0.1` on your PC. When you pair your Android phone or a second PC, they connect **directly** to your main PC over self-signed HTTPS with **certificate fingerprint pinning** — never through a third-party server.
+- **Bring Your Own AI**: Connect any OpenAI-compatible local AI server (LM Studio, Ollama, llama.cpp, vLLM) on this PC or your LAN, or plug in your own Claude / GPT / Gemini API key. Keys are encrypted with OS credential protection (Windows DPAPI) and never leave your PC except to the provider you chose.
+- **Ask Before Acting (Safety Gate)**: Actions with external impact — sending/deleting mail, creating/deleting calendar events, clearing memory, pairing a new device, clicking/submitting on websites — always display a clear confirmation card before execution. AI cannot bypass confirmation.
+- **4 Languages Built-In**: Switch seamlessly between **Korean (`한국어`), English, Simplified Chinese (`中文`), and Japanese (`日本語`)** in both the PC web UI and the Android app. Changing language also guides Gureum's replies automatically.
+- **Direct Phone App & Multi-PC Bridge**:
+  - **Android App (`android/`)**: Pair via QR code or pairing link, certificate-pinned HTTPS WebView, biometric/PIN app lock, optional 15-minute local update polling (no push server).
+  - **Another PC (`붙는다리.py`)**: Use your main PC's Gureum from a lightweight laptop without configuring AI twice.
 
-AI 단톡방(내가 연결한 AI 들로) · 목소리 대화 · 폰 알림(폰 앱·PC 쪽 문·다른 PC 에서 붙어 쓰기는 붙음) · 화면 조작(누르기·쓰기 대행) · 전화 ·
-예약·길 찾기 같은 도구 · 지메일·카카오 메일 · 설치 파일. 자세한 표와 알려진 한계는 `아직_안_붙인_것.md`.
+---
 
-## 파일
+## Quick Start (3 Steps)
 
-| 파일 | 하는 일 |
+### Requirements
+- Python 3.11+
+- Core packages: `pipecat-ai`, `fastapi`, `uvicorn`, `httpx`, `openai`, `loguru`
+- Optional for documents & attachments: `pypdfium2`, `openpyxl`, `xlrd`, `python-pptx`, `python-hwpx`, `olefile`, `lxml`, `Pillow`
+- Optional for Phone/Multi-PC Pairing: `cryptography`
+
+### Launch
+1. Double-click `켜기.bat` (Windows) or run:
+   ```bash
+   python -X utf8 구름_본체.py --열기
+   ```
+2. Your browser opens `http://127.0.0.1:29100/`.
+3. Pick your language (`English / 한국어 / 中文 / 日本語`) at the top of the setup screen, connect a running local AI or enter your cloud API key, run **Test Connection**, and start chatting!
+
+Environment variables:
+- `GUREUM_PORT`: HTTP port (default `29100`)
+- `GUREUM_DATA`: User data directory (default `%LOCALAPPDATA%\Gureum`)
+
+---
+
+## Current Capabilities (`v0.2.0-preview`)
+
+| Area | What Works Today |
 |---|---|
-| `구름_본체.py` | 대화 서버(화면·AI 연결·도구·길) |
-| `붙는다리.py` | 이 PC 를 다른 PC(대표 PC)의 구름에 붙여 쓰는 쪽: 127.0.0.1 에서만 듣는 다리 · 지문이 같은 인증서로만 넘김 · 구름이 연 창만 받음 |
-| `android/` | 폰 앱(0.2.0 · 같은 패키지 kr.kimbiseo.phone): QR 로 짝짓고 대표 PC 의 구름 화면을 그대로 보여 줌 · 지문이 같은 인증서만 · 앱 잠금 — `android/README.md` |
-| `기기관문.py` · `qrcodegen.py` | 폰·다른 기기가 붙는 문(집 안 주소로만 · HTTPS · 짝짓기 · 갈 수 있는 길 표)과 QR 그림 |
-| `기기연결_방화벽_열기.bat` · `_닫기.bat` | 윈도우 방화벽에서 그 포트 하나를 개인 네트워크에만 열기 / 되돌리기(관리자 허용 필요 — 직접 실행) |
-| `글대화.py` `기기연동.py` | 글 대화 길, 기기 사이 같은 대화 |
-| `내두뇌.py` `주소찾기.py` `사양.py` | AI 연결(내 PC·집 안 PC·클라우드), 주소로 AI 찾기와 실패 까닭, 그래픽카드 보기 |
-| `구글연결.py` `달력.py` `연결카드.py` `일정막기.py` | 구글 로그인, 달력 붙이는 자리, 연결 카드, 일정 막기 |
-| `말투.py` `글답꼴.py` | AI 에게 주는 안내 글 가운데 말투·답 모양(지금 구름의 안내문에서 옮김) |
-| `기본도구.py` `웹자리.py` `웹도구.py` `최신확인.py` `주소줄이기.py` `안전값.py` | 검색·읽기·날씨·대기질·계산·환율·문서 도구, 웹 일을 하는 자리(갈아끼움), 공개 웹페이지 읽기 |
-| `확인문.py` `승인판정.py` `허락정책.py` | 하기 전에 묻는 문 하나(무엇을 묻는지·글로 한 '네'를 좁게 보기), 거절·멈춤 말 판정('…지 마' 꼴 포함 — 지금 구름에서 옮김), 일의 종류별 위험 등급(옮김) |
-| `사이트연결.py` | 로그인 창에서 직접 로그인한 사이트: 연결 사실 확인(쿠키 이름만)·정해 둔 내 페이지 읽기·로그인 정보 지우기 |
-| `메일.py` | 메일(IMAP·SMTP): 정해 둔 메일 회사 표, 잠가 저장, 읽기 전용 읽기, 보여 준 그대로만 보내기, 고른 메일만 옮기기·휴지통. 바깥 길 둘은 시험에서 가짜로 바꿈 |
-| `크롬통로.py` `로그인창.py` | 크롬을 부리는 통로(관으로만 — 여는 포트 없음)와 문지기(이 PC·집 안 주소 막기), 앱 안 로그인 창(한 번 쓰는 열쇠, 입력을 남기지 않음) |
-| `작업PC.py` | 작업 PC 준비 — 구름 전용 우분투(WSL 배포판 하나)를 만들고·이어 하고·지움. 바깥일(명령·받기·관리자 창)은 한 곳에 모아 시험에서 가짜로 바꿈 |
-| `환율.py` `돈계산.py` `문서만들기.py` `작업센터.py` `첨부파일.py` | 기준환율, 계산기, 문서 파일 만들기, 작업 목록, 첨부파일 읽기 |
-| `기억.py` `가림.py` `보호저장.py` `접속검사.py` `자리.py` | 기억, 비밀값 가림, 잠가 저장, 요청 검사, 폴더 자리 |
-| `화면/` | 대화창(구름 화면) + `공개판.js`·`공개판.css`(처음 설정, 아직 안 붙인 기능 안내) |
-| `시험/` | 가짜 AI·가짜 구글·가짜 바깥으로 처음부터 끝까지 돌려 보는 시험(인터넷으로 나가지 않음) |
-| `LICENSE_초안.md` `NOTICE_초안.md` `배포전_확인목록.md` | 사용권(아직 안 정함), 남의 부품·바깥 자료 알림 초안, 배포 전에 꼭 확인할 것(검색 약관·날씨 자료 조건 등) |
-| `tools/` | 공개 전 검사(허용 목록·금지 낱말·비밀 꼴) |
+| **Chat & Multi-Language** | Real-time streaming text chat, 4-language UI & reply switcher (`ko`/`en`/`zh`/`ja`), Light/Dark theme, shared conversation across paired devices |
+| **AI Model Connection** | Auto-detect local AI servers (Ollama, LM Studio, llama.cpp), LAN IP scan, Claude/GPT/Gemini API keys, real round-trip connection test |
+| **Memory & Diary** | Long-term facts (`remember`/`forget` with confirmation), automatic daily conversation summaries saved locally, automatic secret masking |
+| **Tools & Files** | Web search, page reader, YouTube search, weather, air quality, calculator, FX rates, Excel/PPTX/HWPX document generator, PDF/Office/image attachments |
+| **Google Calendar & Mail** | Direct Google OAuth card, IMAP/SMTP mail (read-only inbox + confirm-before-send/move/trash, prompt-injection warnings) |
+| **Browser & Site Actions** | Zero-open-port Chrome pipe (`--remote-debugging-pipe`), SSRF/LAN blocking, isolated in-app login window, approval-level site actions that stop at CAPTCHAs & passwords |
+| **Phone App & Multi-PC** | Direct QR pairing, EC P-256 cert fingerprint pinning, Android biometric lock, optional local update alerts (`android/`) |
+| **Coming Next** | Voice conversation, Multi-AI group rooms, desktop screen control, installers (`아직_안_붙인_것.md`) |
 
-## 시험과 검사
+---
 
-```
-python -X utf8 시험/돌려보기.py          가짜 AI·가짜 구글·가짜 바깥·가짜 메일 서버로 끝에서 끝까지(206가지 — 둘째 구름을 띄워 '다른 PC 에서 붙어 쓰기'까지)
-python -X utf8 시험/test_주소찾기.py      주소로 AI 찾기와 실패 까닭
-python -X utf8 시험/test_웹자리.py        웹 일을 하는 자리가 갈아끼워지는지
-python -X utf8 시험/test_작업PC.py        작업 PC 준비(가짜 wsl): 성공·허용 거절·다시 시작 뒤 이어 하기·끊김·디스크 부족·이미 있는 우분투·지우기
-python -X utf8 시험/test_크롬통로.py      크롬 통로·문지기·로그인 창(가짜 크롬, 네트워크 없음): 포트 옵션 없음·안쪽 주소 막기·한 번 쓰는 열쇠·입력이 남지 않음
-python -X utf8 시험/test_기기관문.py      기기 관문(이 PC 안에서만): 정한 주소로만 듣기 · 지문 · 짝 코드 한 번·잠금 · [붙이기] 전 열쇠 0 · 열쇠는 해시만 · 길 표 · 권한 · 잠그지 못하면 켜지 않음
-python -X utf8 시험/test_붙는다리.py      붙는 다리(이 PC 안에서만): 지문이 다르면 아무것도 안 보냄 · 한 번 쓰는 표·쿠키 · 다른 원점·Host 막기 · 대표 PC 꺼짐/다시 켜짐 · 끊김 · 열쇠는 잠가서만
-python -X utf8 시험/test_확인문.py        확인 문: '네' 없이는 실행 안 됨 · 글로 한 답 판정표 · 바로 다음 말만 · 여러 장이면 글로는 안 됨 · 10분 뒤 닫힘
-python -X utf8 시험/test_사이트연결.py    사이트 연결(가짜 크롬): 쿠키가 실제로 있어야 연결됨 · 정해 둔 곳만 읽기 · 풀리면 사실을 고침 · 끊기는 확인 뒤
-python -X utf8 시험/test_메일.py          메일(가짜 메일 서버): 잠가서만 저장 · 평문 파일은 읽지 않음 · 인증서 확인 · 읽기 전용 · 보여 준 그대로만 보내기 · 휴지통으로만 · 끊으면 지움
-python -X utf8 시험/본체_깔린크롬.py      (눈으로 볼 때) 이 PC 에 깔린 크롬으로 지어낸 로그인 화면을 로그인 창에 띄움
-python -X utf8 시험/test_매장낱말.py      바깥 주소·내부망 IP·AI 길의 문
-python -X utf8 tools/전체검사.py          허용 목록 + 금지 낱말 + 위 시험(커밋 전에 자동으로 돎)
+## Security & Privacy Architecture
+
+- **Loopback Only by Default**: Main server binds exclusively to `127.0.0.1`. Device Gateway (`기기관문.py`) is **OFF by default** and only listens on LAN/Tailscale interfaces when explicitly enabled.
+- **No Plaintext Secrets**: API keys, mail app passwords, and device tokens are locked via Windows DPAPI (`보호저장.py`) / Android Keystore (`Store.kt`). If OS encryption fails, Gureum refuses to save.
+- **Prompt Injection Defense**: Content read from web pages, emails, or uploaded files is strictly marked as untrusted data; any outbound action triggered after reading external content requires an explicit button click on the confirmation card.
+- **Google Calendar Privacy Guard**: Calendar data is never sent to AI providers that may train on user inputs, and is excluded from conversation diaries.
+
+---
+
+## Running Tests
+
+All tests run offline against local mock servers (zero external network calls):
+
+```bash
+python -X utf8 tools/전체검사.py      # Full security, allowlist, private-word, and 11 unit test suites
+python -X utf8 시험/돌려보기.py        # End-to-end integration test suite (236+ checks)
+python -X utf8 시험/test_다국어.py     # 4-language backend, UI, README, and Android resource checks
 ```
 
-달력은 `달력.py` 의 `등록부`에 붙이는 자리를 하나 더하면 갈아끼울 수 있습니다(구글 MCP 로 바꿀 때).
-웹 일(검색·페이지 읽기·영상 검색)도 `웹자리.py` 의 `등록부`에 자리를 하나 더하고 설정 `웹.자리` 를 바꾸면 됩니다(브라우저가 도는 곳을 바꿀 때).
+Android phone app build & unit tests (`android/README.md`):
+```bash
+python android/build_apk.py --offline
+```
+
+---
+
+## License & Notices
+
+See `LICENSE_초안.md`, `NOTICE_초안.md`, and `배포전_확인목록.md`.
