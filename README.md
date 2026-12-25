@@ -6,7 +6,11 @@
 
 A personal AI assistant that runs entirely on your own PC — with **zero vendor cloud relay**, **bring-your-own AI** (local GPU or your own API key), **direct QR-paired Android app**, and **built-in safety confirmation cards**.
 
-`v0.2.0-preview` · Local-First · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
+`v0.2.0` · MIT License · Local-First · Voice & Text · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
+
+<br>
+
+![Gureum Demo](docs/demo.gif)
 
 </div>
 
@@ -19,6 +23,7 @@ A personal AI assistant that runs entirely on your own PC — with **zero vendor
 - **Bring Your Own AI**: Connect any OpenAI-compatible local AI server (LM Studio, Ollama, llama.cpp, vLLM) on this PC or your LAN, or plug in your own Claude / GPT / Gemini API key. Keys are encrypted with OS credential protection (Windows DPAPI) and never leave your PC except to the provider you chose.
 - **Ask Before Acting (Safety Gate)**: Actions with external impact — sending/deleting mail, creating/deleting calendar events, clearing memory, deleting subscriptions, pairing a new device, clicking/submitting on websites — always display a clear confirmation card before execution. AI cannot bypass confirmation.
 - **4 Languages Built-In**: Switch seamlessly between **Korean (`한국어`), English, Simplified Chinese (`中文`), and Japanese (`日本語`)** in both the PC web UI and the Android app. Changing language also guides Gureum's replies automatically.
+- **Voice Conversation (Zero-Setup + Local Server)**: Click the mic button to talk hands-free in Korean, English, Chinese, or Japanese using built-in browser speech, or connect your own local Whisper STT & OpenAI-compatible TTS server (Kokoro, Piper, CosyVoice, etc.) with speed control (`1.0x / 1.2x / 1.4x`) and instant barge-in.
 - **Direct Phone App & Multi-PC Bridge**:
   - **Android App (`android/`)**: Pair via QR code or pairing link, certificate-pinned HTTPS WebView, biometric/PIN app lock, optional 15-minute local update polling (no push server).
   - **Another PC (`붙는다리.py`)**: Use your main PC's Gureum from a lightweight laptop without configuring AI twice.
@@ -56,11 +61,22 @@ Environment variables:
 | **Memory & Diary** | Long-term facts (`remember`/`forget` with confirmation), automatic daily conversation summaries saved locally, automatic secret masking |
 | **Proactive Life Assistant** | Daily briefing + long-distance transit tips, life routines (auto-interval learning + flight delay math), multi-step long-term plans, saved taste/place course planner, subscription renewal tracker, parcel vault, smart email scanner (ads/SNS stories filtered out) |
 | **Multi-AI Group Room** | Ask multiple connected AIs (local & cloud) the same question simultaneously in the Room tab (`단톡방`) or via `ai_council`, compare side by side, and hand off answers to chat |
+| **Voice Conversation** | Hands-free 4-language voice chat (`목소리.py` / `화면/voice.js`): zero-setup browser STT+TTS out of the box, or connect your own local Whisper STT & TTS servers with speed control & instant barge-in |
 | **Tools & Files** | Web search, page reader, YouTube search, weather, air quality, calculator, FX rates, Excel/PPTX/HWPX document generator, PDF/Office/image attachments |
 | **Google Calendar & Mail** | Direct Google OAuth card, IMAP/SMTP mail (read-only inbox + confirm-before-send/move/trash, prompt-injection warnings) |
 | **Browser & Site Actions** | Zero-open-port Chrome pipe (`--remote-debugging-pipe`), SSRF/LAN blocking, isolated in-app login window, approval-level site actions that stop at CAPTCHAs & passwords |
 | **Phone App & Multi-PC** | Direct QR pairing, EC P-256 cert fingerprint pinning, Android biometric lock, optional local update alerts (`android/`) |
-| **Coming Next** | Voice conversation, desktop screen control, installers (`아직_안_붙인_것.md`) |
+| **Coming Next** | Desktop screen control, signed installers (`아직_안_붙인_것.md`) |
+
+---
+
+## Screenshots
+
+| Daily Briefing & Local Life Assistant | Ask-Before-Acting Safety Card |
+|---|---|
+| ![Daily Briefing](docs/demo_chat_briefing.png) | ![Safety Card](docs/demo_safety_card.png) |
+| **Multi-AI Group Room (Side-by-Side)** | **4-Language · Voice · QR Phone Pairing** |
+| ![Multi-AI Room](docs/demo_multi_ai_room.png) | ![Voice & Settings](docs/demo_voice_settings.png) |
 
 ---
 
@@ -78,8 +94,8 @@ Environment variables:
 All tests run offline against local mock servers (zero external network calls):
 
 ```bash
-python -X utf8 tools/전체검사.py      # Full security, allowlist, private-word, and 11 unit test suites
-python -X utf8 시험/돌려보기.py        # End-to-end integration test suite (236+ checks)
+python -X utf8 tools/전체검사.py      # Full security, allowlist, private-word, and 13 unit test suites
+python -X utf8 시험/돌려보기.py        # End-to-end integration test suite (242+ checks)
 python -X utf8 시험/test_다국어.py     # 4-language backend, UI, README, and Android resource checks
 ```
 
@@ -92,4 +108,4 @@ python android/build_apk.py --offline
 
 ## License & Notices
 
-See `LICENSE_초안.md`, `NOTICE_초안.md`, and `배포전_확인목록.md`.
+Released under the **MIT License** — see [`LICENSE`](LICENSE), [`NOTICE.md`](NOTICE.md), and [`배포전_확인목록.md`](배포전_확인목록.md).

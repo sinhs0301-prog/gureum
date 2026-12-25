@@ -15,47 +15,40 @@
       "sha256": "5139fdc4bd8953831fcb21be675d42ab1865e79c163d3500e2923778edf7ce8d"
     },
     {
-      "path": "LICENSE_초안.md",
+      "path": "LICENSE",
       "origin": "new",
       "treatment": "new",
-      "sha256": "d1eb05dbe28758b227d8f71f07a933e802cae7906170fb44f1d8cb73dcf570d8"
+      "sha256": "e91cf2926d2baefb4a9ad6aab9986553de9bd0ab5cdd250e51fa90379707974e"
     },
     {
-      "path": "NOTICE_초안.md",
+      "path": "NOTICE.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "7756ad0ca2ce69cad8069467c6469b09c225ac93feca6791970605808872d427",
-      "exceptions": [
-        {
-          "line": null,
-          "allow": "다나와",
-          "reason": "가격 비교 공개 사이트 이름(가격 질문에 최저가를 읽는 기능·기본 꺼짐) — 매장 전용 낱말이 아님"
-        }
-      ]
+      "sha256": "267231cc4c2cc09720a80c205fe9319ce649247e1bbbbb0d9bb1b513c0c1e4a2"
     },
     {
       "path": "README.ja.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "de44883d0f427f72aa252f09fb639eb4656ec5ec79ea22eb4115e74e8d9f5203"
+      "sha256": "2a119dd69244b9a1c191276134f1655c72c751fba31c79540b1a92e75890dfba"
     },
     {
       "path": "README.ko.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "9db7bb9c5c5691907360e9d4d5ec8054909df35dbf50c8496e0f5611ac40924f"
+      "sha256": "369f2353d7d8b81941c46694866774077a22b11a10bc9c421eb6a5aa70d37d0c"
     },
     {
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "9d655b169d342b3071ca8d19e328b6e57eb27723245dfa508812029ec06063e0"
+      "sha256": "deccb5d8a87e409b0c847b3dcd2d634d7c426bc17b161300473acc412c631381"
     },
     {
       "path": "README.zh.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "1f8a0332df570a1a9f55ed4cc5f142f56281aa67393d9e1596f7a75702b7150d"
+      "sha256": "4b67ec154bef329a836543cc593ffc587a93762944c0a46ef4598838c372e03d"
     },
     {
       "path": "android/README.md",
@@ -208,6 +201,36 @@
       "sha256": "4bc91cb9510c79448d98c2d0b6224cbf12255a400f37a662af549ad5a1619546"
     },
     {
+      "path": "docs/demo.gif",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "b10ed68ecae043982d604b677940ffa97e0da8f243bbe9cd60951ed34463205e"
+    },
+    {
+      "path": "docs/demo_chat_briefing.png",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "2224127b5ba9ef4870abfdb045186c841cedca86a6abb94694f0b08a1cbbb74d"
+    },
+    {
+      "path": "docs/demo_multi_ai_room.png",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "3f8e86c58c0a9de2475cbaf7be6797274621910e07ff94d66ae6e687c98fe9a8"
+    },
+    {
+      "path": "docs/demo_safety_card.png",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "46744acadd31ace2bd8bcd84076f83e64e93b991aaff352f6e4e002a11fd0f1a"
+    },
+    {
+      "path": "docs/demo_voice_settings.png",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "11e2b4b9528ab20242f131b8e98a6cc390ff31c1142b3c7c08ddddb97ae65454"
+    },
+    {
       "path": "qrcodegen.py",
       "origin": "gureum:qrcodegen.py",
       "treatment": "copy",
@@ -236,7 +259,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "163ad2646d1fee9a4b3832274aed806bbe15a02d15ab5d712d22461ef5c06ee8"
+      "sha256": "db45ce32ea196cc308ba59655015447125ab717c9ae7eaca41b2ea2f81be835e"
     },
     {
       "path": "가림.py",
@@ -254,7 +277,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "0f3499108ceb340bdc0a6597931a6506dc013d9ab35ee8df6d1fe680108c8d64"
+      "sha256": "aac41ae73a8c4a97c371ab84844a8926dee5c5efe01af33f11882e2e20450738"
     },
     {
       "path": "글답꼴.py",
@@ -272,7 +295,7 @@
       "path": "기기관문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "e4e93d348ce00ad08f62b0e6869ca0592e46eb82a55beada9fb65f3a670de7a9"
+      "sha256": "fc3832d0cdde91580a77cc857170c02e5638a4da335245d194c79cb5c213044d"
     },
     {
       "path": "기기연결_방화벽_닫기.bat",
@@ -347,6 +370,12 @@
       "sha256": "b3b82823f7548b84151db1a15bf99edee8de72f1bbce7b3edcb820420281ee4e"
     },
     {
+      "path": "목소리.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "c27da595eebc07ccaf91256b4fa1041abafdd52a66d8531039908073c58098ae"
+    },
+    {
       "path": "문서만들기.py",
       "origin": "gureum:문서만들기.py",
       "treatment": "modified",
@@ -398,7 +427,7 @@
       "path": "설정_기본.json",
       "origin": "new",
       "treatment": "new",
-      "sha256": "40d56251f95948615b501834393faac9ac25dd502ec899aa2b106aa9545b6ba3",
+      "sha256": "7214ca7438a9b630a84085074a8a7d811dd353129ea632ec1825d063b86458a8",
       "exceptions": [
         {
           "line": null,
@@ -448,6 +477,12 @@
           "reason": "주소 오타(도메인 글자 뒤바뀜)를 보내기 전에 잡는지 보는 시험의 지어낸 주소(가짜 메일 서버로만 돌고, 카드도 뜨지 않아 어디에도 보내지 않음)"
         }
       ]
+    },
+    {
+      "path": "시험/test_목소리.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "b7b77d5ee02171def3a3d19cacb5baebb2785b4edbe31341aa169eea0315de88"
     },
     {
       "path": "시험/test_문서와작업.py",
@@ -568,7 +603,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "6c2e0d5aefa32284a6347448ec5b60f2789e20eecdd2dd50e5e8ef12d515d903",
+      "sha256": "53d4385ad9fe24c9cc1634db1a039f38925632e7be304c0a268fc63682097500",
       "exceptions": [
         {
           "line": null,
@@ -610,7 +645,7 @@
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "dab3a61f861962ab4803fd0de9a1973c87336a289dcefd7fbb92335aea92c518"
+      "sha256": "80a6191e7dc92226cb64607e1dfb7f4154ef3f391b5fcdf2514fcdfd190dcf89"
     },
     {
       "path": "안전값.py",
@@ -744,13 +779,13 @@
       "path": "화면/i18n.js",
       "origin": "new",
       "treatment": "new",
-      "sha256": "77d8090f34cfeb412133ef5d77b4745bfb48a22e82ff60eb69b7c88537d49075"
+      "sha256": "b38a5ca08fe883a7e93b3ea04769ceae6de29a292ad29c0ad9f02b171f17ebb8"
     },
     {
       "path": "화면/index.html",
       "origin": "gureum:화면/index.html",
       "treatment": "modified",
-      "sha256": "3a4e5d8c5cda25776be9a3f49650162d2f3cfee334b432ad3808a24355dd4d95",
+      "sha256": "2da19f1d9aa55da5f22dab9b2f3ee5f0d923ad1a348f0a4906a80a9f85bf3f32",
       "exceptions": [
         {
           "line": null,
@@ -766,10 +801,16 @@
       "sha256": "154ff7fc1a09c384b90c961b503e6546c3edd9919c6a1836fafd98c230ddcc01"
     },
     {
+      "path": "화면/voice.js",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "9e497c4bbf2140eddef631d4e73011fcfedc49dfaa4ad279d7e538569620378f"
+    },
+    {
       "path": "화면/공개판.css",
       "origin": "new",
       "treatment": "new",
-      "sha256": "d06946da8ce2bcc5225f46c695d38fe6426c1ef9757a9837e77a0165e0821fa1"
+      "sha256": "d2c580283bc6183e29c30fde8546d682944745b2b5afb528c4fb3af871ae5db5"
     },
     {
       "path": "화면/공개판.js",

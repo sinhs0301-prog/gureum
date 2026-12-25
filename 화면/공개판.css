@@ -9,8 +9,8 @@ html[data-off~="간편인증"] .set:has(#kcProf),
 html[data-off~="얼굴창"] #faceShowRow,
 html[data-off~="일기"] #memPanel .sub:has(+ #diaryList),
 html[data-off~="일기"] #diaryList { display: none !important; }
-/* 목소리가 아직 안 붙었을 때: 목소리 설정 줄은 숨기고, 마이크·듣기 단추는 자리를 지킴(누르면 안내) */
-html[data-soon~="목소리"] :is(.set:has(#wake), .set:has(#voiceMode), .set:has(#speedBtns), #vdetail, .set:has(#bargeBtns), .set.hwOnly,
+/* 공개판은 #voiceSet 에서 통합 목소리 설정을 쓰므로 구형 WebRTC 전용 설정 줄과 모두듣기 단추는 숨김 */
+#ctl, :is(.set:has(#wake), .set:has(#voiceMode), .set:has(#speedBtns), #vdetail, .set:has(#bargeBtns), .set.hwOnly,
   .set:has(#dictKey), .set:has(#typedVoice), .set:has(#headset), .set:has(#autostart), .set:has(#lat), #diag) { display: none !important; }
 
 /* 처음 설정 카드 — 대화 자리에 뜸 */

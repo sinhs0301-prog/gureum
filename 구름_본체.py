@@ -66,6 +66,7 @@ import 단톡방  # noqa: E402
 import 달력  # noqa: E402
 import 로그인창  # noqa: E402
 import 메일  # noqa: E402
+import 목소리  # noqa: E402
 import 사이트연결  # noqa: E402
 import 사이트일  # noqa: E402
 import 생활비서  # noqa: E402
@@ -93,7 +94,7 @@ MAIN = {"loop": None, "server": None}
 기능 = {
     "글대화": "켬", "AI모델": "켬", "기억": "켬", "구글캘린더": "켬", "같은대화": "켬", "작업센터": "켬", "첨부": "켬", "일기": "켬", "작업PC": "켬", "로그인창": "켬",
     "앱연결목록": "켬", "사이트읽기": "켬", "메일": "켬", "사이트일": "켬", "허락단계": "켬",
-    "단톡방": "켬", "목소리": "준비중",
+    "단톡방": "켬", "목소리": "켬",
     "폰연결": "켬", "화면조작": "숨김", "전화": "숨김", "저장된로그인": "숨김",
     "소셜계정": "숨김", "간편인증": "숨김", "얼굴창": "숨김",
 }
@@ -146,6 +147,17 @@ def 언어저장(code: str) -> str:
     return lang
 
 
+def 목소리저장(v: dict) -> dict:
+    cur = _읽기(USER_CFG)
+    cur["목소리"] = v
+    CFG["목소리"] = v
+    tmp = USER_CFG + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cur, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, USER_CFG)
+    return v
+
+
 def 지금두뇌():
     """→ (이름, 두뇌 칸) 또는 (None, None). 고른 것이 없거나 지워졌으면 연결된 것 중 첫째."""
     lst = CFG["두뇌"].get("목록") or {}
@@ -161,11 +173,12 @@ def ui_settings():
     name, _b = 지금두뇌()
     b = CFG["두뇌"]
     lang = 언어.현재(CFG)
+    v = 목소리.정리(CFG.get("목소리"))
     return {"스타일": "얼굴", "스타일목록": ["얼굴"], "두뇌": name, "두뇌목록": list((b.get("목록") or {}).keys()), "지금두뇌": name,
             "두뇌표시": 내두뇌.화면목록(CFG), "예비두뇌": "", "내AI종류": 내두뇌.종류목록(),
             "언어": lang, "언어목록": 언어.목록(),
             "이름부르기": False, "비서이름": 언어.비서이름(lang), "목소리인증": "끄기", "목소리인증_준비": False, "내목소리만": False,
-            "말속도": 1.0, "말속도목록": [1.0], "끼어들기감도": 0.3, "끼어들기감도목록": [0.3]}
+            "말속도": v["속도"], "말속도목록": list(목소리.허용속도), "끼어들기감도": 0.3, "끼어들기감도목록": [0.3]}
 
 
 # ---------------------------------------------------------------- 기억·같은 대화
@@ -1513,7 +1526,7 @@ async def _lifespan(_app):
 
 app = FastAPI(title="구름", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
 NO_STORE = {"Cache-Control": "no-store"}
-이진형식 = {"/api/attach": ("application/octet-stream",)}       # 파일 그대로 받는 길은 이것 하나
+이진형식 = {"/api/attach": ("application/octet-stream",), "/api/voice/stt": ("application/octet-stream", "audio/")}       # 파일·음성 그대로 받는 길
 UI_DIR = os.path.join(ROOT, "화면")
 
 
@@ -1596,9 +1609,61 @@ async def lang_set(request: Request):
     return {"ok": True, "언어": lang, "목록": 언어.목록()}
 
 
+@app.get("/api/voice/state")
+async def voice_state():
+    return {"ok": True, **목소리.상태(CFG.get("목소리"))}
+
+
+@app.post("/api/voice/set")
+async def voice_set(request: Request):
+    d = await _body(request)
+    is_main = not bool(request.scope.get("gureum_device"))
+    v, err = 목소리.바꾸기(CFG.get("목소리"), d, 대표PC=is_main)
+    if err:
+        return JSONResponse({"ok": False, "오류": err, **({"대표PC만": True} if not is_main else {})}, status_code=403 if not is_main else 400)
+    목소리저장(v)
+    logger.info(f"목소리 설정 바꿈: 방식={v['방식']} 속도={v['속도']}")
+    return {"ok": True, **목소리.상태(v)}
+
+
+@app.post("/api/voice/stt")
+async def voice_stt(request: Request, lang: str = ""):
+    ct = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    raw = await request.body()
+    if ct == "application/json":
+        try:
+            d = json.loads(raw.decode("utf-8")) if raw else {}
+            audio = base64.b64decode(str(d.get("오디오") or "")) if isinstance(d, dict) and d.get("오디오") else b""
+            fname = str((d or {}).get("이름") or "voice.webm")
+            lang = str((d or {}).get("언어") or lang or 언어.현재(CFG))
+        except Exception:  # noqa: BLE001
+            return JSONResponse({"ok": False, "오류": "음성 데이터 형식이 올바르지 않아요."}, status_code=400)
+    else:
+        audio = raw
+        fname = str(request.headers.get("x-voice-name") or "voice.webm")
+        lang = lang or 언어.현재(CFG)
+    if len(audio) > 목소리.최대오디오_바이트:
+        return JSONResponse({"ok": False, "오류": "음성 파일이 너무 커요(최대 10MB)."}, status_code=413)
+    return await 목소리.받아쓰기(CFG.get("목소리"), audio, filename=fname, lang=lang, content_type=ct or "audio/webm")
+
+
+@app.post("/api/voice/speak")
+async def voice_speak(request: Request):
+    d = await _body(request)
+    text = str(d.get("글") or d.get("text") or "").strip()
+    lang = str(d.get("언어") or "") or 언어.현재(CFG)
+    speed = d.get("속도")
+    audio, mime, err = await 목소리.말하기(CFG.get("목소리"), text, lang=lang, speed=speed)
+    if err == "브라우저":
+        return {"ok": False, "방식": "브라우저"}
+    if err or not audio:
+        return JSONResponse({"ok": False, "오류": err or "음성을 만들지 못했어요."}, status_code=502)
+    return Response(audio, media_type=mime, headers=NO_STORE)
+
+
 @app.get("/api/status")
 async def status():
-    return {"본체": True, "입": False, "귀": False, "글길": True, "판": 판, "세션": len(SESSIONS), "화면": ui_settings(), "기능": 기능}
+    return {"본체": True, "입": True, "귀": True, "글길": True, "판": 판, "세션": len(SESSIONS), "화면": ui_settings(), "기능": 기능}
 
 
 @app.get("/api/hello")

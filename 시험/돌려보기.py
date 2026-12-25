@@ -1056,6 +1056,10 @@ def main():
     check("AI 단톡방: /api/room/state 연결 목록 반환", c == 200 and rm.get("ok") and len(rm.get("목록") or []) >= 1, str(rm)[:100])
     c, ra = call("/api/room/ask", {"질문": "안녕 단톡방", "모델목록": ["시험 AI"]})
     check("AI 단톡방: /api/room/ask 가 _AI보내기 를 지나 답 반환", c == 200 and ra.get("ok") and ra.get("성공수") == 1, str(ra)[:120])
+    c, vs = call("/api/voice/state")
+    check("목소리 대화: /api/voice/state 기본값(브라우저·속도 1.0) 반환", c == 200 and vs.get("ok") and vs.get("방식") == "브라우저" and vs.get("속도") == 1.0, str(vs)[:100])
+    c, vu = call("/api/voice/set", {"속도": 1.2, "글답도읽기": True})
+    check("목소리 대화: /api/voice/set 속도·읽기 설정 저장", c == 200 and vu.get("ok") and vu.get("속도") == 1.2 and vu.get("글답도읽기") is True, str(vu)[:100])
 
     blob = all_files_text(DATA)
     check("끝난 뒤 사용자 자료 폴더에 일정·열쇠 평문 0건", SECRET_WORD not in blob and "test-client-value" not in blob)
