@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 단톡방</title>
+<style>
+  :root {
+    --bg: #F7F8FC; --card: #FFFFFF; --line: #E3E5EF; --text: #16182A; --muted: #5A6072;
+    --accent: #3346C4; --btn: #2C3482; --chip: #ECEEFF; --bad: #D63B3B; --ok: #1F8A57;
+  }
+  body.dark {
+    --bg: #0E1016; --card: #1B1E26; --line: #2E323D; --text: #F2F3F5; --muted: #9AA0AA;
+    --accent: #AEB6FF; --btn: #3A3F8F; --chip: #262B45; --bad: #FF6B6B; --ok: #5BD38B;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  #wrap { height: 100%; display: flex; flex-direction: column; padding: 14px 16px 12px; gap: 10px; }
+  .head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+  .head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .picks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pick { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); font-size: 13px; cursor: pointer; }
+  .pick input { margin: 0; accent-color: var(--accent); }
+  .box { display: flex; gap: 8px; align-items: flex-end; }
+  textarea { flex: 1; resize: none; min-height: 44px; max-height: 120px; padding: 10px 12px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; outline: none; }
+  textarea:focus { border-color: var(--accent); }
+  button.pri { border: 0; border-radius: 14px; padding: 11px 16px; background: var(--btn); color: #fff;
+    font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button.pri:disabled { opacity: .45; cursor: default; }
+  button.sub { border: 1px solid var(--line); border-radius: 12px; padding: 5px 10px; background: transparent;
+    color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+  button.sub:hover { color: var(--text); border-color: var(--accent); }
+  #out { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+  .note { padding: 10px 12px; border-radius: 12px; background: var(--chip); color: var(--text); font-size: 13px; }
+  .note.bad { background: rgba(214, 59, 59, .12); color: var(--bad); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px; }
+  .chead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .chead b { font-size: 14.5px; }
+  .chead small { color: var(--muted); font-size: 12px; }
+  .cbody { white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; font-size: 14px; }
+  .cfoot { display: flex; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="head">
+    <h2 id="title">AI 단톡방</h2>
+    <p id="desc">연결해 둔 여러 AI 에게 같은 질문을 동시에 물어 답을 한눈에 비교해요.</p>
+  </div>
+  <div id="picks" class="picks"></div>
+  <div class="box">
+    <textarea id="q" rows="2" placeholder="여러 AI 에게 함께 물어볼 내용을 적어 주세요"></textarea>
+    <button id="askBtn" class="pri" type="button">함께 묻기</button>
+  </div>
+  <div id="out"></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const I18N = {
+    ko: {
+      title: "AI 단톡방",
+      desc: "연결해 둔 여러 AI 에게 같은 질문을 동시에 물어 답을 한눈에 비교해요.",
+      ph: "여러 AI 에게 함께 물어볼 내용을 적어 주세요",
+      ask: "함께 묻기",
+      busy: "묻는 중…",
+      none: "연결된 AI 가 아직 없어요. 설정 → AI 모델에서 AI 를 먼저 연결해 주세요.",
+      pickOne: "AI 를 하나 이상 골라 주세요.",
+      handoff: "대화로 보내기",
+      fail: "답을 받지 못했어요",
+      sec: "초"
+    },
+    en: {
+      title: "Multi-AI Room",
+      desc: "Ask multiple connected AIs the same question at once and compare answers side by side.",
+      ph: "Type a question to ask your connected AIs together",
+      ask: "Ask All",
+      busy: "Asking…",
+      none: "No AI models connected yet. Connect at least one AI in Settings → AI Models.",
+      pickOne: "Select at least one AI model.",
+      handoff: "Send to Chat",
+      fail: "Could not get a reply",
+      sec: "s"
+    },
+    zh: {
+      title: "多 AI 群聊室",
+      desc: "同时向已连接的多个 AI 提问，并排对比不同模型的回答。",
+      ph: "输入要同时询问多个 AI 的问题",
+      ask: "同时提问",
+      busy: "提问中…",
+      none: "尚未连接任何 AI 模型。请先在「设置 → AI 模型」中添加。",
+      pickOne: "请至少选择一个 AI 模型。",
+      handoff: "发回主对话",
+      fail: "未收到回复",
+      sec: "秒"
+    },
+    ja: {
+      title: "マルチ AI ルーム",
+      desc: "接続済みの複数 AI に同じ質問を同時に投げ、回答を並べて比較できます。",
+      ph: "複数の AI に同時に聞きたい内容を入力してください",
+      ask: "まとめて聞く",
+      busy: "問い合わせ中…",
+      none: "接続された AI がまだありません。「設定 → AI モデル」から追加してください。",
+      pickOne: "AI を 1 つ以上選んでください。",
+      handoff: "チャットへ送る",
+      fail: "回答を取得できませんでした",
+      sec: "秒"
+    }
+  };
+  let lang = "ko";
+  try {
+    const t = localStorage.getItem("jv_theme");
+    document.body.classList.toggle("dark", t === "dark");
+    const l = localStorage.getItem("gureum_lang");
+    if (l && I18N[l]) lang = l;
+  } catch (_) {}
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const L = () => I18N[lang] || I18N.ko;
+
+  function applyLang() {
+    const t = L();
+    $("title").textContent = t.title;
+    $("desc").textContent = t.desc;
+    $("q").placeholder = t.ph;
+    if (!$("askBtn").disabled) $("askBtn").textContent = t.ask;
+    document.documentElement.lang = lang;
+  }
+
+  let models = [];
+  async function loadState() {
+    try {
+      const r = await fetch("/api/room/state", {cache: "no-store"});
+      const d = await r.json();
+      if (d && d.언어 && I18N[d.언어]) lang = d.언어;
+      models = (d && d.목록) || [];
+    } catch (_) {
+      models = [];
+    }
+    applyLang();
+    const box = $("picks");
+    if (!models.length) {
+      box.innerHTML = `<div class="note">${esc(L().none)}</div>`;
+      return;
+    }
+    box.innerHTML = models.map((m, i) => `<label class="pick"><input type="checkbox" value="${esc(m.이름)}"${i < 3 ? " checked" : ""}><span>${esc(m.이름)}</span></label>`).join("");
+  }
+
+  async function ask() {
+    const q = $("q").value.trim();
+    if (!q) return;
+    const picked = [...document.querySelectorAll("#picks input:checked")].map((el) => el.value);
+    if (!picked.length) {
+      $("out").innerHTML = `<div class="note bad">${esc(L().pickOne)}</div>`;
+      return;
+    }
+    const btn = $("askBtn");
+    btn.disabled = true; btn.textContent = L().busy;
+    $("out").innerHTML = `<div class="note">${esc(L().busy)}</div>`;
+    try {
+      const r = await fetch("/api/room/ask", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({질문: q, 모델목록: picked, 언어: lang})
+      });
+      const d = await r.json();
+      if (!d || (!d.응답 && !d.ok)) {
+        $("out").innerHTML = `<div class="note bad">${esc((d && d.오류) || L().fail)}</div>`;
+        return;
+      }
+      let html = "";
+      if (d.안내) html += `<div class="note">${esc(d.안내)}</div>`;
+      html += `<div class="cards">` + (d.응답 || []).map((x, idx) => `<div class="card">`
+        + `<div class="chead"><b>${esc(x.이름)}</b><small>${esc(x.초)}${esc(L().sec)}</small></div>`
+        + `<div class="cbody">${x.ok ? esc(x.답) : `<span style="color:var(--bad)">${esc(x.오류 || L().fail)}</span>`}</div>`
+        + (x.ok ? `<div class="cfoot"><button class="sub" type="button" data-ho="${idx}">${esc(L().handoff)}</button></div>` : "")
+        + `</div>`).join("") + `</div>`;
+      $("out").innerHTML = html;
+      $("out").querySelectorAll("[data-ho]").forEach((b) => {
+        b.onclick = () => {
+          const item = (d.응답 || [])[Number(b.dataset.ho)];
+          if (!item) return;
+          try { parent.postMessage({type: "gureum-handoff", text: `[${item.이름}]\n${item.답}`}, location.origin); } catch (_) {}
+        };
+      });
+    } catch (_) {
+      $("out").innerHTML = `<div class="note bad">${esc(L().fail)}</div>`;
+    } finally {
+      btn.disabled = false; btn.textContent = L().ask;
+    }
+  }
+
+  $("askBtn").onclick = ask;
+  $("q").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
+  });
+  loadState();
+})();
+</script>
+</body>
+</html>

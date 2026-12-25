@@ -62,11 +62,13 @@ import 붙는다리  # noqa: E402
 import 기본도구  # noqa: E402
 import 기억 as 기억모듈  # noqa: E402
 import 내두뇌  # noqa: E402
+import 단톡방  # noqa: E402
 import 달력  # noqa: E402
 import 로그인창  # noqa: E402
 import 메일  # noqa: E402
 import 사이트연결  # noqa: E402
 import 사이트일  # noqa: E402
+import 생활비서  # noqa: E402
 import 안전값  # noqa: E402
 import 확인문  # noqa: E402
 import 말투  # noqa: E402
@@ -91,7 +93,7 @@ MAIN = {"loop": None, "server": None}
 기능 = {
     "글대화": "켬", "AI모델": "켬", "기억": "켬", "구글캘린더": "켬", "같은대화": "켬", "작업센터": "켬", "첨부": "켬", "일기": "켬", "작업PC": "켬", "로그인창": "켬",
     "앱연결목록": "켬", "사이트읽기": "켬", "메일": "켬", "사이트일": "켬", "허락단계": "켬",
-    "단톡방": "준비중", "목소리": "준비중",
+    "단톡방": "켬", "목소리": "준비중",
     "폰연결": "켬", "화면조작": "숨김", "전화": "숨김", "저장된로그인": "숨김",
     "소셜계정": "숨김", "간편인증": "숨김", "얼굴창": "숨김",
 }
@@ -220,7 +222,9 @@ def 문맥넣기(ckey, messages, google):
 - 돈·퍼센트·글자 수 계산은 calc, 외국 돈은 exchange_rate·krw_total 로 하세요(머리 계산 금지).
 - 파일은 사용자가 형식(엑셀·파워포인트·한글)을 말했을 때 make_document 로 만듭니다. 만든 뒤에는 저장한 폴더를 알려 주고, 열었다고 하지 마세요.
 - 사용자가 보낸 파일은 '[첨부파일 …]' 줄로 옵니다(사용자가 한 말이 아닙니다). 더 읽어야 하면 attached_file 로 읽고, 읽지 않은 부분을 지어내지 마세요.
-- 지난 대화가 필요하면 recall 로 찾으세요(일기는 날짜로)."""
+- 지난 대화가 필요하면 recall 로 찾으세요(일기는 날짜로).
+- 오늘 브리핑·일과 정리 요청은 daily_briefing, 반복 생활 주기(미용실·엔진오일·치과·필터·항공 지연 출발)는 life_routine, 여행·행사·프로젝트 단계 추적은 long_plan, 맛집·장소 저장과 코스는 taste_course, 구독·정기결제는 subscription_tracker, 택배는 parcel_tracker 를 쓰세요.
+- 중요한 메일만 훑어 달라(결제·예약·마감·배송·답장 필요, 광고·SNS 알림 제외)고 하면 mail_scan_important 를, 여러 AI 의견을 비교해 달라고 하면 ai_council 을 부르세요."""
 요일 = "월화수목금토일"
 
 
@@ -323,7 +327,7 @@ class _빈스트림:
 
 # ---------------------------------------------------------------- AI 로 글이 나가는 단 하나의 자리
 _AI손 = {}
-일정막기.길 += ["대화", "그림읽기", "문서요약", "일기"]        # 이 이름으로만 보낼 수 있음(시험이 이 표와 코드를 맞춰 봄)
+일정막기.길 += ["대화", "그림읽기", "문서요약", "일기", "단톡방"]        # 이 이름으로만 보낼 수 있음(시험이 이 표와 코드를 맞춰 봄)
 
 
 def _AI손님(b):
@@ -416,6 +420,18 @@ async def 그림읽기(jpeg, question, system=None):
 
 async def 문서요약(messages, max_tokens):
     return await 따로묻기("문서요약", messages, max_tokens)
+
+
+async def 단톡묻기(question, names=None, lang=None, st=None):
+    """연결된 여러 AI 에게 같은 질문을 동시에 묻는다. 모든 호출은 _AI보내기('단톡방', ...) 를 지난다."""
+    brains = dict(CFG["두뇌"].get("목록") or {})
+
+    async def _한곳(_name, cfg, msgs, max_tok):
+        res, _sent, _cut = await _AI보내기("단톡방", st, cfg, msgs, stream=False,
+                                        max_tokens=int(max_tok) + (2000 if cfg.get("추가") else 0), temperature=0.4, wait=120.0)
+        return (res.choices[0].message.content or "") if getattr(res, "choices", None) else ""
+
+    return await 단톡방.함께묻기(question, brains, _한곳, names=names, lang=lang or 언어.현재(CFG))
 
 
 일기안내 = ("다음은 AI 비서 '구름'과 사용자의 대화입니다. 나중에 다시 볼 일기로, 대화에 쓰인 언어로 2~4줄 요약하세요. 무엇을 묻고 무엇을 했는지·정한 것·할 일 위주로. "
@@ -639,7 +655,7 @@ class 글내보내기(FrameProcessor):
 
 
 # ---------------------------------------------------------------- 도구(이 판: 시각·기억·일정)
-바깥글도구 = ("web_search", "read_page", "youtube_search", "site_read", "mail_list", "mail_read", "attached_file",
+바깥글도구 = ("web_search", "read_page", "youtube_search", "site_read", "mail_list", "mail_read", "mail_scan_important", "attached_file",
           "site_open", "site_look", "site_click", "site_type")
 
 
@@ -868,6 +884,7 @@ def 도구붙이기(llm, state, std_tools):
         _메일도구(reg, state)
     if 기능.get("사이트일") == "켬":
         _사이트도구(reg, state)
+    _생활비서도구(reg, state)
 
 
 def _사이트도구(reg, state):
@@ -1135,6 +1152,173 @@ def _메일도구(reg, state):
     reg("mail_move", "메일을 다른 메일함으로 옮긴다. 바로 하지 않고 확인 카드를 띄운다. 사용자가 옮기라고 할 때만 부른다.",
         {**ids, "메일함": {"type": "string", "description": "옮길 메일함 이름"}}, ["메일id", "메일함"], mail_move, timeout_secs=60)
 
+    async def mail_scan_important(params: FunctionCallParams):
+        a = params.arguments
+        key, err = 어느메일(a)
+        if err:
+            await params.result_callback(err)
+            return
+        ask = _메일읽기전(state)
+        if ask:
+            await params.result_callback(ask)
+            return
+        state.event("search", state="start", tool="mail_scan_important", text=f"{메일.메일표[key]['이름']} 중요 메일 훑는 중")
+        r = await 해보기(params, 메일.목록, key, a.get("메일함") or "받은편지함", a.get("며칠") or 7, False, "")
+        state.event("search", state="done" if r else "error", tool="mail_scan_important")
+        if r is None:
+            return
+        res = 생활비서.메일_중요분류(r.get("메일") or [])
+        await params.result_callback({**res, "메일": 메일.메일표[key]["이름"], "알림": 메일.자료말})
+
+    reg("mail_scan_important", "연결된 메일에서 광고·SNS 스토리 알림을 빼고 챙길 메일(예약·여행, 결제·영수증, 마감·갱신, 배송·택배, 답장 필요)만 훑어 뽑는다(읽기 전용).",
+        {"메일": {"type": "string", "description": "어느 메일인지(하나면 비워도 됨)"},
+         "며칠": {"type": "integer", "description": "최근 며칠(기본 7)"}}, [], mail_scan_important, timeout_secs=60)
+
+
+def _생활비서도구(reg, state):
+    """로컬 우선 개인 비서 도구 7종(오늘 브리핑·생활 주기·장기 계획·취향 코스·구독·택배·AI 단톡방)."""
+
+    async def daily_briefing(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        evs = []
+        cal = 달력.자리(CFG)
+        if cal.연결됨() and not 일정막기.blocked(지금두뇌()[1]):
+            with contextlib.suppress(Exception):
+                d0 = datetime.date.today()
+                s0 = datetime.datetime.combine(d0, datetime.time(0, 0))
+                got = await cal.목록(s0, s0 + datetime.timedelta(days=2))
+                if not 일정막기.blocked(지금두뇌()[1]):
+                    일정막기.mark(state, [x.get("제목") for x in got])
+                    state.google_turn()
+                    evs = got
+        w, fx = await 기본도구.브리핑_날씨환율(WEB, a.get("지역") or "", include_weather=안전값.참(a.get("날씨포함")), include_fx=안전값.참(a.get("환율포함")), log=logger.info)
+        res = 생활비서.브리핑_모으기(일정목록=evs, 날씨=w, 환율요약=fx, 거주지역=str(a.get("지역") or WEB.get("기본장소") or ""))
+        await params.result_callback(res)
+
+    reg("daily_briefing", "오늘 날짜·일정(연결 시)·원거리 이동 제안·임박한 생활 주기·장기 계획·구독 갱신·배송 중 택배·선택적 날씨/환율을 한 번에 모아 브리핑한다.",
+        {"지역": {"type": "string", "description": "거주 또는 날씨 확인 도시 이름(선택)"},
+         "날씨포함": {"type": "boolean", "description": "오늘 날씨도 함께 넣을지"},
+         "환율포함": {"type": "boolean", "description": "주요 환율도 함께 넣을지"}}, [], daily_briefing, timeout_secs=30)
+
+    async def life_routine(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        op = str(a.get("동작") or "목록").strip().lower()
+        if op in ("추가", "add", "저장"):
+            r = 생활비서.주기_추가(a.get("이름"), a.get("주기일"), a.get("날짜") or "", a.get("미리일") or 3, a.get("메모") or "")
+        elif op in ("완료", "done"):
+            r = 생활비서.주기_완료(a.get("이름"), a.get("날짜") or "")
+        elif op in ("지연계산", "delay"):
+            r = 생활비서.지연_출발계산(a.get("이름") or "항공편", a.get("원래출발") or "", a.get("지연분") or 0, a.get("공항전분") or 120, a.get("이동분") or 60)
+        else:
+            r = 생활비서.주기_목록(임박만=안전값.참(a.get("임박만")))
+        await params.result_callback(r)
+
+    reg("life_routine", "반복 생활 주기(미용실·엔진오일·치과·필터·세차 등)를 기억·완료 처리(실제 간격 자동 보정)·조회하거나, 항공편·열차 지연 시 집 출발 시각을 역산한다.",
+        {"동작": {"type": "string", "enum": ["추가", "완료", "목록", "지연계산"]},
+         "이름": {"type": "string", "description": "생활 주기 이름 또는 편명"},
+         "주기일": {"type": "integer", "description": "반복 주기(일). 비우면 종류에 맞춰 자동 추정"},
+         "날짜": {"type": "string", "description": "최근 실시일 YYYY-MM-DD (비우면 오늘)"},
+         "미리일": {"type": "integer", "description": "며칠 전부터 챙길지(기본 3)"},
+         "메모": {"type": "string"},
+         "임박만": {"type": "boolean"},
+         "원래출발": {"type": "string", "description": "지연계산용 원래 출발 시각 HH:MM"},
+         "지연분": {"type": "integer", "description": "지연된 시간(분)"},
+         "공항전분": {"type": "integer", "description": "출발 전 공항·역 도착 여유(분, 기본 120)"},
+         "이동분": {"type": "integer", "description": "집에서 공항·역까지 이동 시간(분, 기본 60)"}},
+        ["동작"], life_routine)
+
+    async def long_plan(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        op = str(a.get("동작") or "목록").strip().lower()
+        if op in ("만들기", "create", "추가"):
+            r = 생활비서.계획_만들기(a.get("제목"), a.get("종류") or "일반", a.get("목표일") or "", a.get("단계들"), a.get("메모") or "")
+        elif op in ("단계갱신", "step", "완료"):
+            r = 생활비서.계획_단계갱신(a.get("제목"), a.get("단계번호") or 1, a.get("상태") or "완료")
+        else:
+            r = 생활비서.계획_목록(진행중만=not 안전값.참(a.get("전체")))
+        await params.result_callback(r)
+
+    reg("long_plan", "여행·행사·프로젝트 같은 장기 목표를 단계별 체크리스트와 D-day, 진행률로 관리한다.",
+        {"동작": {"type": "string", "enum": ["만들기", "단계갱신", "목록"]},
+         "제목": {"type": "string", "description": "계획 제목 또는 id"},
+         "종류": {"type": "string", "description": "여행·행사·프로젝트·일반"},
+         "목표일": {"type": "string", "description": "YYYY-MM-DD"},
+         "단계들": {"type": "array", "items": {"type": "string"}, "description": "직접 넣을 단계 목록(비우면 종류별 기본 단계 생성)"},
+         "단계번호": {"type": "integer", "description": "갱신할 단계 번호(1부터)"},
+         "상태": {"type": "string", "enum": ["미완료", "진행중", "완료", "건너뜀"]},
+         "메모": {"type": "string"},
+         "전체": {"type": "boolean"}},
+        ["동작"], long_plan)
+
+    async def taste_course(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        op = str(a.get("동작") or "코스짜기").strip().lower()
+        if op in ("저장", "save", "추가"):
+            r = 생활비서.장소_저장(a.get("이름"), a.get("지역") or "", a.get("종류") or "", a.get("메모") or "", a.get("링크") or "")
+        else:
+            r = 생활비서.코스_짜기(a.get("지역") or "", a.get("최대개수") or 5)
+        await params.result_callback(r)
+
+    reg("taste_course", "마음에 든 맛집·카페·관광지를 로컬에 저장하거나, 저장된 장소로 지역별 시간대 동선 코스를 짠다.",
+        {"동작": {"type": "string", "enum": ["저장", "코스짜기"]},
+         "이름": {"type": "string", "description": "저장할 장소 이름"},
+         "지역": {"type": "string", "description": "도시·동네 이름"},
+         "종류": {"type": "string", "description": "브런치·식당·카페·관광·술집 등(선택)"},
+         "메모": {"type": "string"},
+         "링크": {"type": "string"},
+         "최대개수": {"type": "integer"}},
+        ["동작"], taste_course)
+
+    async def subscription_tracker(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        op = str(a.get("동작") or "목록").strip().lower()
+        if op in ("삭제", "remove", "지우기"):
+            nm = str(a.get("이름") or "").strip()
+            if not nm:
+                await params.result_callback({"ok": False, "오류": "지울 구독 서비스 이름을 알려 주세요."})
+                return
+
+            async def run():
+                res = 생활비서.구독_관리("삭제", nm)
+                return f"구독 '{nm}' 항목을 지웠어요." if res.get("삭제수") else f"'{nm}' 구독 항목을 찾지 못했어요."
+
+            await params.result_callback(확인문.띄우기(state, "삭제", f"구독 '{nm}' 항목을 지울까요?", run, 안함말="알겠어요. 지우지 않았어요."))
+            return
+        await params.result_callback(생활비서.구독_관리(op, a.get("이름") or "", a.get("금액") or 0, a.get("통화") or "KRW", a.get("결제일") or 1, a.get("메모") or ""))
+
+    reg("subscription_tracker", "정기 구독·멤버십을 로컬에 기록하고 월 합계와 5일 내 갱신 임박 항목을 알려 준다. 삭제는 확인 카드를 띄운다.",
+        {"동작": {"type": "string", "enum": ["추가", "목록", "삭제"]},
+         "이름": {"type": "string", "description": "구독 서비스 이름"},
+         "금액": {"type": "integer", "description": "월 결제 금액"},
+         "통화": {"type": "string", "description": "KRW·USD·JPY 등(기본 KRW)"},
+         "결제일": {"type": "integer", "description": "매월 결제일(1~31)"},
+         "메모": {"type": "string"}},
+        ["동작"], subscription_tracker)
+
+    async def parcel_tracker(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        await params.result_callback(생활비서.택배_관리(a.get("동작") or "목록", a.get("물품명") or "", a.get("택배사") or "", a.get("송장번호") or "", a.get("상태") or "배송중"))
+
+    reg("parcel_tracker", "배송 중인 택배·운송장 번호를 로컬 보관함에 등록·조회·수령 완료 처리한다.",
+        {"동작": {"type": "string", "enum": ["추가", "목록", "완료"]},
+         "물품명": {"type": "string"},
+         "택배사": {"type": "string"},
+         "송장번호": {"type": "string"},
+         "상태": {"type": "string"}},
+        ["동작"], parcel_tracker)
+
+    async def ai_council(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        state.event("search", state="start", tool="ai_council", text="여러 AI 의견 모으는 중")
+        r = await 단톡묻기(a.get("질문") or "", names=a.get("모델목록"), st=state)
+        state.event("search", state="done" if r.get("ok") else "error", tool="ai_council")
+        await params.result_callback(r)
+
+    reg("ai_council", "사용자가 연결해 둔 여러 AI 에게 같은 질문을 동시에 물어 의견을 비교·종합한다.",
+        {"질문": {"type": "string", "description": "여러 AI 에게 함께 물어볼 질문"},
+         "모델목록": {"type": "array", "items": {"type": "string"}, "description": "고를 AI 이름들(비우면 연결된 상위 3개)"}},
+        ["질문"], ai_council, timeout_secs=150)
+
 
 # ---------------------------------------------------------------- 대화 한 번(운영 구름의 run_session 과 같은 서명)
 async def run_session(conn, request_data, who="?", phone_transport=None, text_transport=None):
@@ -1380,6 +1564,23 @@ async def pan_js(request: Request):
 @app.get("/api/lang")
 async def lang_get():
     return {"ok": True, "언어": 언어.현재(CFG), "목록": 언어.목록()}
+
+
+@app.get("/api/room/state")
+async def room_state():
+    sel = CFG["두뇌"].get("선택") or ""
+    lst = [{"이름": n, "모델": str(v.get("모델") or ""), "종류": str(v.get("종류") or ""), "선택": n == sel}
+           for n, v in (CFG["두뇌"].get("목록") or {}).items()]
+    return {"ok": True, "언어": 언어.현재(CFG), "목록": lst}
+
+
+@app.post("/api/room/ask")
+async def room_ask(request: Request):
+    d = await _body(request)
+    q = str(d.get("질문") or d.get("question") or "").strip()
+    names = d.get("모델목록") if isinstance(d.get("모델목록"), list) else None
+    lang = str(d.get("언어") or "") or 언어.현재(CFG)
+    return await 단톡묻기(q, names=names, lang=lang)
 
 
 @app.post("/api/lang")

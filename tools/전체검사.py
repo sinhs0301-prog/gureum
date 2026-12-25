@@ -73,7 +73,9 @@ def run(tree):
     j = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_사이트일.py")], env=env).returncode
     print("== ⑪ 다국어(한국어·영어·중국어·일본어) — 언어 설정·화면 사전·4개 국어 README·안드로이드 리소스", flush=True)
     k = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_다국어.py")], env=env).returncode
-    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0 and g == 0 and h == 0 and i == 0 and j == 0 and k == 0
+    print("== ⑫ 생활 비서 · AI 단톡방 — 브리핑·생활주기·장기계획·취향코스·구독·택배·중요메일·여러 AI 동시질문", flush=True)
+    l = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_생활비서.py")], env=env).returncode
+    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0 and g == 0 and h == 0 and i == 0 and j == 0 and k == 0 and l == 0
     print("\n전체 검사:", "통과" if ok else "실패")
     return 0 if ok else 1
 

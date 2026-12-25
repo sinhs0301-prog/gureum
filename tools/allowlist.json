@@ -37,25 +37,25 @@
       "path": "README.ja.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "97b9c566c8342d7af0cbb473ddb042d8d5f9817ad1ebe62d5219a90d7598ceee"
+      "sha256": "de44883d0f427f72aa252f09fb639eb4656ec5ec79ea22eb4115e74e8d9f5203"
     },
     {
       "path": "README.ko.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "af14149b4b111abac44fe73eca1b75210f3692a64c8139ab97d93c2c55eaa7aa"
+      "sha256": "9db7bb9c5c5691907360e9d4d5ec8054909df35dbf50c8496e0f5611ac40924f"
     },
     {
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "87c8093723754547f3720d28e0b1e4b02e044751914e4811930105bd15cb81b1"
+      "sha256": "9d655b169d342b3071ca8d19e328b6e57eb27723245dfa508812029ec06063e0"
     },
     {
       "path": "README.zh.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "0ec20d85da4aee2143e78e7ace6ec28dc1efb0cccc786f3cc59c409900a1a357"
+      "sha256": "1f8a0332df570a1a9f55ed4cc5f142f56281aa67393d9e1596f7a75702b7150d"
     },
     {
       "path": "android/README.md",
@@ -236,7 +236,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "cb16fdf519942bae802ec2086cee1cd022d548db30911f3537c6051d5b89cbdf"
+      "sha256": "163ad2646d1fee9a4b3832274aed806bbe15a02d15ab5d712d22461ef5c06ee8"
     },
     {
       "path": "가림.py",
@@ -254,7 +254,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "7be79df45356368a20a5358fcc337b053d0740a553eb9bc6c191016bd1b7980d"
+      "sha256": "0f3499108ceb340bdc0a6597931a6506dc013d9ab35ee8df6d1fe680108c8d64"
     },
     {
       "path": "글답꼴.py",
@@ -272,7 +272,7 @@
       "path": "기기관문.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "4eb8058fe2fea7d621ab8932d7bb3f041121e7e7ff97c6ac29f255fadfb7a31c"
+      "sha256": "e4e93d348ce00ad08f62b0e6869ca0592e46eb82a55beada9fb65f3a670de7a9"
     },
     {
       "path": "기기연결_방화벽_닫기.bat",
@@ -296,7 +296,7 @@
       "path": "기본도구.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "51550f5b57181a94c8d462edc37cb21a3a9f7eef220e2a02325df6cf1f5a25d8"
+      "sha256": "d598aa9c771177085f2ffc22178c466cf2aa47648072744966b01b966032dea6"
     },
     {
       "path": "기억.py",
@@ -309,6 +309,12 @@
       "origin": "gureum:내두뇌.py",
       "treatment": "modified",
       "sha256": "e7b14d2ae6ee6a86174aecc2b904b7376900e0d8232639ca2dd29a5211afa493"
+    },
+    {
+      "path": "단톡방.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "358c864c30a59b2bff606b21bebb3ba677ca870ae9bfa1d8caf7fffb8ef4e11c"
     },
     {
       "path": "달력.py",
@@ -381,6 +387,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "7817c5287b448da7116214d367bb854215aceb74a8e5e3f9cc84d0607c79ad95"
+    },
+    {
+      "path": "생활비서.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "e011cfcc8cebced6c8592c6f1137f71ccd31e944746b238b2932c1acddf8a91c"
     },
     {
       "path": "설정_기본.json",
@@ -462,6 +474,12 @@
       "sha256": "e7b6fc886a6316a3c8c72262c42179b66c904c6400d29346bb6eb3c7cd2df46f"
     },
     {
+      "path": "시험/test_생활비서.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "3b1fe305faacf9b8e3ed4897882cf8b0dfc6d39f89dc7517cd4cfe681a11ca7a"
+    },
+    {
       "path": "시험/test_웹자리.py",
       "origin": "new",
       "treatment": "new",
@@ -513,7 +531,7 @@
       "path": "시험/가짜두뇌.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "acd0713e85d603036dd6b04b8ac5898176e7e040214ec2b3935776051eb69787"
+      "sha256": "28240ca4b0f9e51bf2d107eef9774816128d6de9a065136caed9495cd26fa89e"
     },
     {
       "path": "시험/가짜메일서버.py",
@@ -550,7 +568,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "ebbf708b0636cb32e73073f1b7ce36a06e72d740857570b7a98db3223e965cf4",
+      "sha256": "6c2e0d5aefa32284a6347448ec5b60f2789e20eecdd2dd50e5e8ef12d515d903",
       "exceptions": [
         {
           "line": null,
@@ -592,7 +610,7 @@
       "path": "아직_안_붙인_것.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "4c1ff40a54eb6b4090027dca31563fcc77e4ab7513715ffd3a33f96997ab8317"
+      "sha256": "dab3a61f861962ab4803fd0de9a1973c87336a289dcefd7fbb92335aea92c518"
     },
     {
       "path": "안전값.py",
@@ -740,6 +758,12 @@
           "reason": "화면·안내 글에 보여 주는 예시 주소(실제 기기 주소가 아님)"
         }
       ]
+    },
+    {
+      "path": "화면/room.html",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "154ff7fc1a09c384b90c961b503e6546c3edd9919c6a1836fafd98c230ddcc01"
     },
     {
       "path": "화면/공개판.css",

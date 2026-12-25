@@ -1,0 +1,490 @@
+"""생활 비서(공개판) — 피클·뮤즈·버드처럼 나를 먼저 챙기는 로컬 우선 개인 비서 기능 모음.
+
+  1) 생활 주기 기억(미용실·엔진오일·치과·필터 등 주기 관리 + 완료 시 실제 간격 자동 보정 + 항공편 지연 출발 역산)
+  2) 장기 계획·목표 단계별 추적(여행·프로젝트·행사 단계별 체크리스트 + 진행률 + D-day)
+  3) 취향·저장 장소 보관함 & 코스 짜기(맛집·카페·관광지 저장 + 지역별 시간대 동선 코스)
+  4) 구독·정기결제 관리(월/연 합계 계산 + 갱신 5일 전 알림)
+  5) 택배·배송 추적 보관함(배송중·수령확인대기·완료 관리)
+  6) 메일 중요 항목 훑기(결제·예약·마감·배송·답장 필요만 추출, 광고·SNS 스토리 알림 제외)
+  7) 오늘·아침 브리핑(일정·원거리 이동 제안·임박 주기·장기계획·구독 갱신·택배·날씨·환율 한 번에 요약)
+
+모든 데이터는 이 PC 의 사용자 자료 폴더(자리.안("생활비서", ...))에만 저장하며, 외부 서버로 보내지 않는다."""
+import datetime
+import json
+import os
+import re
+import threading
+import uuid
+
+import 자리
+
+_잠 = threading.RLock()
+요일 = "월화수목금토일"
+
+# ---------------------------------------------------------------- 공통 저장
+def _경로(이름: str) -> str:
+    return 자리.안("생활비서", f"{이름}.json")
+
+
+def _읽기(이름: str, 기본: dict) -> dict:
+    p = _경로(이름)
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict):
+            return d
+    except (OSError, ValueError):
+        pass
+    return json.loads(json.dumps(기본))
+
+
+def _저장(이름: str, data: dict):
+    p = _경로(이름)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, p)
+
+
+def _오늘(지금=None) -> datetime.date:
+    if 지금 is None:
+        return datetime.datetime.now().astimezone().date()
+    if isinstance(지금, datetime.datetime):
+        return 지금.date()
+    return 지금
+
+
+def _날짜(s) -> datetime.date | None:
+    if not s:
+        return None
+    if isinstance(s, datetime.date) and not isinstance(s, datetime.datetime):
+        return s
+    try:
+        return datetime.date.fromisoformat(str(s).strip()[:10])
+    except ValueError:
+        return None
+
+
+def _글날(d: datetime.date) -> str:
+    return f"{d.month}/{d.day}({요일[d.weekday()]})"
+
+
+# ---------------------------------------------------------------- 1) 생활 주기 기억 & 항공 지연 역산
+_기본주기표 = [
+    (r"미용실|이발|커트|헤어|염색|haircut|salon|理发|美容室", 42),
+    (r"네일|피부과|마사지|nail|skin|massage", 30),
+    (r"엔진오일|차\s*정비|타이어|oil\s*change|car\s*service", 180),
+    (r"치과|스케일링|건강검진|dentist|checkup|歯科", 180),
+    (r"정수기|공기청정기|필터|칫솔|filter|toothbrush", 90),
+    (r"사상충|예방접종|구충|vaccine|pet", 30),
+    (r"세차|이불\s*빨래|car\s*wash|laundry", 14),
+]
+
+
+def _주기추정(이름: str, 주기일=None) -> int:
+    try:
+        n = int(주기일 or 0)
+        if 1 <= n <= 730:
+            return n
+    except (TypeError, ValueError):
+        pass
+    for rx, days in _기본주기표:
+        if re.search(rx, str(이름 or ""), re.I):
+            return days
+    return 30
+
+
+def 주기_추가(이름: str, 주기일=None, 최근날짜: str = "", 미리일: int = 3, 메모: str = "", 지금=None) -> dict:
+    nm = str(이름 or "").strip()[:60]
+    if not nm:
+        return {"ok": False, "오류": "기억할 생활 주기 이름을 알려 주세요."}
+    today = _오늘(지금)
+    last = _날짜(최근날짜) or today
+    days = _주기추정(nm, 주기일)
+    pre = max(0, min(30, int(미리일 or 3)))
+    with _잠:
+        d = _읽기("생활주기", {"목록": []})
+        hit = next((x for x in d["목록"] if x.get("이름", "").lower() == nm.lower()), None)
+        if hit:
+            hit["주기일"] = days
+            hit["최근날짜"] = last.isoformat()
+            hit["미리일"] = pre
+            if 메모:
+                hit["메모"] = str(메모)[:160]
+            item = hit
+        else:
+            item = {"id": "rt_" + uuid.uuid4().hex[:8], "이름": nm, "주기일": days, "최근날짜": last.isoformat(),
+                    "미리일": pre, "메모": str(메모 or "")[:160], "이력": [last.isoformat()]}
+            d["목록"].append(item)
+        _저장("생활주기", d)
+    nxt = last + datetime.timedelta(days=days)
+    return {"ok": True, "항목": item, "다음예정": nxt.isoformat(), "다음표시": _글날(nxt)}
+
+
+def 주기_완료(이름: str, 날짜: str = "", 지금=None) -> dict:
+    nm = str(이름 or "").strip()
+    if not nm:
+        return {"ok": False, "오류": "완료할 생활 주기 이름을 알려 주세요."}
+    today = _오늘(지금)
+    done_day = _날짜(날짜) or today
+    with _잠:
+        d = _읽기("생활주기", {"목록": []})
+        hit = next((x for x in d["목록"] if nm.lower() in x.get("이름", "").lower()), None)
+        if not hit:
+            return {"ok": False, "오류": f"'{nm}' 주기를 찾지 못했어요."}
+        hist = list(hit.get("이력") or [])
+        if done_day.isoformat() not in hist:
+            hist.append(done_day.isoformat())
+            hist = sorted(hist)[-12:]
+        hit["이력"] = hist
+        hit["최근날짜"] = done_day.isoformat()
+        if len(hist) >= 3:
+            gaps = [(_날짜(hist[i]) - _날짜(hist[i - 1])).days for i in range(1, len(hist)) if _날짜(hist[i]) and _날짜(hist[i - 1])]
+            gaps = [g for g in gaps if 3 <= g <= 730]
+            if len(gaps) >= 2:
+                avg = round(sum(gaps) / len(gaps))
+                hit["주기일"] = round(hit["주기일"] * 0.5 + avg * 0.5)
+        _저장("생활주기", d)
+    nxt = done_day + datetime.timedelta(days=int(hit["주기일"]))
+    return {"ok": True, "항목": hit, "다음예정": nxt.isoformat(), "다음표시": _글날(nxt)}
+
+
+def 주기_목록(임박만: bool = False, 지금=None) -> dict:
+    today = _오늘(지금)
+    d = _읽기("생활주기", {"목록": []})
+    out = []
+    for x in d["목록"]:
+        last = _날짜(x.get("최근날짜"))
+        if not last:
+            continue
+        nxt = last + datetime.timedelta(days=max(1, int(x.get("주기일") or 30)))
+        left = (nxt - today).days
+        pre = int(x.get("미리일") or 3)
+        due = left <= pre
+        if 임박만 and not due:
+            continue
+        out.append({"id": x["id"], "이름": x["이름"], "주기일": x["주기일"], "최근날짜": x["최근날짜"],
+                    "다음예정": nxt.isoformat(), "다음표시": _글날(nxt), "남은일": left, "임박": due, "메모": x.get("메모", "")})
+    out.sort(key=lambda r: r["남은일"])
+    return {"ok": True, "개수": len(out), "목록": out}
+
+
+def 지연_출발계산(편명: str, 원래출발: str, 지연분: int, 공항전분: int = 120, 이동분: int = 60) -> dict:
+    """항공편·열차 지연 시 새 출발 시각과 집에서 출발할 시각을 정확히 계산(자동 예약 변경 없음)."""
+    m = re.match(r"^\s*(\d{1,2}):(\d{2})\s*$", str(원래출발 or ""))
+    if not m:
+        return {"ok": False, "오류": "원래 출발 시각을 HH:MM 꼴(예: 14:30)로 알려 주세요."}
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return {"ok": False, "오류": "올바른 시각(00:00~23:59)이 아니에요."}
+    delay = int(지연분 or 0)
+    base = datetime.datetime(2026, 1, 1, hh, mm)
+    new_dep = base + datetime.timedelta(minutes=delay)
+    arr_port = new_dep - datetime.timedelta(minutes=max(15, int(공항전분 or 120)))
+    leave_home = arr_port - datetime.timedelta(minutes=max(5, int(이동분 or 60)))
+    return {
+        "ok": True,
+        "편명": str(편명 or "항공편")[:30],
+        "원래출발": f"{hh:02d}:{mm:02d}",
+        "지연분": delay,
+        "새출발": new_dep.strftime("%H:%M"),
+        "공항도착권장": arr_port.strftime("%H:%M"),
+        "집출발권장": leave_home.strftime("%H:%M"),
+    }
+
+
+# ---------------------------------------------------------------- 2) 장기 계획·목표 단계별 추적
+_기본단계틀 = {
+    "여행": [("항공권·교통편 예매", 21), ("숙소 비교 및 예약", 14), ("현지 이동 준비", 7), ("환전·유심·보험 점검", 3), ("출발 전날 날씨·짐 확인", 1)],
+    "travel": [("Book flights / transit", 21), ("Compare & book lodging", 14), ("Local transport setup", 7), ("Currency / SIM / insurance", 3), ("Final weather & packing check", 1)],
+    "행사": [("날짜·장소·인원 확정", 14), ("예약 및 준비물 점검", 5), ("참석자 안내 및 최종 확인", 1)],
+    "프로젝트": [("목표·범위 확정", 14), ("핵심 자료·초안 준비", 7), ("점검 및 수정", 3), ("최종 마감 제출", 0)],
+}
+
+
+def 계획_만들기(제목: str, 종류: str = "일반", 목표일: str = "", 단계들=None, 메모: str = "", 지금=None) -> dict:
+    title = str(제목 or "").strip()[:80]
+    if not title:
+        return {"ok": False, "오류": "계획 제목을 알려 주세요."}
+    today = _오늘(지금)
+    target = _날짜(목표일)
+    steps = []
+    raw_steps = list(단계들 or [])
+    if raw_steps:
+        for s in raw_steps[:20]:
+            if isinstance(s, dict):
+                steps.append({"제목": str(s.get("제목") or "")[:80], "마감일": str(s.get("마감일") or "")[:10], "상태": "미완료"})
+            else:
+                steps.append({"제목": str(s)[:80], "마감일": "", "상태": "미완료"})
+    else:
+        tpl = _기본단계틀.get(str(종류 or "").strip().lower()) or _기본단계틀.get(str(종류 or "").strip()) or [("준비 시작", 7), ("중간 점검", 3), ("마무리 확인", 1)]
+        for st_title, before in tpl:
+            due = (target - datetime.timedelta(days=before)).isoformat() if target else ""
+            steps.append({"제목": st_title, "마감일": due, "상태": "미완료"})
+    plan = {"id": "pl_" + uuid.uuid4().hex[:8], "제목": title, "종류": str(종류 or "일반")[:20],
+            "목표일": target.isoformat() if target else "", "메모": str(메모 or "")[:200],
+            "생성일": today.isoformat(), "단계들": steps}
+    with _잠:
+        d = _읽기("장기계획", {"목록": []})
+        d["목록"].append(plan)
+        if len(d["목록"]) > 60:
+            d["목록"] = d["목록"][-60:]
+        _저장("장기계획", d)
+    return {"ok": True, "계획": _계획요약(plan, today)}
+
+
+def _계획요약(p: dict, today: datetime.date) -> dict:
+    steps = p.get("단계들") or []
+    total = len(steps)
+    done = sum(1 for s in steps if s.get("상태") in ("완료", "건너뜀"))
+    nxt = next((s for s in steps if s.get("상태") not in ("완료", "건너뜀")), None)
+    dday = None
+    td = _날짜(p.get("목표일"))
+    if td:
+        dday = (td - today).days
+    next_due = None
+    if nxt and nxt.get("마감일"):
+        nd = _날짜(nxt["마감일"])
+        if nd:
+            next_due = (nd - today).days
+    return {"id": p["id"], "제목": p["제목"], "종류": p.get("종류", "일반"), "목표일": p.get("목표일", ""),
+            "목표남은일": dday, "진행률": round(done * 100 / total) if total else 0,
+            "완료수": done, "전체수": total, "다음단계": nxt["제목"] if nxt else "모두 완료",
+            "다음남은일": next_due, "단계들": steps}
+
+
+def 계획_단계갱신(제목또는id: str, 단계번호: int = 1, 상태: str = "완료", 지금=None) -> dict:
+    key = str(제목또는id or "").strip().lower()
+    if 상태 not in ("미완료", "진행중", "완료", "건너뜀"):
+        return {"ok": False, "오류": "상태는 미완료·진행중·완료·건너뜀 중 하나여야 해요."}
+    today = _오늘(지금)
+    with _잠:
+        d = _읽기("장기계획", {"목록": []})
+        hit = next((p for p in d["목록"] if p["id"].lower() == key or key in p["제목"].lower()), None)
+        if not hit:
+            return {"ok": False, "오류": f"'{제목또는id}' 계획을 찾지 못했어요."}
+        steps = hit.get("단계들") or []
+        idx = max(0, int(단계번호 or 1) - 1)
+        if idx >= len(steps):
+            return {"ok": False, "오류": f"단계 번호는 1~{len(steps)} 사이여야 해요."}
+        steps[idx]["상태"] = 상태
+        _저장("장기계획", d)
+    return {"ok": True, "계획": _계획요약(hit, today)}
+
+
+def 계획_목록(진행중만: bool = True, 지금=None) -> dict:
+    today = _오늘(지금)
+    d = _읽기("장기계획", {"목록": []})
+    items = [_계획요약(p, today) for p in d["목록"]]
+    if 진행중만:
+        items = [x for x in items if x["진행률"] < 100]
+    return {"ok": True, "개수": len(items), "목록": items}
+
+
+# ---------------------------------------------------------------- 3) 취향·저장 장소 보관함 & 코스 짜기
+_종류순서 = {"아침": 1, "브런치": 1, "점심": 2, "식당": 2, "맛집": 2, "카페": 3, "디저트": 3, "관광": 4, "구경": 4, "쇼핑": 4, "저녁": 5, "술집": 6}
+_종류추정 = [
+    (r"브런치|베이글|토스트|brunch|bakery", "브런치"),
+    (r"카페|커피|디저트|빵집|케이크|cafe|coffee|dessert", "카페"),
+    (r"호프|포차|이자카야|와인|맥주|주점|bar|pub|izakaya", "술집"),
+    (r"공원|박물관|미술관|전시|바다|해변|산책|온천|쇼핑|park|museum|beach", "관광"),
+    (r"국밥|고깃집|삼겹살|초밥|스시|라멘|파스타|피자|치킨|식당|맛집|restaurant|ramen|sushi", "식당"),
+]
+
+
+def _장소종류(글: str, 지정: str = "") -> str:
+    z = str(지정 or "").strip()
+    if z:
+        return z[:12]
+    for rx, k in _종류추정:
+        if re.search(rx, str(글 or ""), re.I):
+            return k
+    return "맛집"
+
+
+def 장소_저장(이름: str, 지역: str = "", 종류: str = "", 메모: str = "", 링크: str = "") -> dict:
+    nm = str(이름 or "").strip()[:60]
+    if not nm:
+        return {"ok": False, "오류": "저장할 장소 이름을 알려 주세요."}
+    cat = _장소종류(f"{nm} {메모}", 종류)
+    with _잠:
+        d = _읽기("취향코스", {"장소": []})
+        hit = next((x for x in d["장소"] if x["이름"].lower() == nm.lower()), None)
+        if hit:
+            if 지역:
+                hit["지역"] = str(지역).strip()[:30]
+            if 종류:
+                hit["종류"] = cat
+            if 메모:
+                hit["메모"] = str(메모).strip()[:200]
+            if 링크:
+                hit["링크"] = str(링크).strip()[:300]
+            item = hit
+        else:
+            item = {"id": "pl_" + uuid.uuid4().hex[:8], "이름": nm, "지역": str(지역 or "").strip()[:30],
+                    "종류": cat, "메모": str(메모 or "").strip()[:200], "링크": str(링크 or "").strip()[:300]}
+            d["장소"].append(item)
+            if len(d["장소"]) > 200:
+                d["장소"] = d["장소"][-200:]
+        _저장("취향코스", d)
+    return {"ok": True, "장소": item}
+
+
+def 코스_짜기(지역: str = "", 최대개수: int = 5) -> dict:
+    reg = str(지역 or "").strip().lower()
+    d = _읽기("취향코스", {"장소": []})
+    xs = [x for x in d["장소"] if not reg or reg in (x.get("지역", "") + " " + x.get("이름", "") + " " + x.get("메모", "")).lower()]
+    xs.sort(key=lambda x: _종류순서.get(x.get("종류", ""), 3))
+    picked = xs[:max(1, min(10, int(최대개수 or 5)))]
+    return {"ok": True, "지역": 지역 or "전체", "후보수": len(xs), "코스": picked}
+
+
+# ---------------------------------------------------------------- 4) 구독·정기결제 관리
+def 구독_관리(동작: str = "목록", 이름: str = "", 금액: int = 0, 통화: str = "KRW", 결제일: int = 1, 메모: str = "", 지금=None) -> dict:
+    op = str(동작 or "목록").strip().lower()
+    today = _오늘(지금)
+    with _잠:
+        d = _읽기("구독관리", {"목록": []})
+        if op in ("추가", "add", "저장"):
+            nm = str(이름 or "").strip()[:50]
+            if not nm:
+                return {"ok": False, "오류": "구독 서비스 이름을 알려 주세요."}
+            day = max(1, min(31, int(결제일 or 1)))
+            amt = max(0, int(금액 or 0))
+            cur = str(통화 or "KRW").upper()[:6]
+            hit = next((x for x in d["목록"] if x["이름"].lower() == nm.lower()), None)
+            if hit:
+                hit.update({"금액": amt, "통화": cur, "결제일": day, "메모": str(메모 or hit.get("메모", ""))[:120]})
+                item = hit
+            else:
+                item = {"id": "sb_" + uuid.uuid4().hex[:8], "이름": nm, "금액": amt, "통화": cur, "결제일": day, "메모": str(메모 or "")[:120]}
+                d["목록"].append(item)
+            _저장("구독관리", d)
+            return {"ok": True, "항목": item}
+        if op in ("삭제", "remove", "지우기"):
+            nm = str(이름 or "").strip().lower()
+            before = len(d["목록"])
+            d["목록"] = [x for x in d["목록"] if x["id"].lower() != nm and nm not in x["이름"].lower()]
+            _저장("구독관리", d)
+            return {"ok": True, "삭제수": before - len(d["목록"])}
+        # 목록 & 임박 계산
+        rows, totals = [], {}
+        for x in d["목록"]:
+            pay_day = max(1, min(28, int(x.get("결제일") or 1)))
+            cand = today.replace(day=pay_day)
+            if cand < today:
+                m = today.month + 1
+                y = today.year + (1 if m > 12 else 0)
+                cand = datetime.date(y, 1 if m > 12 else m, pay_day)
+            left = (cand - today).days
+            cur = x.get("통화", "KRW")
+            totals[cur] = totals.get(cur, 0) + int(x.get("금액") or 0)
+            rows.append({**x, "다음결제일": cand.isoformat(), "남은일": left, "임박": left <= 5})
+        rows.sort(key=lambda r: r["남은일"])
+        return {"ok": True, "개수": len(rows), "월합계": totals, "목록": rows}
+
+
+# ---------------------------------------------------------------- 5) 택배·배송 추적 보관함
+def 택배_관리(동작: str = "목록", 물품명: str = "", 택배사: str = "", 송장번호: str = "", 상태: str = "배송중", 지금=None) -> dict:
+    op = str(동작 or "목록").strip().lower()
+    today = _오늘(지금)
+    with _잠:
+        d = _읽기("택배보관", {"목록": []})
+        if op in ("추가", "add", "등록"):
+            nm = str(물품명 or "").strip()[:60]
+            if not nm:
+                return {"ok": False, "오류": "택배 물품 이름을 알려 주세요."}
+            item = {"id": "pk_" + uuid.uuid4().hex[:8], "물품명": nm, "택배사": str(택배사 or "").strip()[:30],
+                    "송장번호": re.sub(r"[^0-9A-Za-z-]", "", str(송장번호 or ""))[:32],
+                    "상태": str(상태 or "배송중")[:16], "등록일": today.isoformat()}
+            d["목록"].append(item)
+            if len(d["목록"]) > 100:
+                d["목록"] = d["목록"][-100:]
+            _저장("택배보관", d)
+            return {"ok": True, "항목": item}
+        if op in ("완료", "수령", "done"):
+            key = str(물품명 or 송장번호 or "").strip().lower()
+            hit = next((x for x in d["목록"] if x["id"].lower() == key or (key and (key in x["물품명"].lower() or key == x["송장번호"].lower()))), None)
+            if not hit:
+                return {"ok": False, "오류": "해당 택배를 찾지 못했어요."}
+            hit["상태"] = "배송완료"
+            _저장("택배보관", d)
+            return {"ok": True, "항목": hit}
+        active = [x for x in d["목록"] if x.get("상태") != "배송완료"]
+        return {"ok": True, "진행중수": len(active), "목록": active}
+
+
+# ---------------------------------------------------------------- 6) 메일 중요 항목 분류(광고·SNS 스토리 제외)
+_SNS_스토리 = re.compile(r"(스토리를\s*추가|added\s+to\s+their\s+story|instagram|인스타그램.*스토리)", re.I)
+_광고규칙 = re.compile(r"(수신거부|unsubscribe|뉴스레터|newsletter|광고|특가|프로모션|할인\s*쿠폰|sale\s*ends)", re.I)
+_중요분류 = [
+    ("예약·여행", re.compile(r"(예약|확정|항공|호텔|숙소|체크인|티켓|탑승권|booking|reservation|itinerary|flight|hotel|agoda|airbnb)", re.I)),
+    ("결제·영수증", re.compile(r"(결제|영수증|청구서|카드\s*승인|invoice|receipt|payment|billing|charged)", re.I)),
+    ("마감·갱신", re.compile(r"(마감|만료|갱신|기한|자동\s*결제|renewal|expir|deadline|due\s*date)", re.I)),
+    ("배송·택배", re.compile(r"(배송|송장|출고|운송장|택배|수령\s*확인|shipped|tracking|delivery)", re.I)),
+    ("답장필요", re.compile(r"(회신|답변\s*부탁|문의|티켓|ticket|new\s*reply|action\s*required|확인\s*요청)", re.I)),
+]
+
+
+def 메일_중요분류(목록: list) -> dict:
+    """메일 목록([{id, 보낸이, 제목, 날짜}])에서 광고·인스타 스토리 알림을 빼고 챙길 메일만 갈래별로 뽑는다."""
+    kept, skipped = [], 0
+    for m in (목록 or []):
+        subj = str(m.get("제목") or "")
+        frm = str(m.get("보낸이") or "")
+        blob = f"{subj} {frm}"
+        if _SNS_스토리.search(blob):
+            skipped += 1
+            continue
+        matched = [cat for cat, rx in _중요분류 if rx.search(blob)]
+        if not matched:
+            if _광고규칙.search(blob):
+                skipped += 1
+            continue
+        kept.append({"id": m.get("id", ""), "보낸이": frm[:60], "제목": subj[:120], "날짜": str(m.get("날짜") or "")[:24], "갈래": matched})
+    return {"ok": True, "챙길메일수": len(kept), "건너뛴광고알림수": skipped, "챙길메일": kept[:20]}
+
+
+# ---------------------------------------------------------------- 7) 오늘·아침 브리핑 + 원거리 일정 제안
+_원거리힌트 = re.compile(r"(서울|강남|부산|대구|광주|대전|제주|인천공항|김포공항|KTX|SRT|출장|결혼식|공항|airport|station|tokyo|osaka)", re.I)
+
+
+def 원거리_일정제안(일정목록: list, 거주지역: str = "") -> list:
+    home = str(거주지역 or "").strip().lower()
+    tips = []
+    for ev in (일정목록 or []):
+        title = str(ev.get("제목") or ev.get("summary") or "")
+        loc = str(ev.get("장소") or ev.get("location") or "")
+        blob = f"{title} {loc}"
+        m = _원거리힌트.search(blob)
+        if not m:
+            continue
+        hit = m.group(1)
+        if home and hit.lower() in home:
+            continue
+        tips.append(f"'{title or hit}' 일정은 이동 거리가 있어 보여요 — 출발 전 교통편(KTX·SRT·항공)과 도착 여유 시간을 미리 확인해 두세요.")
+    return tips[:3]
+
+
+def 브리핑_모으기(*, 일정목록=None, 날씨=None, 환율요약=None, 거주지역: str = "", 지금=None) -> dict:
+    """로컬에 저장된 생활 주기·장기 계획·구독 갱신·택배·일정·날씨·환율을 한 번에 모아 오늘 브리핑을 만든다."""
+    today = _오늘(지금)
+    due_rt = 주기_목록(임박만=True, 지금=today)["목록"]
+    plans = 계획_목록(진행중만=True, 지금=today)["목록"]
+    urgent_plans = [p for p in plans if (p["목표남은일"] is not None and p["목표남은일"] <= 7) or (p["다음남은일"] is not None and p["다음남은일"] <= 7)]
+    subs = [s for s in 구독_관리("목록", 지금=today)["목록"] if s["임박"]]
+    parcels = 택배_관리("목록", 지금=today)["목록"]
+    trips = 원거리_일정제안(일정목록 or [], 거주지역)
+    return {
+        "ok": True,
+        "오늘": f"{today.isoformat()} ({요일[today.weekday()]}요일)",
+        "일정": 일정목록 or [],
+        "원거리제안": trips,
+        "임박주기": due_rt,
+        "장기계획_임박": urgent_plans or plans[:3],
+        "구독갱신임박": subs,
+        "배송중택배": parcels[:5],
+        "날씨": 날씨,
+        "환율": 환율요약,
+    }

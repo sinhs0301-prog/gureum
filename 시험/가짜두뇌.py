@@ -1,6 +1,6 @@
 """가짜 AI(OpenAI 호환, 스트리밍) — 시험용. python 가짜두뇌.py <포트> <받은 요청을 적을 파일> [모델 이름] [꼴]
   · 꼴: 열쇠(Bearer gasang-yeolsoe 가 있어야 답함) · 모델없음(올린 모델 0개) · 서버아님(AI 서버가 아닌 웹 서버) · 짧음(/props 대화 길이 4096)
-        · 넘침(대화 길이를 알려 주지 않고, 도구 설명이 3개 이상 붙은 큰 요청은 '대화 길이 넘침'으로 거절) · 빠듯(/props 대화 길이 13000)
+        · 넘침(대화 길이를 알려 주지 않고, 도구 설명이 3개 이상 붙은 큰 요청은 '대화 길이 넘침'으로 거절) · 빠듯(/props 대화 길이 16000)
   · 받은 요청 본문(메시지 전체)을 한 줄 JSON 으로 적음 → '실제로 무엇이 나갔는지' 시험이 읽음
         · 모자람(/props 대화 길이 9000 — 안내 글·도구 설명은 들어가지만 대화할 자리가 없음)
   · 받은 토큰 수(usage.prompt_tokens)를 '글자 수 ÷ 2'로 지어내 알려 줌
@@ -55,7 +55,7 @@ class H(BaseHTTPRequestHandler):
         if path == "/v1/models":
             return self._send(200, {"object": "list", "data": [] if MODE == "모델없음" else [{"id": MODEL, "object": "model", "owned_by": "llamacpp"}, {"id": MODEL + "-b", "object": "model", "owned_by": "llamacpp"}]})
         if path == "/props" and MODE in ("짧음", "빠듯", "모자람"):
-            return self._send(200, {"default_generation_settings": {"n_ctx": {"짧음": 4096, "빠듯": 13000, "모자람": 9000}[MODE]}})
+            return self._send(200, {"default_generation_settings": {"n_ctx": {"짧음": 4096, "빠듯": 16000, "모자람": 9000}[MODE]}})
         return self._send(404, {"error": {"message": "not found"}})
 
     def do_POST(self):

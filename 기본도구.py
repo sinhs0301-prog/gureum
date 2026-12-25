@@ -63,6 +63,27 @@ async def 대기질(cfg, place=None):
     return out
 
 
+async def 브리핑_날씨환율(cfg, place="", include_weather=False, include_fx=False, log=print):
+    """오늘 브리핑용 날씨·환율 선택 조회(실패해도 브리핑 전체를 막지 않음)."""
+    w, fx = None, None
+    loc = str(place or cfg.get("기본장소") or "").strip()[:40]
+    if include_weather and loc:
+        try:
+            res = await 웹도구.weather(cfg, loc, "today")
+            if isinstance(res, dict) and "오류" not in res and "물어볼것" not in res:
+                w = res
+        except Exception:  # noqa: BLE001
+            pass
+    if include_fx:
+        try:
+            res = await asyncio.to_thread(환율.지금, None, log)
+            if isinstance(res, dict) and "오류" not in res:
+                fx = res
+        except Exception:  # noqa: BLE001
+            pass
+    return w, fx
+
+
 def 붙이기(reg, state, *, cfg, jobs, out_dir, last_user=lambda: "", log=print):
     """reg(이름, 설명, 속성, 필수, 함수, **등록 옵션) 으로 도구를 붙인다. cfg = 설정의 '웹' 칸."""
 
