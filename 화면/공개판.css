@@ -136,3 +136,14 @@ body.far-on { padding-top: 26px; box-sizing: border-box; }
 #farDown > div { max-width: 420px; margin: 20px; padding: 22px; background: #fff; border-radius: 16px; box-shadow: 0 4px 18px rgba(0,0,0,.1); line-height: 1.6; }
 #farDown .s { color: #667; font-size: 13px; }
 #farSet .gs-in { display: flex; gap: 8px; } #farSet .gs-in input { flex: 1; min-width: 0; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; }
+
+/* 디스코드식 인라인 미디어 스트리밍·다운로드 카드 */
+.bubble.media-card { display: flex; flex-direction: column; gap: 8px; min-width: min(290px, 78vw); max-width: min(440px, 86vw); padding: 12px 14px; }
+.media-card .media-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.media-card .media-title { font-weight: 700; font-size: 14.5px; overflow-wrap: anywhere; }
+.media-card .media-meta { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.media-card .media-audio { width: 100%; height: 38px; border-radius: 8px; }
+.media-card .media-video { width: 100%; max-height: 280px; border-radius: 10px; background: #000; }
+.media-card .media-img { display: block; width: 100%; max-height: 280px; object-fit: contain; border-radius: 10px; }
+.media-card .media-dl { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); text-decoration: none; font-size: 13.5px; font-weight: 600; color: inherit; background: rgba(127,127,127,.10); }
+.media-card .media-dl:hover { background: rgba(127,127,127,.20); }

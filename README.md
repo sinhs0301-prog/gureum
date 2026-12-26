@@ -6,7 +6,7 @@
 
 A personal AI assistant that runs entirely on your own PC — with **zero vendor cloud relay**, **bring-your-own AI** (local GPU or your own API key), **direct QR-paired Android app**, and **built-in safety confirmation cards**.
 
-`v0.2.0` · MIT License · Local-First · Voice & Text · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
+`v0.2.2` · MIT License · Local-First · Voice & Text · Audio/Video Streaming · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
 
 <br>
 
@@ -52,7 +52,7 @@ Environment variables:
 
 ---
 
-## Current Capabilities (`v0.2.0-preview`)
+## Current Capabilities (`v0.2.2`)
 
 | Area | What Works Today |
 |---|---|
@@ -62,7 +62,7 @@ Environment variables:
 | **Proactive Life Assistant** | Daily briefing + long-distance transit tips, life routines (auto-interval learning + flight delay math), multi-step long-term plans, saved taste/place course planner, subscription renewal tracker, parcel vault, smart email scanner (ads/SNS stories filtered out), **recent alerts context memory & `recent_alerts` lookup** |
 | **Multi-AI Group Room** | Ask multiple connected AIs (local & cloud) the same question simultaneously in the Room tab (`단톡방`) or via `ai_council`, compare side by side, and hand off answers to chat |
 | **Voice Conversation** | Hands-free 4-language voice chat (`목소리.py` / `화면/voice.js`): zero-setup browser STT+TTS out of the box, or connect your own local Whisper STT & TTS servers with speed control & instant barge-in |
-| **Tools & Files** | Web search, page reader, YouTube search, weather, air quality, calculator, FX rates, Excel/PPTX/HWPX document generator, PDF/Office/image attachments |
+| **Tools & Files** | Web search, page reader, YouTube search, weather, air quality, calculator, FX rates, Excel/PPTX/HWPX document generator, **universal file upload up to 100MB (audio/video/images/ZIP/Office/PDF/3D, executables blocked) & Discord-style in-app HTTP 206 audio/video streaming (`send_file`, `/api/media/{id}`)** |
 | **Google Calendar & Mail** | Direct Google OAuth card, IMAP/SMTP mail (read-only inbox + confirm-before-send/move/trash, prompt-injection warnings) |
 | **Browser & Site Actions** | Zero-open-port Chrome pipe (`--remote-debugging-pipe`), SSRF/LAN blocking, isolated in-app login window, approval-level site actions that stop at CAPTCHAs & passwords |
 | **Phone App & Multi-PC** | Direct QR pairing, EC P-256 cert fingerprint pinning, Android biometric lock, optional local update alerts (`android/`) |

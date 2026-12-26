@@ -80,6 +80,7 @@ window.callForm = function (n) { n = String(n || ""); const c = n.charCodeAt(n.l
     }
     function updateItem(item) { emit({type: "item_update", id: item.id, text: item.text, cut: !!item.cut}); }
     E.sys = (text) => addItem("sys", text);
+    E.addMedia = (card) => addItem("media", (card && (card["제목"] || card["이름"])) || "파일", {card: card || {}});
 
     const SY = {started: false, on: true, v: 0, map: new Map()};
     function syncItem(e) {
@@ -296,6 +297,7 @@ window.callForm = function (n) { n = String(n || ""); const c = n.charCodeAt(n.l
         case "yawn": emit({type: "yawn"}); break;
         case "pet": emit({type: "pet", path: m.path, body: m.body}); break;
         case "kbs_card": emit({type: "kbs_card", card: m.card || {}}); break;
+        case "media_card": E.addMedia(m.card || {}); break;
         case "kicked": E.sys("다른 기기에서 대화를 시작해서 여기 대화는 끊었습니다. 다시 누르면 이쪽으로 가져옵니다.");
           setTimeout(() => E.stop({noStandby: true}), 50); break;
         case "standby":

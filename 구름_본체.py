@@ -67,6 +67,7 @@ import 달력  # noqa: E402
 import 로그인창  # noqa: E402
 import 메일  # noqa: E402
 import 목소리  # noqa: E402
+import 미디어스트림  # noqa: E402
 import 사이트연결  # noqa: E402
 import 사이트일  # noqa: E402
 import 생활비서  # noqa: E402
@@ -85,7 +86,7 @@ import 주소찾기  # noqa: E402
 import 첨부파일  # noqa: E402
 import 크롬통로  # noqa: E402
 
-판 = "0.2.0-시험"
+판 = "0.2.2"
 OWNER = 기기연동.OWNER
 MAIN = {"loop": None, "server": None}
 
@@ -188,6 +189,7 @@ WEB = CFG.get("웹") or {}
 JOBS = 작업센터.작업센터(자리.안("작업", "작업.json"))
 OUT_DOCS = os.path.join(자리.데이터(), "문서")
 ATTACH = 첨부파일.첨부보관(cfg=CFG.get("첨부") or {}, log=logger.info)
+MEDIA = 미디어스트림.미디어보관(log=logger.info)
 SESSIONS = {}
 문맥 = {}            # 대화 열쇠 → {"messages": [...], "google": 참/거짓} — 이 실행 동안 메모리에만
 
@@ -238,7 +240,8 @@ def 문맥넣기(ckey, messages, google):
 - 지난 대화가 필요하면 recall 로 찾으세요(일기는 날짜로).
 - 오늘 브리핑·일과 정리 요청은 daily_briefing, 반복 생활 주기(미용실·엔진오일·치과·필터·항공 지연 출발)는 life_routine, 여행·행사·프로젝트 단계 추적은 long_plan, 맛집·장소 저장과 코스는 taste_course, 구독·정기결제는 subscription_tracker, 택배는 parcel_tracker 를 쓰세요.
 - 중요한 메일만 훑어 달라(결제·예약·마감·배송·답장 필요, 광고·SNS 알림 제외)고 하면 mail_scan_important 를, 여러 AI 의견을 비교해 달라고 하면 ai_council 을 부르세요.
-- 방금 온 알림·중요 알림·작업 완료·최근 소식에 대해 물어보면 recent_alerts 로 원문(보낸이·영문 제목·내용)을 먼저 확인하고, 메일 본문이 필요하면 거기 적힌 보낸이나 영문 제목으로 메일을 찾아 답하세요."""
+- 방금 온 알림·중요 알림·작업 완료·최근 소식에 대해 물어보면 recent_alerts 로 원문(보낸이·영문 제목·내용)을 먼저 확인하고, 메일 본문이 필요하면 거기 적힌 보낸이나 영문 제목으로 메일을 찾아 답하세요.
+- 사용자가 음악·영상·사진·문서·압축·3D 등 로컬 파일을 들려주거나 보내 달라고 하면 send_file 로 스트리밍·다운로드 카드를 바로 띄워 주세요(PC 내부 폴더 경로를 그대로 적지 마세요)."""
 요일 = "월화수목금토일"
 
 
@@ -1355,6 +1358,35 @@ def _생활비서도구(reg, state):
          "검색어": {"type": "string", "description": "선택 검색어(예: 메일, 작업, 분실, 구독)"}},
         [], recent_alerts)
 
+    async def send_file(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        raw_path = str(a.get("경로") or "").strip()
+        title = str(a.get("제목") or "").strip()
+        # 첨부파일 id(f...)가 넘어오면 첨부 원본 경로로 풀어줌
+        if re.fullmatch(r"f\d{14}[0-9a-f]{6}", raw_path):
+            meta = ATTACH.정보(raw_path)
+            if meta:
+                raw_path = ATTACH.원본(meta)
+                if not title:
+                    title = meta.get("이름") or ""
+        card, why = MEDIA.등록(raw_path, 제목=title)
+        if not card:
+            await params.result_callback({"ok": False, "오류": why})
+            return
+        state.event("media_card", card=card)
+        await params.result_callback({
+            "ok": True,
+            "이름": card["이름"],
+            "종류": card["종류"],
+            "크기": card["크기글"],
+            "안내": "대화창에 재생·다운로드 카드를 바로 띄웠어요. 내부 폴더 경로는 따로 말하지 말고 카드에서 재생하거나 받으시면 된다고 안내하세요.",
+        })
+
+    reg("send_file", "허용된 사용자 폴더의 음악·영상·사진·문서·압축·3D 파일을 대화창에 스트리밍·다운로드 카드로 바로 보낸다(비밀·실행 파일 자동 차단).",
+        {"경로": {"type": "string", "description": "보낼 로컬 파일 경로 또는 첨부 id(f로 시작)"},
+         "제목": {"type": "string", "description": "카드에 표시할 선택 제목"}},
+        ["경로"], send_file)
+
 
 # ---------------------------------------------------------------- 대화 한 번(운영 구름의 run_session 과 같은 서명)
 async def run_session(conn, request_data, who="?", phone_transport=None, text_transport=None):
@@ -2073,7 +2105,13 @@ async def jobs_open(request: Request):
 
 
 # ---- 첨부파일(이 PC 에 받아 이 PC 에서 읽음)
-첨부파일.mount(app, ATTACH, vision=그림읽기, summarize=문서요약, log=logger.info, 대화열쇠=lambda: OWNER)
+def _첨부미디어등록(path, name):
+    card, _why = MEDIA.등록(path, 제목=name)
+    return card
+
+
+첨부파일.mount(app, ATTACH, vision=그림읽기, summarize=문서요약, log=logger.info, 대화열쇠=lambda: OWNER, on_saved=_첨부미디어등록)
+미디어스트림.mount(app, MEDIA, log=logger.info)
 
 
 # ---- 글 대화(화면 ↔ 본체)

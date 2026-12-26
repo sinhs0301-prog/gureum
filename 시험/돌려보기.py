@@ -252,7 +252,7 @@ def main():
             time.sleep(0.5)
     print("[1] 켜짐·처음 상태")
     c, st = call("/api/status")
-    check("본체가 켜지고 판 번호를 답함", c == 200 and st.get("본체") and st.get("판") == "0.2.0-시험", str(st.get("판")))
+    check("본체가 켜지고 판 번호를 답함", c == 200 and st.get("본체") and st.get("판") == "0.2.2", str(st.get("판")))
     check("AI 가 아직 없음 → 처음 설정 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
     said, _e = say("안녕")
     check("AI 없이 말하면 연결 안내(지어낸 답 없음)", "AI 모델이 연결되지 않았어요" in said and not lines(SENT), said[:60])
@@ -295,7 +295,7 @@ def main():
           str(r.get("답"))[:40])
     check("연결 시험: 대화 길이를 알려 주지 않는 서버면 '넉넉히 설정해 달라'는 한 줄", any("넉넉히" in x for x in r.get("알림") or []), str(r.get("알림"))[:80])
     check("연결 시험: 구름의 실제 안내 글과 도구 설명을 붙인 요청도 보내 봄",
-          any(len(x["tools"]) == 39 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
+          any(len(x["tools"]) == 40 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
           and all("연결 시험이에요" in x["messages"][-1]["content"] for x in sent), str([len(x["tools"]) for x in sent]))
     check("연결 시험에 보내는 안내 글에는 기억·사실·대화가 들지 않음", all("\n[사실]\n" not in str(x["messages"][0].get("content")) and "\n[기억]\n" not in str(x["messages"][0].get("content")) for x in sent))
     check("AI 를 아직 고르지 않았으면 처음 설정이 계속 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
@@ -317,9 +317,9 @@ def main():
     req = lines(SENT)[n0:]
     TOOLS = ["ai_council", "air_quality", "attached_file", "calc", "calendar_add", "calendar_delete", "calendar_list", "daily_briefing", "exchange_rate", "forget",
              "get_time", "get_weather", "job_cancel", "job_status", "krw_total", "life_routine", "long_plan", "mail_delete", "mail_list", "mail_move", "mail_read",
-             "mail_scan_important", "mail_send", "make_document", "parcel_tracker", "read_page", "recall", "recent_alerts", "remember", "site_click", "site_close", "site_look",
+             "mail_scan_important", "mail_send", "make_document", "parcel_tracker", "read_page", "recall", "recent_alerts", "remember", "send_file", "site_click", "site_close", "site_look",
              "site_open", "site_read", "site_type", "subscription_tracker", "taste_course", "web_search", "youtube_search"]
-    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 39개(허락 단계를 바꾸거나 대신 확인하는 도구는 없음)", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
+    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 40개(허락 단계를 바꾸거나 대신 확인하는 도구는 없음)", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
           and sorted(req[0]["tools"]) == TOOLS, str(req[0]["tools"]) if req else "요청 없음")
     sysg = req[0]["messages"][0]["content"]
     check("말투: 따뜻한 존댓말이 기본, 반말로 말해도 존댓말, 바꿔 달라면 따름(안내 글)", "따뜻한 존댓말" in sysg and "반말로 말해도 존댓말이 기본" in sysg and "말투를 바꿔 달라고 하면" in sysg)
@@ -1064,6 +1064,22 @@ def main():
     check("목소리 대화: /api/voice/state 기본값(브라우저·속도 1.0) 반환", c == 200 and vs.get("ok") and vs.get("방식") == "브라우저" and vs.get("속도") == 1.0, str(vs)[:100])
     c, vu = call("/api/voice/set", {"속도": 1.2, "글답도읽기": True})
     check("목소리 대화: /api/voice/set 속도·읽기 설정 저장", c == 200 and vu.get("ok") and vu.get("속도") == 1.2 and vu.get("글답도읽기") is True, str(vu)[:100])
+
+    # [6-3] 범용 파일 첨부(MP3) + send_file 도구 + HTTP 206 음악 스트리밍 끝에서 끝 시험
+    mp3_demo = b"ID3\x03\x00\x00\x00\x00\x00\x00" + bytes(range(256)) * 4
+    c_mp3, up_mp3 = upload("night_song.mp3", mp3_demo)
+    mcard = (up_mp3 or {}).get("카드") or {}
+    check("미디어: MP3 첨부 업로드 및 스트리밍 카드 자동 발급", c_mp3 == 200 and up_mp3.get("ok") and up_mp3.get("종류") == "음원" and str(mcard.get("스트림", "")).startswith("/api/media/m"), str(up_mp3)[:120])
+    req_206 = urllib.request.Request(BASE + mcard.get("스트림", "/api/media/none"), headers={"Range": "bytes=0-127"})
+    with urllib.request.urlopen(req_206, timeout=15) as r206:
+        chunk_206 = r206.read()
+        check("미디어: HTTP 206 Partial Content 음악 스트리밍 응답", r206.status == 206 and len(chunk_206) == 128 and chunk_206 == mp3_demo[:128]
+              and r206.headers.get("Accept-Ranges") == "bytes" and str(r206.headers.get("Content-Range", "")).startswith("bytes 0-127/"), str(r206.status))
+    said, evs_sf = tool("send_file", 경로=up_mp3.get("id", ""), 제목="밤노래")
+    mc_ev = next((e for e in evs_sf if e.get("type") == "media_card"), None)
+    check("미디어: send_file 도구 → 대화창 media_card 사건 전달",
+          "재생·다운로드 카드" in said and isinstance((mc_ev or {}).get("card"), dict) and str((mc_ev or {}).get("card", {}).get("스트림", "")).startswith("/api/media/m"),
+          said[:100])
 
     blob = all_files_text(DATA)
     check("끝난 뒤 사용자 자료 폴더에 일정·열쇠 평문 0건", SECRET_WORD not in blob and "test-client-value" not in blob)

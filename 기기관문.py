@@ -33,8 +33,8 @@ import 보호저장
 보는길 = frozenset({
     "/", "/api/pan.js", "/api/lang", "/api/room/state", "/api/voice/state", "/api/status", "/api/hello", "/api/ui", "/api/face/state", "/api/face.png", "/api/setup/state",
     "/api/textchat/status", "/api/textchat/events", "/api/sync/events", "/api/sync/history", "/api/sync/devices",
-    "/api/kbs/cards", "/api/kbs/sites", "/api/kbs/level", "/api/site/shot", "/api/jobs", "/api/memory", "/api/brains", "/api/brains/roles"})
-보는머리 = ("/ui/",)                                   # 화면 파일
+    "/api/kbs/cards", "/api/kbs/sites", "/api/kbs/level", "/api/site/shot", "/api/jobs", "/api/memory", "/api/brains", "/api/brains/roles", "/api/media/list"})
+보는머리 = ("/ui/", "/api/media/")                       # 화면 파일 · 미디어 스트리밍(HTTP 206)
 대화길 = frozenset({"/api/textchat/send", "/api/textchat/stop", "/api/sync/send", "/api/attach", "/api/jobs/cancel", "/api/clientlog", "/api/room/ask", "/api/voice/stt", "/api/voice/speak"})
 확인길 = frozenset({"/api/kbs/card/act"})
 카드동작 = frozenset({"답", "그만"})                    # 붙은 기기가 카드에서 누를 수 있는 것. 값 넣기(로그인·열쇠)는 대표 PC 에서만

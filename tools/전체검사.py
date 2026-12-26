@@ -79,7 +79,9 @@ def run(tree):
     m = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_목소리.py")], env=env).returncode
     print("== ⑭ macOS 지원 — 키체인+AES-GCM 잠금·Apple Silicon 통합메모리·크롬 파이프·Gureum.app 번들", flush=True)
     n = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_맥지원.py")], env=env).returncode
-    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0 and g == 0 and h == 0 and i == 0 and j == 0 and k == 0 and l == 0 and m == 0 and n == 0
+    print("== ⑮ 미디어 스트리밍·범용 파일 첨부 — HTTP 206 Range·다운로드·비밀/실행파일 차단", flush=True)
+    o = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_미디어스트림.py")], env=env).returncode
+    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0 and g == 0 and h == 0 and i == 0 and j == 0 and k == 0 and l == 0 and m == 0 and n == 0 and o == 0
     print("\n전체 검사:", "통과" if ok else "실패")
     return 0 if ok else 1
 

@@ -21,7 +21,7 @@ from pipecat.transports.base_transport import BaseTransport, TransportParams
 PREFIX = "text-"
 MAX_TEXT = 2000
 PASS = {"typed", "bot", "status", "search", "helper", "pc", "brain", "brain_error", "job", "memory", "interrupted",
-        "kicked", "standby", "voice_fail", "device_refuse", "kbs_card", "lead_end"}
+        "kicked", "standby", "voice_fail", "device_refuse", "kbs_card", "media_card", "lead_end"}
 
 
 class _글입력(BaseInputTransport):
@@ -193,6 +193,9 @@ class 글대화관리:
         if kind == "job" and isinstance(msg.get("job"), dict):
             j = msg["job"]
             ev["job"] = {k: j.get(k) for k in ("id", "제목", "상태", "종류") if k in j}
+        if kind == "media_card" and isinstance(msg.get("card"), dict):
+            c = msg["card"]
+            ev["card"] = {k: c.get(k) for k in ("id", "이름", "종류", "mime", "크기", "크기글", "스트림", "다운로드") if k in c}
         if kind == "bot" and self.turn is not None:
             self.turn["act"] = time.time()
             self.turn["saw"] = True

@@ -302,9 +302,9 @@
       <button id="voBtn" type="button" title="누르면 바뀝니다. 켜짐 = 내 목소리만 알아들음 / 꺼짐 = 다른 분·스피커 소리도 알아들음(저장·발송·삭제 같은 실행 확인은 내 목소리로만)" hidden></button>
     </div>
     <div id="composer">
-      <button class="round" id="attachBtn" title="사진·파일 보내기 (PDF·엑셀·한글·워드·글, 50MB · 창에 끌어 놓거나 Ctrl+V 로 그림 붙여넣기도 돼요)" type="button">
+      <button class="round" id="attachBtn" title="파일 보내기 (음원·영상·사진·PDF·엑셀·한글·워드·압축·3D, 100MB · 끌어 놓기·Ctrl+V 지원)" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-      <input type="file" id="attachFile" multiple hidden accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.gif,.bmp,.pdf,.xlsx,.xlsm,.xls,.csv,.tsv,.hwp,.hwpx,.docx,.txt,.md,.log">
+      <input type="file" id="attachFile" multiple hidden>
       <textarea id="input" rows="1" placeholder="메시지 보내기" title="Enter 보내기 · Shift+Enter 줄바꿈"></textarea>
       <button class="round" id="handBtn" type="button" title="화면 조작 — 구름에게 이 PC 화면 일을 시켜요 (Ctrl+Shift+G)" style="display:none">
         <svg class="goIco" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.3 16.6h8.4a3.7 3.7 0 0 0 .5-7.36A5.1 5.1 0 0 0 5.3 8.5a4.05 4.05 0 0 0 1 8.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.2 11.2v9.6l2.3-2.2 1.7 3.5 1.7-.8-1.7-3.4 3.2-.2z" fill="currentColor" stroke="var(--pill)" stroke-width="1.4" stroke-linejoin="round"/></svg>
@@ -478,6 +478,33 @@ function renderItem(it) {
   $("empty") && $("empty").remove();
   let el;
   if (it.kind === "sys") { el = document.createElement("div"); el.className = "sys"; el.textContent = it.text; }
+  else if (it.kind === "media" && it.card) {
+    const c = it.card;
+    el = document.createElement("div"); el.className = "row bot";
+    const card = document.createElement("div"); card.className = "bubble media-card";
+    const head = document.createElement("div"); head.className = "media-head";
+    const title = document.createElement("span"); title.className = "media-title"; title.textContent = (c["제목"] || c["이름"] || "파일");
+    const meta = document.createElement("span"); meta.className = "media-meta"; meta.textContent = [c["종류"], c["크기글"]].filter(Boolean).join(" · ");
+    head.append(title, meta); card.appendChild(head);
+    const streamUrl = String(c["스트림"] || "");
+    if (c["종류"] === "음원" && streamUrl) {
+      const au = document.createElement("audio"); au.className = "media-audio"; au.controls = true; au.preload = "metadata"; au.src = streamUrl;
+      card.appendChild(au);
+    } else if (c["종류"] === "영상" && streamUrl) {
+      const vd = document.createElement("video"); vd.className = "media-video"; vd.controls = true; vd.playsInline = true; vd.preload = "metadata"; vd.src = streamUrl;
+      card.appendChild(vd);
+    } else if (c["종류"] === "사진" && streamUrl) {
+      const im = document.createElement("img"); im.className = "media-img"; im.loading = "lazy"; im.src = streamUrl; im.alt = c["이름"] || "";
+      card.appendChild(im);
+    }
+    if (c["받기"]) {
+      const dl = document.createElement("a"); dl.className = "media-dl"; dl.href = String(c["받기"]); dl.download = c["이름"] || "";
+      dl.textContent = "⬇ 다운로드";
+      card.appendChild(dl);
+    }
+    const t = document.createElement("div"); t.className = "time"; t.textContent = hhmm(it.ts);
+    el.dataset.id = it.id; el.append(card, t);
+  }
   else {
     el = document.createElement("div"); el.className = "row " + it.kind + (it.cut ? " cut" : "");
     const b = document.createElement("div"); b.className = "bubble"; bbSet(b, it.text, it.kind);
@@ -667,9 +694,22 @@ function send() {
 $("send").onclick = send;
 $("micBtn").onclick = () => eng.toggle();
 
-const ATT_MAX = 50 * 1024 * 1024;
-const ATT_KIND = {"사진": "jpg jpeg png webp heic heif gif bmp", "PDF": "pdf", "엑셀": "xlsx xlsm xls csv tsv", "한글": "hwp hwpx", "워드": "docx", "글": "txt md log"};
-function attKind(name) { const e = String(name || "").split(".").pop().toLowerCase(); return Object.keys(ATT_KIND).find((k) => ATT_KIND[k].split(" ").includes(e)) || null; }
+const ATT_MAX = 100 * 1024 * 1024;
+const ATT_BLOCK = new Set(["exe","msi","bat","cmd","ps1","psm1","vbs","vbe","scr","com","pif","dll","sys","drv","cpl","reg","lnk","sh"]);
+const ATT_KIND = {
+  "사진": "jpg jpeg png webp heic heif gif bmp",
+  "음원": "mp3 wav m4a aac ogg opus flac",
+  "영상": "mp4 webm mov m4v",
+  "PDF": "pdf",
+  "엑셀": "xlsx xlsm xls csv tsv",
+  "한글": "hwp hwpx",
+  "워드": "docx",
+  "발표": "pptx",
+  "압축": "zip tar gz tgz 7z",
+  "3D": "glb gltf stl obj 3mf",
+  "글": "txt md log text json"
+};
+function attKind(name) { const e = String(name || "").split(".").pop().toLowerCase(); if (ATT_BLOCK.has(e)) return null; return Object.keys(ATT_KIND).find((k) => ATT_KIND[k].split(" ").includes(e)) || null; }
 function attSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : n >= 1024 ? Math.round(n / 1024) + "KB" : n + "B"; }
 function attSys(t) { if (eng.sys) eng.sys(t); else alert(t); }
 let attBusy = false;
@@ -684,8 +724,8 @@ async function sendFiles(list) {
   try {
     for (const f of files) {
       const kind = attKind(f.name);
-      if (!kind) { attSys(`'${f.name}' 은(는) 아직 못 읽는 형식이에요. 사진·PDF·엑셀(xlsx·xls·csv)·한글(hwp·hwpx)·워드(docx)·글(txt)`); continue; }
-      if (f.size > ATT_MAX) { attSys(`'${f.name}' 이(가) 너무 커요(${attSize(f.size)}, 50MB 까지)`); continue; }
+      if (!kind) { attSys(`'${f.name}' 은(는) 보낼 수 없는 형식이에요(실행 파일 차단). 음원·영상·사진·PDF·엑셀·한글·워드·발표·압축·3D·글`); continue; }
+      if (f.size > ATT_MAX) { attSys(`'${f.name}' 이(가) 너무 커요(${attSize(f.size)}, 100MB 까지)`); continue; }
       if (!f.size) { attSys(`'${f.name}' 은(는) 빈 파일이에요`); continue; }
       $("stext").textContent = `파일 올리는 중… ${f.name}`;
       try {
@@ -695,7 +735,10 @@ async function sendFiles(list) {
           r = await fetch("/api/attach", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({"이름": f.name, "내용": b64})});
         }
         const j = await r.json().catch(() => ({}));
-        if (r.ok && j.ok && j.id) done.push({id: j.id, label: `${j["이름"] || f.name} · ${kind} · ${attSize(j["크기"] || f.size)}`});
+        if (r.ok && j.ok && j.id) {
+          done.push({id: j.id, label: `${j["이름"] || f.name} · ${kind} · ${attSize(j["크기"] || f.size)}`});
+          if (j["카드"] && ["음원", "영상", "사진"].includes(j["카드"]["종류"]) && eng.addMedia) eng.addMedia(j["카드"]);
+        }
         else attSys(`'${f.name}' 을(를) 못 보냈어요: ` + (j["오류"] || (r.status === 404 || r.status === 415 ? "구름 본체가 아직 옛 판이에요(본체 다시 켜기 필요)" : "오류 " + r.status)));
       } catch (e) { attSys(`'${f.name}' 을(를) 못 보냈어요(연결 확인): ` + e.message); }
     }
