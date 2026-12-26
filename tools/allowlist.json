@@ -36,13 +36,13 @@
       "path": "README.ko.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "4c076de46305c4ce825fe6d962f357961b85f679eafc623ee23a97ed1ee91abe"
+      "sha256": "0ee38e3fd9534c6baef7b93504b4166f6cea478b5e01925a903cdd28908def99"
     },
     {
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "7f7c77527d1e4fe1f6ea3305c8b355724a6a1f52208135e43c3236107c853f60"
+      "sha256": "4a642a1627cc77def521e7bdf60f0e4b4c63854aecf55e75e430c9c909be6e73"
     },
     {
       "path": "README.zh.md",
@@ -289,7 +289,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "aac41ae73a8c4a97c371ab84844a8926dee5c5efe01af33f11882e2e20450738"
+      "sha256": "e8c71052632f2a9ad320f88c1ded47831ea1fa3f27abfd4e42b2824b55a08839"
     },
     {
       "path": "글답꼴.py",
@@ -433,7 +433,7 @@
       "path": "생활비서.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "e011cfcc8cebced6c8592c6f1137f71ccd31e944746b238b2932c1acddf8a91c"
+      "sha256": "90e87bb8d7aeefbfeb94131a6aff481c75213db9512a8dc6b6fa41d6310bbd0c"
     },
     {
       "path": "설정_기본.json",
@@ -530,7 +530,7 @@
       "path": "시험/test_생활비서.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "3b1fe305faacf9b8e3ed4897882cf8b0dfc6d39f89dc7517cd4cfe681a11ca7a"
+      "sha256": "9b8a68bb6f0c6de5eab4edaa8da45ce042676a0e8e19821b2056d14de0e3fc2b"
     },
     {
       "path": "시험/test_웹자리.py",
@@ -621,7 +621,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "53d4385ad9fe24c9cc1634db1a039f38925632e7be304c0a268fc63682097500",
+      "sha256": "69e8dca43b02c138c106a971b511bf793e045fa06cf8a46d1c7c94d086006694",
       "exceptions": [
         {
           "line": null,

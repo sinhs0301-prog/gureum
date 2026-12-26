@@ -14,8 +14,10 @@ import json
 import os
 import re
 import threading
+import time
 import uuid
 
+import 가림
 import 자리
 
 _잠 = threading.RLock()
@@ -488,3 +490,62 @@ def 브리핑_모으기(*, 일정목록=None, 날씨=None, 환율요약=None, �
         "날씨": 날씨,
         "환율": 환율요약,
     }
+
+
+# ---------------------------------------------------------------- 8) 최근 알림 기록 & 조회(문맥 연동용)
+def 알림_기록(제목: str, 내용: str, 종류: str = "알림", 출처: str = "", 원문: dict | None = None, 지금=None) -> dict:
+    """중요 알림·작업 완료·기기 연결·중요 메일 알림을 로컬에 기록(비밀·토큰 자동 가림, 60초 중복 차단, 최대 50건)."""
+    t = 가림.mask(str(제목 or "알림")).strip()[:80]
+    body = 가림.mask(str(내용 or "")).strip()[:1200]
+    kind = str(종류 or "알림").strip()[:20] or "알림"
+    src = str(출처 or "").strip()[:40]
+    if not body:
+        return {"ok": False, "새항목": False, "오류": "알림 내용이 비어 있어요."}
+    now_dt = 지금 if isinstance(지금, datetime.datetime) else datetime.datetime.now().astimezone()
+    now_ts = int(now_dt.timestamp() * 1000)
+    stamp = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+    meta = {}
+    if isinstance(원문, dict):
+        for k in ("보낸이", "제목", "링크", "작업id", "메일함"):
+            v = 원문.get(k)
+            if v:
+                meta[k] = 가림.mask(str(v)).strip()[:160]
+    with _잠:
+        d = _읽기("알림기록", {"마지막번호": 0, "목록": []})
+        lst = list(d.get("목록") or [])
+        for old in reversed(lst[-10:]):
+            if old.get("종류") == kind and old.get("제목") == t and old.get("내용") == body:
+                if abs(now_ts - int(old.get("시각ms") or 0)) <= 60_000:
+                    return {"ok": True, "새항목": False, "항목": old}
+        num = int(d.get("마지막번호") or 0) + 1
+        item = {"id": "al_" + uuid.uuid4().hex[:8], "번호": num, "때": stamp, "시각ms": now_ts,
+                "종류": kind, "제목": t, "내용": body, "출처": src}
+        if meta:
+            item["원문"] = meta
+        lst.append(item)
+        d["마지막번호"] = num
+        d["목록"] = lst[-50:]
+        _저장("알림기록", d)
+    return {"ok": True, "새항목": True, "항목": item}
+
+
+def 알림_최근(개수: int = 10, 검색어: str = "") -> dict:
+    """최근 로컬 알림을 최신순으로 조회. 검색어에 딱 맞는 항목이 없으면(예: 영문 제목을 한글로 질문) 최신 목록을 함께 돌려준다."""
+    limit = max(1, min(20, int(개수 or 10)))
+    kw = str(검색어 or "").strip().lower()
+    with _잠:
+        d = _읽기("알림기록", {"마지막번호": 0, "목록": []})
+        xs = list(reversed(d.get("목록") or []))
+    fallback = False
+    if kw:
+        def _blob(x):
+            meta = x.get("원문") if isinstance(x.get("원문"), dict) else {}
+            return " ".join(str(v) for v in (x.get("종류"), x.get("제목"), x.get("내용"), x.get("출처"), *meta.values()) if v).lower()
+        hit = [x for x in xs if kw in _blob(x)]
+        if hit:
+            xs = hit
+        else:
+            fallback = True
+    out = [{k: x[k] for k in ("번호", "때", "시각ms", "종류", "제목", "내용", "출처", "원문") if k in x} for x in xs[:limit]]
+    return {"ok": True, "개수": len(out), "마지막번호": int(d.get("마지막번호") or 0),
+            "일치없음_전체반환": fallback, "알림": out}

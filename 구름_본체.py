@@ -237,7 +237,8 @@ def 문맥넣기(ckey, messages, google):
 - 사용자가 보낸 파일은 '[첨부파일 …]' 줄로 옵니다(사용자가 한 말이 아닙니다). 더 읽어야 하면 attached_file 로 읽고, 읽지 않은 부분을 지어내지 마세요.
 - 지난 대화가 필요하면 recall 로 찾으세요(일기는 날짜로).
 - 오늘 브리핑·일과 정리 요청은 daily_briefing, 반복 생활 주기(미용실·엔진오일·치과·필터·항공 지연 출발)는 life_routine, 여행·행사·프로젝트 단계 추적은 long_plan, 맛집·장소 저장과 코스는 taste_course, 구독·정기결제는 subscription_tracker, 택배는 parcel_tracker 를 쓰세요.
-- 중요한 메일만 훑어 달라(결제·예약·마감·배송·답장 필요, 광고·SNS 알림 제외)고 하면 mail_scan_important 를, 여러 AI 의견을 비교해 달라고 하면 ai_council 을 부르세요."""
+- 중요한 메일만 훑어 달라(결제·예약·마감·배송·답장 필요, 광고·SNS 알림 제외)고 하면 mail_scan_important 를, 여러 AI 의견을 비교해 달라고 하면 ai_council 을 부르세요.
+- 방금 온 알림·중요 알림·작업 완료·최근 소식에 대해 물어보면 recent_alerts 로 원문(보낸이·영문 제목·내용)을 먼저 확인하고, 메일 본문이 필요하면 거기 적힌 보낸이나 영문 제목으로 메일을 찾아 답하세요."""
 요일 = "월화수목금토일"
 
 
@@ -1181,6 +1182,15 @@ def _메일도구(reg, state):
         if r is None:
             return
         res = 생활비서.메일_중요분류(r.get("메일") or [])
+        for em in (res.get("챙길메일") or [])[:5]:
+            cats = "·".join(em.get("갈래") or [])
+            _알림남기기(
+                "중요 메일 알림",
+                f"{메일.메일표[key]['이름']} · {em.get('보낸이') or ''} “{em.get('제목') or ''}” ({cats})",
+                종류="메일", 출처=메일.메일표[key]["이름"],
+                원문={"보낸이": em.get("보낸이") or "", "제목": em.get("제목") or "", "메일함": a.get("메일함") or "받은편지함"},
+                문맥=False,
+            )
         await params.result_callback({**res, "메일": 메일.메일표[key]["이름"], "알림": 메일.자료말})
 
     reg("mail_scan_important", "연결된 메일에서 광고·SNS 스토리 알림을 빼고 챙길 메일(예약·여행, 결제·영수증, 마감·갱신, 배송·택배, 답장 필요)만 훑어 뽑는다(읽기 전용).",
@@ -1332,6 +1342,19 @@ def _생활비서도구(reg, state):
          "모델목록": {"type": "array", "items": {"type": "string"}, "description": "고를 AI 이름들(비우면 연결된 상위 3개)"}},
         ["질문"], ai_council, timeout_secs=150)
 
+    async def recent_alerts(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        r = 생활비서.알림_최근(개수=a.get("개수") or 10, 검색어=a.get("검색어") or "")
+        await params.result_callback({
+            **r,
+            "안내": "구름이 최근 화면·폰에 전한 알림 원문입니다. 메일 알림이면 원문의 보낸이 주소나 영문 제목으로 메일을 조회해 구체적으로 답하세요.",
+        })
+
+    reg("recent_alerts", "구름이 최근 전한 알림(중요 메일·작업 완료·기기 연결·생활 비서 소식) 원문을 조회한다(읽기 전용). 사용자가 방금 온 알림에 대해 물으면 가장 먼저 부른다.",
+        {"개수": {"type": "integer", "description": "가져올 최근 알림 개수(기본 10, 최대 20)"},
+         "검색어": {"type": "string", "description": "선택 검색어(예: 메일, 작업, 분실, 구독)"}},
+        [], recent_alerts)
+
 
 # ---------------------------------------------------------------- 대화 한 번(운영 구름의 run_session 과 같은 서명)
 async def run_session(conn, request_data, who="?", phone_transport=None, text_transport=None):
@@ -1373,7 +1396,15 @@ async def run_session(conn, request_data, who="?", phone_transport=None, text_tr
         await worker.queue_frame(LLMMessagesAppendFrame(messages=ms, run_llm=False))
         state.event("status", state="듣는 중")
 
+    async def say_silent(user_note, bot_text):
+        """알림 원문을 두뇌 대화 문맥에만 조용히 기록(중복 말풍선·소리 없음, run_llm=False)."""
+        await worker.queue_frame(LLMMessagesAppendFrame(
+            messages=[{"role": "user", "content": user_note}, {"role": "assistant", "content": bot_text}],
+            run_llm=False,
+        ))
+
     state.say = say
+    state.say_silent = say_silent
 
     @transport.event_handler("on_client_connected")
     async def on_connected(_t, _c):
@@ -1488,6 +1519,50 @@ def _카드말(text):
     lp = MAIN["loop"]
     if lp is not None:
         asyncio.run_coroutine_threadsafe(go(), lp)
+
+
+def _알림문맥넣기(item):
+    """최근 알림을 두뇌 대화 문맥에 조용히 기록(중복 말풍선·소리 없음, 알림#번호 중복 차단)."""
+    if not isinstance(item, dict) or not item.get("내용"):
+        return
+    num = item.get("번호")
+    tag = f"알림#{num}" if num is not None else "알림"
+    when = str(item.get("때") or "")[:19]
+    title = str(item.get("제목") or "알림")
+    body = str(item.get("내용") or "")
+    note = (
+        f"[실시간 알림 전달 기록 — 사용자가 한 말이 아님 · {tag} · {when}] "
+        f"방금 화면·폰에 아래 구름 알림이 표시되었습니다. 사용자가 이 알림에 대해 물으면 아래 원문(보낸이·영문 제목·내용)을 보고 바로 파악해 답하세요."
+    )
+    said = f"[{title}]\n{body}"
+
+    async def go():
+        st = next((s for s in SESSIONS.values() if s.ckey == OWNER and not s.is_test), None)
+        if st is not None and hasattr(st, "say_silent"):
+            cur = list(st.context.messages) if getattr(st, "context", None) is not None else []
+            if any(tag in str(m.get("content") or "") for m in cur[-40:]):
+                return
+            await st.say_silent(note, said)
+            return
+        ms, g = 문맥꺼내기(OWNER)
+        if any(tag in str(m.get("content") or "") for m in ms[-40:]):
+            return
+        문맥넣기(OWNER, ms + [{"role": "user", "content": note}, {"role": "assistant", "content": said}], g)
+
+    lp = MAIN["loop"]
+    if lp is not None:
+        asyncio.run_coroutine_threadsafe(go(), lp)
+    else:
+        ms, g = 문맥꺼내기(OWNER)
+        if not any(tag in str(m.get("content") or "") for m in ms[-40:]):
+            문맥넣기(OWNER, ms + [{"role": "user", "content": note}, {"role": "assistant", "content": said}], g)
+
+
+def _알림남기기(제목, 내용, 종류="알림", 출처="", 원문=None, 문맥=True):
+    r = 생활비서.알림_기록(제목, 내용, 종류=종류, 출처=출처, 원문=원문)
+    if r.get("ok") and r.get("새항목") and 문맥:
+        _알림문맥넣기(r["항목"])
+    return r
 
 
 연결카드.말하기["fn"] = _카드말
@@ -1940,13 +2015,30 @@ def _작업꼴(j):
     return {k: j.get(k) for k in ("id", "종류", "제목", "상태", "진행률", "메시지", "시작", "끝", "결과", "파일", "알림")}
 
 
+_알린작업 = set()
+
+
 def _작업바뀜(j):
     loop = MAIN["loop"]
     if loop is not None:        # 다른 스레드에서 불릴 수 있음 → 화면 알림은 본체 루프에서
         loop.call_soon_threadsafe(lambda: [st.event("job", job=_작업꼴(j)) for st in list(SESSIONS.values())])
+    st = str(j.get("상태") or "")
+    jid = str(j.get("id") or "")
+    if jid and st in ("완료", "실패", "오류") and (jid, st) not in _알린작업:
+        _알린작업.add((jid, st))
+        if len(_알린작업) > 200:
+            _알린작업.clear()
+        제목 = str(j.get("제목") or j.get("종류") or "작업")
+        내용 = str(j.get("결과") or j.get("메시지") or f"{제목} 작업이 {st} 상태가 되었어요.")
+        _알림남기기(f"작업 {st}: {제목}", 내용, 종류="작업", 출처="작업센터", 원문={"작업id": jid, "제목": 제목})
 
 
 JOBS.listeners.append(_작업바뀜)
+
+
+@app.get("/api/alerts/recent")
+async def alerts_recent(limit: int = 10, keyword: str = ""):
+    return 생활비서.알림_최근(개수=limit, 검색어=keyword)
 
 
 @app.get("/api/jobs")
@@ -2030,12 +2122,14 @@ def _기기붙이기카드(이름, 종류, 주소, run):
     for s in list(SESSIONS.values()):
         with contextlib.suppress(Exception):
             s.event("kbs_card", card={"id": c["id"], "종류": c["종류"], "제목": c["제목"]})
+    _알림남기기("새 기기 연결 요청", f"'{이름}'({'다른 PC' if 종류 == 'PC' else '폰'}) 기기에서 연결 요청이 왔어요. 대표 PC 화면의 확인 카드에서 붙이거나 거절할 수 있어요.",
+              종류="기기", 출처="기기관문")
     return c
 
 
 def _소식찾기(dev, after):
     """붙은 폰의 '새 소식 알림'이 묻는 것 → 그 뒤로 생긴 소식 [{"번호", "제목"}]. 내용은 주지 않는다(무슨 일인지만).
-    · 답을 기다리는 확인 카드(또는 답이 없어 닫힌 카드) — 대표 PC 에서만 누르는 카드는 빼고  · 그 기기가 시킨 일의 답이 끝남"""
+    · 답을 기다리는 확인 카드(또는 답이 없어 닫힌 카드) — 대표 PC 에서만 누르는 카드는 빼고  · 그 기기가 시킨 일의 답이 끝남 · 최근 로컬 알림 제목"""
     out = []
     연결카드.기다리는확인(바로뒤=False)             # 시간이 지난 카드를 먼저 닫는다
     for c in list(연결카드.카드들.values()):
@@ -2048,6 +2142,10 @@ def _소식찾기(dev, after):
         elif c.get("상태글") == "시간이 지나 닫음":
             out.append({"번호": n, "제목": f"답이 없어 하지 않고 닫았어요 · {곳}"})
     out += [{"번호": t, "제목": "시킨 일의 답이 왔어요"} for t, who in _답소식 if who == dev.get("이름") and t > after]
+    for al in 생활비서.알림_최근(10).get("알림") or []:
+        ms = int(al.get("시각ms") or 0)
+        if ms > after and al.get("종류") != "기기":
+            out.append({"번호": ms, "제목": f"{al.get('종류') or '알림'} · {str(al.get('제목') or '')[:30]}"})
     return out
 
 

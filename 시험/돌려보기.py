@@ -295,7 +295,7 @@ def main():
           str(r.get("답"))[:40])
     check("연결 시험: 대화 길이를 알려 주지 않는 서버면 '넉넉히 설정해 달라'는 한 줄", any("넉넉히" in x for x in r.get("알림") or []), str(r.get("알림"))[:80])
     check("연결 시험: 구름의 실제 안내 글과 도구 설명을 붙인 요청도 보내 봄",
-          any(len(x["tools"]) == 38 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
+          any(len(x["tools"]) == 39 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
           and all("연결 시험이에요" in x["messages"][-1]["content"] for x in sent), str([len(x["tools"]) for x in sent]))
     check("연결 시험에 보내는 안내 글에는 기억·사실·대화가 들지 않음", all("\n[사실]\n" not in str(x["messages"][0].get("content")) and "\n[기억]\n" not in str(x["messages"][0].get("content")) for x in sent))
     check("AI 를 아직 고르지 않았으면 처음 설정이 계속 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
@@ -317,9 +317,9 @@ def main():
     req = lines(SENT)[n0:]
     TOOLS = ["ai_council", "air_quality", "attached_file", "calc", "calendar_add", "calendar_delete", "calendar_list", "daily_briefing", "exchange_rate", "forget",
              "get_time", "get_weather", "job_cancel", "job_status", "krw_total", "life_routine", "long_plan", "mail_delete", "mail_list", "mail_move", "mail_read",
-             "mail_scan_important", "mail_send", "make_document", "parcel_tracker", "read_page", "recall", "remember", "site_click", "site_close", "site_look",
+             "mail_scan_important", "mail_send", "make_document", "parcel_tracker", "read_page", "recall", "recent_alerts", "remember", "site_click", "site_close", "site_look",
              "site_open", "site_read", "site_type", "subscription_tracker", "taste_course", "web_search", "youtube_search"]
-    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 38개(허락 단계를 바꾸거나 대신 확인하는 도구는 없음)", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
+    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 39개(허락 단계를 바꾸거나 대신 확인하는 도구는 없음)", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
           and sorted(req[0]["tools"]) == TOOLS, str(req[0]["tools"]) if req else "요청 없음")
     sysg = req[0]["messages"][0]["content"]
     check("말투: 따뜻한 존댓말이 기본, 반말로 말해도 존댓말, 바꿔 달라면 따름(안내 글)", "따뜻한 존댓말" in sysg and "반말로 말해도 존댓말이 기본" in sysg and "말투를 바꿔 달라고 하면" in sysg)
@@ -1052,6 +1052,10 @@ def main():
     check("생활 비서: 생활 주기 추가 도구 동작", "치과 스케일링" in said and "다음예정" in said, said[:100])
     said, _e = tool("daily_briefing")
     check("생활 비서: 오늘 브리핑 도구 동작", "오늘" in said and "임박주기" in said, said[:100])
+    said, _e = tool("recent_alerts", 개수=5)
+    check("생활 비서: 최근 알림 조회(recent_alerts) 도구 동작", "알림" in said and "가상 견적" in said, said[:120])
+    c, alr = call("/api/alerts/recent?limit=5")
+    check("생활 비서: /api/alerts/recent 최근 알림 API 동작", c == 200 and alr.get("ok") and len(alr.get("알림") or []) >= 1, str(alr)[:120])
     c, rm = call("/api/room/state")
     check("AI 단톡방: /api/room/state 연결 목록 반환", c == 200 and rm.get("ok") and len(rm.get("목록") or []) >= 1, str(rm)[:100])
     c, ra = call("/api/room/ask", {"질문": "안녕 단톡방", "모델목록": ["시험 AI"]})

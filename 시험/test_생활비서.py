@@ -121,6 +121,34 @@ def test_multi_ai_room():
         assert token in room_html, token
 
 
+def test_recent_alerts_and_fallback():
+    t0 = datetime.datetime(2026, 12, 26, 13, 28, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=9)))
+    fake_tok = "s" + "k-" + "test00000000000000000000"
+    r1 = 생활비서.알림_기록(
+        "중요 메일 알림",
+        f'support@vendor.example "Your ticket has a new reply: GENERAL_Missing item" — {fake_tok}',
+        종류="메일", 출처="지메일",
+        원문={"보낸이": "support@vendor.example", "제목": "Your ticket has a new reply: GENERAL_Missing item"},
+        지금=t0,
+    )
+    assert r1["ok"] and r1["새항목"] is True and fake_tok not in r1["항목"]["내용"], r1
+    # 60초 안 같은 알림은 중복 기록하지 않는다
+    r2 = 생활비서.알림_기록(
+        "중요 메일 알림",
+        f'support@vendor.example "Your ticket has a new reply: GENERAL_Missing item" — {fake_tok}',
+        종류="메일", 출처="지메일",
+        지금=t0 + datetime.timedelta(seconds=20),
+    )
+    assert r2["ok"] and r2["새항목"] is False and r2["항목"]["번호"] == r1["항목"]["번호"], r2
+    # 검색어가 일치하면 해당 알림을 돌려준다
+    q1 = 생활비서.알림_최근(개수=5, 검색어="missing item")
+    assert q1["ok"] and q1["개수"] == 1 and q1["일치없음_전체반환"] is False
+    assert q1["알림"][0]["원문"]["보낸이"] == "support@vendor.example"
+    # 영문 제목을 한글 낱말('분실')로 물어도 빈 목록 대신 최신 알림을 돌려줘 문맥을 이어갈 수 있다
+    q2 = 생활비서.알림_최근(개수=5, 검색어="분실")
+    assert q2["ok"] and q2["일치없음_전체반환"] is True and q2["개수"] >= 1 and "Missing item" in q2["알림"][0]["내용"]
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     fails = 0
