@@ -252,7 +252,7 @@ def main():
             time.sleep(0.5)
     print("[1] 켜짐·처음 상태")
     c, st = call("/api/status")
-    check("본체가 켜지고 판 번호를 답함", c == 200 and st.get("본체") and st.get("판") == "0.2.2", str(st.get("판")))
+    check("본체가 켜지고 판 번호를 답함", c == 200 and st.get("본체") and st.get("판") == "0.2.3", str(st.get("판")))
     check("AI 가 아직 없음 → 처음 설정 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
     said, _e = say("안녕")
     check("AI 없이 말하면 연결 안내(지어낸 답 없음)", "AI 모델이 연결되지 않았어요" in said and not lines(SENT), said[:60])

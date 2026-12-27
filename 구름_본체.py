@@ -86,7 +86,7 @@ import 주소찾기  # noqa: E402
 import 첨부파일  # noqa: E402
 import 크롬통로  # noqa: E402
 
-판 = "0.2.2"
+판 = "0.2.3"
 OWNER = 기기연동.OWNER
 MAIN = {"loop": None, "server": None}
 
@@ -344,7 +344,7 @@ class _빈스트림:
 
 # ---------------------------------------------------------------- AI 로 글이 나가는 단 하나의 자리
 _AI손 = {}
-일정막기.길 += ["대화", "그림읽기", "문서요약", "일기", "단톡방"]        # 이 이름으로만 보낼 수 있음(시험이 이 표와 코드를 맞춰 봄)
+일정막기.길 += ["대화", "그림읽기", "문서요약", "일기", "단톡방", "메일판정", "브리핑종합"]        # 이 이름으로만 보낼 수 있음(시험이 이 표와 코드를 맞춰 봄)
 
 
 def _AI손님(b):
@@ -1184,12 +1184,22 @@ def _메일도구(reg, state):
         state.event("search", state="done" if r else "error", tool="mail_scan_important")
         if r is None:
             return
-        res = 생활비서.메일_중요분류(r.get("메일") or [])
+        async def _메일두뇌(msgs, max_tok):
+            return await 따로묻기("메일판정", msgs, max_tok, st=state)
+
+        ask_fn = _메일두뇌 if 지금두뇌()[1] is not None else None
+        res = await 생활비서.메일_중요분류_두뇌(
+            r.get("메일") or [],
+            ask_fn=ask_fn,
+            활성맥락=생활비서.활성맥락_요약(),
+            lang=언어.현재(CFG),
+        )
         for em in (res.get("챙길메일") or [])[:5]:
             cats = "·".join(em.get("갈래") or [])
+            body_txt = em.get("알림글") or f"{메일.메일표[key]['이름']} · {em.get('보낸이') or ''} “{em.get('제목') or ''}” ({cats})"
             _알림남기기(
                 "중요 메일 알림",
-                f"{메일.메일표[key]['이름']} · {em.get('보낸이') or ''} “{em.get('제목') or ''}” ({cats})",
+                body_txt,
                 종류="메일", 출처=메일.메일표[key]["이름"],
                 원문={"보낸이": em.get("보낸이") or "", "제목": em.get("제목") or "", "메일함": a.get("메일함") or "받은편지함"},
                 문맥=False,
@@ -1219,6 +1229,10 @@ def _생활비서도구(reg, state):
                     evs = got
         w, fx = await 기본도구.브리핑_날씨환율(WEB, a.get("지역") or "", include_weather=안전값.참(a.get("날씨포함")), include_fx=안전값.참(a.get("환율포함")), log=logger.info)
         res = 생활비서.브리핑_모으기(일정목록=evs, 날씨=w, 환율요약=fx, 거주지역=str(a.get("지역") or WEB.get("기본장소") or ""))
+        if 지금두뇌()[1] is not None and not (evs and 일정막기.blocked(지금두뇌()[1])):
+            async def _브리핑두뇌(msgs, max_tok):
+                return await 따로묻기("브리핑종합", msgs, max_tok, st=state)
+            res = await 생활비서.브리핑_종합_두뇌(res, ask_fn=_브리핑두뇌, lang=언어.현재(CFG))
         await params.result_callback(res)
 
     reg("daily_briefing", "오늘 날짜·일정(연결 시)·원거리 이동 제안·임박한 생활 주기·장기 계획·구독 갱신·배송 중 택배·선택적 날씨/환율을 한 번에 모아 브리핑한다.",

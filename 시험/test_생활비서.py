@@ -149,6 +149,67 @@ def test_recent_alerts_and_fallback():
     assert q2["ok"] and q2["일치없음_전체반환"] is True and q2["개수"] >= 1 and "Missing item" in q2["알림"][0]["내용"]
 
 
+def test_llm_mail_triage_and_hallucination_guard():
+    mails = [
+        {"id": "e1", "보낸이": "hotel@booking.example", "제목": "Booking Confirmation #774102", "날짜": "2026-12-27", "본문": "Harbor Hotel Dec 28-29 KRW 128,000 free cancel until Dec 26"},
+        {"id": "e2", "보낸이": "hotel@booking.example", "제목": "Payment Receipt #774102", "날짜": "2026-12-27", "본문": "Receipt KRW 128,000"},
+        {"id": "e3", "보낸이": "parcel@shop.example", "제목": "수입 통관 완료 안내", "날짜": "2026-12-27", "본문": "주문 상품의 수입 통관이 완료되었습니다."},
+        {"id": "e4", "보낸이": "promo@mall.example", "제목": "LIVE 특가 12/28 마감 최대 60% 할인", "날짜": "2026-12-27", "본문": "라이브 특가 쿠폰"},
+        {"id": "e5", "보낸이": "billing@cloud.example", "제목": "월간 이용 안내", "날짜": "2026-12-27", "본문": "정상 이용 중"},
+    ]
+
+    async def fake_llm(msgs, max_tok):
+        import json as _j
+        return _j.dumps([
+            {"번호": 1, "중요도": "즉시", "이모지": "🏨", "소제목": "하버 호텔 예약 확정", "요약": "12/28~29 128,000원 예약이 확정됐어요.", "갈래": ["예약·여행"], "사건그룹": "bk-774102", "연결맥락": "도쿄 가족여행 숙소 준비와 연결돼요."},
+            {"번호": 2, "중요도": "즉시", "이모지": "💳", "소제목": "하버 호텔 결제 영수증", "요약": "128,000원 영수증이 도착했어요.", "갈래": ["결제·영수증"], "사건그룹": "bk-774102", "연결맥락": ""},
+            {"번호": 3, "중요도": "즉시", "이모지": "📦", "소제목": "해외직구 수입 통관 완료", "요약": "수입 통관이 완료돼 곧 국내 배송이 시작돼요.", "갈래": ["배송·택배"], "사건그룹": "", "연결맥락": ""},
+            {"번호": 4, "중요도": "무시", "이모지": "📢", "소제목": "라이브 특가 광고", "요약": "쇼핑 홍보예요.", "갈래": ["광고"], "사건그룹": "", "연결맥락": ""},
+            {"번호": 5, "중요도": "즉시", "이모지": "💳", "소제목": "환각 결제 테스트", "요약": "999,000원이 결제됐어요.", "갈래": ["결제·영수증"], "사건그룹": "", "연결맥락": ""},
+        ], ensure_ascii=False)
+
+    res = asyncio.run(생활비서.메일_중요분류_두뇌(mails, ask_fn=fake_llm, 활성맥락="- 계획: 도쿄 가족여행"))
+    assert res["ok"] and res["판정방식"] == "두뇌" and res["챙길메일수"] == 2 and res["환각차단수"] == 1 and res["건너뛴광고알림수"] == 1, res
+    first = res["챙길메일"][0]
+    assert first.get("합친메일수") == 2 and "**🏨 하버 호텔 예약 확정**" in first["알림글"] and "함께 도착" in first["알림글"], first
+    assert "999,000원" not in str(res)
+
+    # AI 장애 시 규칙 기반 폴백
+    async def broken_llm(msgs, max_tok):
+        raise RuntimeError("offline")
+
+    fb = asyncio.run(생활비서.메일_중요분류_두뇌(mails, ask_fn=broken_llm))
+    assert fb["ok"] and fb["판정방식"] == "규칙" and fb["챙길메일수"] >= 1, fb
+
+
+def test_llm_briefing_synthesis_and_guard():
+    today = datetime.date(2026, 12, 27)
+    base = 생활비서.브리핑_모으기(
+        일정목록=[{"제목": "서울 강남 미팅", "장소": "강남역"}],
+        최근알림=[{"종류": "메일", "제목": "배송 안내", "내용": "겨울 외투 통관 완료"}],
+        거주지역="부산", 지금=today,
+    )
+
+    async def fake_brief(msgs, max_tok):
+        import json as _j
+        return _j.dumps({
+            "한줄요약": "오늘 강남 미팅과 겨울 외투 통관 소식을 먼저 챙기세요.",
+            "사건들": [
+                {"이모지": "🚄", "소제목": "강남 미팅 이동 준비", "요약": "서울 강남 미팅이 있어요. https://evil.example 링크 없이 교통편을 먼저 확인하세요.", "긴급도": "긴급"},
+                {"이모지": "📦", "소제목": "겨울 외투 통관 완료", "요약": "겨울 외투 통관이 완료돼 곧 배송돼요.", "긴급도": "오늘"},
+                {"이모지": "💸", "소제목": "환각 청구 차단", "요약": "원문에 없는 777,000원 결제가 있어요.", "긴급도": "긴급"},
+            ],
+        }, ensure_ascii=False)
+
+    out = asyncio.run(생활비서.브리핑_종합_두뇌(base, ask_fn=fake_brief, lang="ko"))
+    assert out["ok"] and out["종합방식"] == "두뇌" and len(out["핵심사건"]) == 2 and out["환각차단수"] == 1, out
+    assert "https://" not in out["브리핑글"] and "777,000원" not in out["브리핑글"] and "**🚄 강남 미팅 이동 준비**" in out["브리핑글"], out["브리핑글"]
+
+    # AI 미연결 시 규칙 모드 유지
+    out_rule = asyncio.run(생활비서.브리핑_종합_두뇌(base, ask_fn=None))
+    assert out_rule["ok"] and out_rule["종합방식"] == "규칙"
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     fails = 0

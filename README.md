@@ -6,7 +6,7 @@
 
 A personal AI assistant that runs entirely on your own PC — with **zero vendor cloud relay**, **bring-your-own AI** (local GPU or your own API key), **direct QR-paired Android app**, and **built-in safety confirmation cards**.
 
-`v0.2.2` · MIT License · Local-First · Voice & Text · Audio/Video Streaming · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
+`v0.2.3` · MIT License · Local-First · LLM-First Briefing & Triage · Voice & Text · Audio/Video Streaming · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
 
 <br>
 
@@ -19,7 +19,7 @@ A personal AI assistant that runs entirely on your own PC — with **zero vendor
 ## Why Gureum?
 
 - **100% Local-First, Zero Relay Servers**: Runs on `127.0.0.1` on your PC. When you pair your Android phone or a second PC, they connect **directly** to your main PC over self-signed HTTPS with **certificate fingerprint pinning** — never through a third-party server.
-- **Proactive Personal Assistant — Local-First**: Everything you expect from a modern AI life assistant (daily morning briefing with long-distance travel tips, self-calibrating life routines, flight-delay departure math, multi-step long-term plans, saved taste/place course planner, subscription renewal alerts, parcel tracker, smart email scanner that filters out ad & SNS story noise, and a Multi-AI Group Room) — stored 100% locally on your own PC.
+- **Proactive Personal Assistant — LLM-First Synthesis + Code Guardrail**: Your connected AI synthesizes daily briefings and scans emails with full local context — grouping related events (e.g., booking confirmation + payment receipt), catching customs/delivery milestones, filtering ads & promo LIVE noise, and verifying every amount/number against source data to block hallucinations (with automatic rule fallback when offline). Stored 100% locally on your own PC.
 - **Bring Your Own AI**: Connect any OpenAI-compatible local AI server (LM Studio, Ollama, llama.cpp, vLLM) on this PC or your LAN, or plug in your own Claude / GPT / Gemini API key. Keys are encrypted with OS credential protection (Windows DPAPI) and never leave your PC except to the provider you chose.
 - **Ask Before Acting (Safety Gate)**: Actions with external impact — sending/deleting mail, creating/deleting calendar events, clearing memory, deleting subscriptions, pairing a new device, clicking/submitting on websites — always display a clear confirmation card before execution. AI cannot bypass confirmation.
 - **4 Languages Built-In**: Switch seamlessly between **Korean (`한국어`), English, Simplified Chinese (`中文`), and Japanese (`日本語`)** in both the PC web UI and the Android app. Changing language also guides Gureum's replies automatically.
@@ -52,14 +52,14 @@ Environment variables:
 
 ---
 
-## Current Capabilities (`v0.2.2`)
+## Current Capabilities (`v0.2.3`)
 
 | Area | What Works Today |
 |---|---|
 | **Chat & Multi-Language** | Real-time streaming text chat, 4-language UI & reply switcher (`ko`/`en`/`zh`/`ja`), Light/Dark theme, shared conversation across paired devices |
 | **AI Model Connection** | Auto-detect local AI servers (Ollama, LM Studio, llama.cpp), LAN IP scan, Claude/GPT/Gemini API keys, real round-trip connection test |
 | **Memory & Diary** | Long-term facts (`remember`/`forget` with confirmation), automatic daily conversation summaries saved locally, automatic secret masking |
-| **Proactive Life Assistant** | Daily briefing + long-distance transit tips, life routines (auto-interval learning + flight delay math), multi-step long-term plans, saved taste/place course planner, subscription renewal tracker, parcel vault, smart email scanner (ads/SNS stories filtered out), **recent alerts context memory & `recent_alerts` lookup** |
+| **Proactive Life Assistant** | **LLM-first event-grouped daily briefing & smart email scanner** (merges booking + receipt pairs, catches customs/delivery milestones, filters ads/promo LIVE/SNS stories, blocks fabricated amounts/numbers via code guardrail, automatic rule fallback), life routines, multi-step long-term plans, saved taste/place course planner, subscription renewal tracker, parcel vault, recent alerts context memory & `recent_alerts` lookup |
 | **Multi-AI Group Room** | Ask multiple connected AIs (local & cloud) the same question simultaneously in the Room tab (`단톡방`) or via `ai_council`, compare side by side, and hand off answers to chat |
 | **Voice Conversation** | Hands-free 4-language voice chat (`목소리.py` / `화면/voice.js`): zero-setup browser STT+TTS out of the box, or connect your own local Whisper STT & TTS servers with speed control & instant barge-in |
 | **Tools & Files** | Web search, page reader, YouTube search, weather, air quality, calculator, FX rates, Excel/PPTX/HWPX document generator, **universal file upload up to 100MB (audio/video/images/ZIP/Office/PDF/3D, executables blocked) & Discord-style in-app HTTP 206 audio/video streaming (`send_file`, `/api/media/{id}`)** |
