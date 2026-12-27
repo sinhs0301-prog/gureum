@@ -55,6 +55,7 @@ from pipecat.workers.runner import WorkerRunner  # noqa: E402
 import 가림  # noqa: E402
 import 구글연결  # noqa: E402
 import 글답꼴  # noqa: E402
+import 화면고속  # noqa: E402
 import 글대화  # noqa: E402
 import 기기관문  # noqa: E402
 import 기기연동  # noqa: E402
@@ -86,7 +87,7 @@ import 주소찾기  # noqa: E402
 import 첨부파일  # noqa: E402
 import 크롬통로  # noqa: E402
 
-판 = "0.2.3"
+판 = "0.2.4"
 OWNER = 기기연동.OWNER
 MAIN = {"loop": None, "server": None}
 
@@ -1401,6 +1402,30 @@ def _생활비서도구(reg, state):
          "제목": {"type": "string", "description": "카드에 표시할 선택 제목"}},
         ["경로"], send_file)
 
+    async def screen_fast_plan(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        res = 화면고속.빠른계획(
+            str(a.get("목표") or ""),
+            플랫폼=str(a.get("플랫폼") or "desktop"),
+            앱목록=a.get("앱목록") if isinstance(a.get("앱목록"), list) else None,
+            후보동작=a.get("후보동작") if isinstance(a.get("후보동작"), list) else None,
+            단계=int(a.get("단계") or 1),
+            실패수=int(a.get("실패수") or 0),
+            막힘=bool(a.get("막힘")),
+            안내모드=bool(a.get("안내모드")),
+            사람입력=bool(a.get("사람입력")),
+        )
+        await params.result_callback(res)
+
+    reg("screen_fast_plan", "데스크톱·폰 고속 화면 제어 계획(4단 저지연 역할 배분 · 0초 단축 실행 · 최대 4개 안전 묶음 검증 · 클릭 없는 안내 모드 · 사람 입력 시 즉시 양보)을 만든다.",
+        {"목표": {"type": "string", "description": "수행할 화면 조작 목표(예: 계산기 열어줘, 프록시 설정 안내)"},
+         "플랫폼": {"type": "string", "description": "desktop 또는 android(기본 desktop)"},
+         "앱목록": {"type": "array", "items": {"type": "string"}, "description": "설치된 앱 이름 목록(선택)"},
+         "안내모드": {"type": "boolean", "description": "true 면 클릭 없이 화면 강조(highlight) 안내만 생성"},
+         "단계": {"type": "integer", "description": "현재 진행 단계(기본 1)"},
+         "실패수": {"type": "integer", "description": "연속 실패 횟수(0=저지연 low, 1+=고추론 high 자동 승격)"}},
+        ["목표"], screen_fast_plan)
+
 
 # ---------------------------------------------------------------- 대화 한 번(운영 구름의 run_session 과 같은 서명)
 async def run_session(conn, request_data, who="?", phone_transport=None, text_transport=None):
@@ -2085,6 +2110,27 @@ JOBS.listeners.append(_작업바뀜)
 @app.get("/api/alerts/recent")
 async def alerts_recent(limit: int = 10, keyword: str = ""):
     return 생활비서.알림_최근(개수=limit, 검색어=keyword)
+
+
+@app.get("/api/screen/fast/capabilities")
+async def screen_fast_capabilities():
+    return 화면고속.지원기능()
+
+
+@app.post("/api/screen/fast/plan")
+async def screen_fast_plan_api(request: Request):
+    b = await _body(request)
+    return 화면고속.빠른계획(
+        str(b.get("목표") or ""),
+        플랫폼=str(b.get("플랫폼") or "desktop"),
+        앱목록=b.get("앱목록") if isinstance(b.get("앱목록"), list) else None,
+        후보동작=b.get("후보동작") if isinstance(b.get("후보동작"), list) else None,
+        단계=int(b.get("단계") or 1),
+        실패수=int(b.get("실패수") or 0),
+        막힘=bool(b.get("막힘")),
+        안내모드=bool(b.get("안내모드")),
+        사람입력=bool(b.get("사람입력")),
+    )
 
 
 @app.get("/api/jobs")

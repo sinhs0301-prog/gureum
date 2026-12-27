@@ -81,7 +81,9 @@ def run(tree):
     n = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_맥지원.py")], env=env).returncode
     print("== ⑮ 미디어 스트리밍·범용 파일 첨부 — HTTP 206 Range·다운로드·비밀/실행파일 차단", flush=True)
     o = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_미디어스트림.py")], env=env).returncode
-    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0 and g == 0 and h == 0 and i == 0 and j == 0 and k == 0 and l == 0 and m == 0 and n == 0 and o == 0
+    print("== ⑯ 고속 화면 제어 — 4단 역할 배분·단축 실행·OS 변화 판정·묶음 안전 문지기·안내 모드", flush=True)
+    p = subprocess.run([sys.executable, "-X", "utf8", os.path.join(tree, "시험", "test_화면고속.py")], env=env).returncode
+    ok = a == 0 and b == 0 and c == 0 and d == 0 and e == 0 and f == 0 and g == 0 and h == 0 and i == 0 and j == 0 and k == 0 and l == 0 and m == 0 and n == 0 and o == 0 and p == 0
     print("\n전체 검사:", "통과" if ok else "실패")
     return 0 if ok else 1
 

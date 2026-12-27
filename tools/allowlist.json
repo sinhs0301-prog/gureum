@@ -30,25 +30,25 @@
       "path": "README.ja.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "a85f1a3884cf425cb37bf657f4ab23ef8b2c3066ee740eeaadfb6d919069caae"
+      "sha256": "2d72f2ed3ee0009c1d51af1fbdd212506dc7be65f636830d7213b5445a1a5b40"
     },
     {
       "path": "README.ko.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "bf1f42b687d4b29ce99f70c54a904db66ebe51c98d93d94a978377517aca5399"
+      "sha256": "f174728bf45cc782385efcc00c8a474ca448d0e2b12020fd37a810aac830d199"
     },
     {
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "6b64cb6e97f61898db54bc6b93022e5da06098d0dfb2b1a9a993ca8a3bc6e5be"
+      "sha256": "56e9224f9d56cad6996e1b2f9ba9558d574a5b388c9d4162a7defea294855f98"
     },
     {
       "path": "README.zh.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "e894f09cdaeba02e21e0d76183c5c1d11daa0bd358a82932c1f0f9f9e2bb2e2c"
+      "sha256": "dd673a7173710dcc9d130e000a23d439f00afb27a19365fa3c23b779b857d3d8"
     },
     {
       "path": "android/README.md",
@@ -271,7 +271,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "76352c4c64efa2cdb4b699e60a460f29b86ac399c5de74cb54db276390994819"
+      "sha256": "e4bcd5d3a573462ffa3758b0241b7352ea3ca85301ec3407ebb1c7fb5e011f36"
     },
     {
       "path": "가림.py",
@@ -289,7 +289,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "7bcda3ab4a4c137606acf8d478e0ff63d45c720cf9183f91c488a6688251bad1"
+      "sha256": "37aee01f1dd55a966748a2466d2f8fc02ab3b5ed8e4c11323483389289d7146d"
     },
     {
       "path": "글답꼴.py",
@@ -581,6 +581,12 @@
       ]
     },
     {
+      "path": "시험/test_화면고속.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "35ce2169cc400a40a8852c40554c6d096adaf0251c440f39e3f37ed90e9d072b"
+    },
+    {
       "path": "시험/test_확인문.py",
       "origin": "new",
       "treatment": "new",
@@ -633,7 +639,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "478e871815c2c89eed7f11dbef1854dbb2638010b1f71e933197db89472280b3",
+      "sha256": "68cbc6ae961d7a6fdcfdf506d6673d64bc165c0861bf1734f0d540c9c883d9c6",
       "exceptions": [
         {
           "line": null,
@@ -866,6 +872,12 @@
       "origin": "gureum:화면/구름_로고.png",
       "treatment": "copy",
       "sha256": "c68bf663a11dc97717751b9ad0540ed33fb6edb5cd181f8c2eb6ebf95565cc02"
+    },
+    {
+      "path": "화면고속.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "bb05926344827d711f39f055305bd1c3033ce24d1961f1e1b0e0e5a3148fd32e"
     },
     {
       "path": "확인문.py",
