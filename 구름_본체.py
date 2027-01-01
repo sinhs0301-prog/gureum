@@ -56,6 +56,7 @@ import 가림  # noqa: E402
 import 구글연결  # noqa: E402
 import 글답꼴  # noqa: E402
 import 화면고속  # noqa: E402
+import 도구다이어트  # noqa: E402
 import 글대화  # noqa: E402
 import 기기관문  # noqa: E402
 import 기기연동  # noqa: E402
@@ -87,7 +88,7 @@ import 주소찾기  # noqa: E402
 import 첨부파일  # noqa: E402
 import 크롬통로  # noqa: E402
 
-판 = "0.2.4"
+판 = "0.2.5"
 OWNER = 기기연동.OWNER
 MAIN = {"loop": None, "server": None}
 
@@ -677,6 +678,22 @@ class 글내보내기(FrameProcessor):
           "site_open", "site_look", "site_click", "site_type")
 
 
+_도구캐시: list = []
+
+
+def _도구목록() -> list:
+    if _도구캐시:
+        return list(_도구캐시)
+    tmp = []
+
+    class _NoopLLM:
+        def register_function(self, *a, **k):
+            pass
+
+    도구붙이기(_NoopLLM(), None, tmp)
+    return list(_도구캐시)
+
+
 def 도구붙이기(llm, state, std_tools):
     def reg(name, desc, props, required, fn, **kw):
         if name in 바깥글도구:            # 바깥 글을 읽는 도구가 불리면 이번 차례에 표시해 둔다(그 뒤의 보내기·지우기 확인 카드에 주의)
@@ -903,6 +920,7 @@ def 도구붙이기(llm, state, std_tools):
     if 기능.get("사이트일") == "켬":
         _사이트도구(reg, state)
     _생활비서도구(reg, state)
+    _도구캐시[:] = list(std_tools)
 
 
 def _사이트도구(reg, state):
@@ -1425,6 +1443,25 @@ def _생활비서도구(reg, state):
          "단계": {"type": "integer", "description": "현재 진행 단계(기본 1)"},
          "실패수": {"type": "integer", "description": "연속 실패 횟수(0=저지연 low, 1+=고추론 high 자동 승격)"}},
         ["목표"], screen_fast_plan)
+
+    async def tool_search(params: FunctionCallParams):
+        a = dict(params.arguments or {})
+        q = str(a.get("질의") or a.get("query") or "").strip()
+        lim = int(a.get("개수") or a.get("limit") or 6)
+        all_tools = _도구목록()
+        hits = 도구다이어트.도구_찾기(all_tools, q, (), 최대=lim)
+        await params.result_callback({
+            "ok": True,
+            "질의": q,
+            "찾은수": len(hits),
+            "도구": [{"이름": f.name, "설명": (f.description or "")[:120]} for f in hits],
+            "요약": 도구다이어트.요약(all_tools, 지연켬=bool(CFG.get("도구지연"))),
+        })
+
+    reg("tool_search", "등록된 전문 도구를 4개 국어 키워드로 찾아 즉시 확인한다(메일·일정·택배·구독·여행·화면·파일 등 지연 도구 로딩 지원).",
+        {"질의": {"type": "string", "description": "찾을 기능 키워드(예: 택배, 메일, 구독, email, parcel)"},
+         "개수": {"type": "integer", "description": "최대 반환 개수(기본 6)"}},
+        ["질의"], tool_search)
 
 
 # ---------------------------------------------------------------- 대화 한 번(운영 구름의 run_session 과 같은 서명)
@@ -2131,6 +2168,20 @@ async def screen_fast_plan_api(request: Request):
         안내모드=bool(b.get("안내모드")),
         사람입력=bool(b.get("사람입력")),
     )
+
+
+@app.get("/api/tools/deferred")
+async def tools_deferred_state():
+    return 도구다이어트.요약(_도구목록(), 지연켬=bool(CFG.get("도구지연")))
+
+
+@app.post("/api/tools/search")
+async def tools_search_api(request: Request):
+    b = await _body(request)
+    q = str(b.get("질의") or b.get("query") or "").strip()
+    lim = int(b.get("개수") or b.get("limit") or 6)
+    hits = 도구다이어트.도구_찾기(_도구목록(), q, (), 최대=lim)
+    return {"ok": True, "질의": q, "찾은수": len(hits), "도구": [{"이름": f.name, "설명": (f.description or "")[:120]} for f in hits]}
 
 
 @app.get("/api/jobs")

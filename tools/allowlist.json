@@ -30,25 +30,25 @@
       "path": "README.ja.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "2d72f2ed3ee0009c1d51af1fbdd212506dc7be65f636830d7213b5445a1a5b40"
+      "sha256": "25bb71952af5a552a1351f86937bd77d1f8ce4c1ac8fb8e95db32623deb82a2f"
     },
     {
       "path": "README.ko.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "f174728bf45cc782385efcc00c8a474ca448d0e2b12020fd37a810aac830d199"
+      "sha256": "73cf487e6551392deee4c16ad67c8347bdbe38b0e409bfb811b3a3283e8f604a"
     },
     {
       "path": "README.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "56e9224f9d56cad6996e1b2f9ba9558d574a5b388c9d4162a7defea294855f98"
+      "sha256": "52860dbd3cf619f74d88fc4a34078246570dc052a6855a3815afd50ce1946599"
     },
     {
       "path": "README.zh.md",
       "origin": "new",
       "treatment": "new",
-      "sha256": "dd673a7173710dcc9d130e000a23d439f00afb27a19365fa3c23b779b857d3d8"
+      "sha256": "4c3a2818b881b312580b8cac5c88386a91387720d0e790d8f4fdea67844d39cd"
     },
     {
       "path": "android/README.md",
@@ -271,7 +271,7 @@
       "path": "tools/전체검사.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "e4bcd5d3a573462ffa3758b0241b7352ea3ca85301ec3407ebb1c7fb5e011f36"
+      "sha256": "8c2323b5cd9829836259d016193b737f2a4e26f13d2303534d2b5afae5a3422f"
     },
     {
       "path": "가림.py",
@@ -289,7 +289,7 @@
       "path": "구름_본체.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "37aee01f1dd55a966748a2466d2f8fc02ab3b5ed8e4c11323483389289d7146d"
+      "sha256": "1fce6c591bbdc6e0c2e8c802af18bef24ee506ed856d16e923f5ba531c4c3d0d"
     },
     {
       "path": "글답꼴.py",
@@ -356,6 +356,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "da216e69aca066b428c3d8b201398fa318ce5648bd5480b63e6f40f179c90785"
+    },
+    {
+      "path": "도구다이어트.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "ca4bcc137ab98efb5a3d536a3ccca907d10439f17906edfc51566866b56255f9"
     },
     {
       "path": "돈계산.py",
@@ -439,7 +445,7 @@
       "path": "생활비서.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "de62cd28c1f50b17cae1109facfae444caea3cd1fb06440b11c7a5bcc36af3b5"
+      "sha256": "8ae7f510cfb44652d4da2d0a308e726d3acc6a718f0f8dd92f4b242015a77a75"
     },
     {
       "path": "설정_기본.json",
@@ -471,6 +477,12 @@
       "origin": "new",
       "treatment": "new",
       "sha256": "519449804f99e52cc8dd30d835658b64cb918c94f058e697c54a8fa81395b09a"
+    },
+    {
+      "path": "시험/test_도구다이어트.py",
+      "origin": "new",
+      "treatment": "new",
+      "sha256": "cb68ee744eb6391b5080a8d90b5a032aa534f0468fdd984f95752688e665b1c1"
     },
     {
       "path": "시험/test_매장낱말.py",
@@ -639,7 +651,7 @@
       "path": "시험/돌려보기.py",
       "origin": "new",
       "treatment": "new",
-      "sha256": "68cbc6ae961d7a6fdcfdf506d6673d64bc165c0861bf1734f0d540c9c883d9c6",
+      "sha256": "7e5400cf3c21d0f7d45e6be9c999e7bc968308b7e726066d27379bd8515788e7",
       "exceptions": [
         {
           "line": null,

@@ -6,7 +6,7 @@
 
 A personal AI assistant that runs entirely on your own PC — with **zero vendor cloud relay**, **bring-your-own AI** (local GPU or your own API key), **direct QR-paired Android app**, and **built-in safety confirmation cards**.
 
-`v0.2.4` · MIT License · Local-First · Fast 4-Role Screen Control & Guide Mode · LLM-First Briefing & Triage · Voice & Text · Audio/Video Streaming · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
+`v0.2.5` · MIT License · Local-First · Tool Diet (`tool_search`) & Hallucination Guardrails · Fast 4-Role Screen Control & Guide Mode · LLM-First Briefing & Triage · Voice & Text · Audio/Video Streaming · Multi-Language (`한국어` · `English` · `中文` · `日本語`)
 
 <br>
 
@@ -21,6 +21,7 @@ A personal AI assistant that runs entirely on your own PC — with **zero vendor
 - **100% Local-First, Zero Relay Servers**: Runs on `127.0.0.1` on your PC. When you pair your Android phone or a second PC, they connect **directly** to your main PC over self-signed HTTPS with **certificate fingerprint pinning** — never through a third-party server.
 - **Proactive Personal Assistant — LLM-First Synthesis + Code Guardrail**: Your connected AI synthesizes daily briefings and scans emails with full local context — grouping related events (e.g., booking confirmation + payment receipt), catching customs/delivery milestones, filtering ads & promo LIVE noise, and verifying every amount/number against source data to block hallucinations (with automatic rule fallback when offline). Stored 100% locally on your own PC.
 - **Bring Your Own AI**: Connect any OpenAI-compatible local AI server (LM Studio, Ollama, llama.cpp, vLLM) on this PC or your LAN, or plug in your own Claude / GPT / Gemini API key. Keys are encrypted with OS credential protection (Windows DPAPI) and never leave your PC except to the provider you chose.
+- **Tool Diet (`도구다이어트.py` · `tool_search`) & Safety Guardrails**: Keeps only essential core tools loaded upfront and discovers/loads specialized tools on demand across 4 languages (`ko`/`en`/`zh`/`ja`) to cut prompt overhead and tool misfires; blocks hallucinated product/model codes not present in user prompts, strips raw Markdown from notification cards, and recognizes multilingual correction/cancel phrases.
 - **Fast Screen-Control Planner (`화면고속.py`)**: 4-role latency routing (`motor(low)` → `decide(high)` → `brain(high)` + sub-ms OS/UI state-diff verify), zero-vision instant shortcuts for safe app launch/navigation, up to 4-step safe action batches, non-destructive **Guide Mode** (highlights only, zero clicks), and instant human-input yield + payment/password guardrails.
 - **Ask Before Acting (Safety Gate)**: Actions with external impact — sending/deleting mail, creating/deleting calendar events, clearing memory, deleting subscriptions, pairing a new device, clicking/submitting on websites — always display a clear confirmation card before execution. AI cannot bypass confirmation.
 - **4 Languages Built-In**: Switch seamlessly between **Korean (`한국어`), English, Simplified Chinese (`中文`), and Japanese (`日本語`)** in both the PC web UI and the Android app. Changing language also guides Gureum's replies automatically.
@@ -53,7 +54,7 @@ Environment variables:
 
 ---
 
-## Current Capabilities (`v0.2.3`)
+## Current Capabilities (`v0.2.5`)
 
 | Area | What Works Today |
 |---|---|
@@ -63,7 +64,7 @@ Environment variables:
 | **Proactive Life Assistant** | **LLM-first event-grouped daily briefing & smart email scanner** (merges booking + receipt pairs, catches customs/delivery milestones, filters ads/promo LIVE/SNS stories, blocks fabricated amounts/numbers via code guardrail, automatic rule fallback), life routines, multi-step long-term plans, saved taste/place course planner, subscription renewal tracker, parcel vault, recent alerts context memory & `recent_alerts` lookup |
 | **Multi-AI Group Room** | Ask multiple connected AIs (local & cloud) the same question simultaneously in the Room tab (`단톡방`) or via `ai_council`, compare side by side, and hand off answers to chat |
 | **Voice Conversation** | Hands-free 4-language voice chat (`목소리.py` / `화면/voice.js`): zero-setup browser STT+TTS out of the box, or connect your own local Whisper STT & TTS servers with speed control & instant barge-in |
-| **Tools & Files** | Web search, page reader, YouTube search, weather, air quality, calculator, FX rates, Excel/PPTX/HWPX document generator, **universal file upload up to 100MB (audio/video/images/ZIP/Office/PDF/3D, executables blocked) & Discord-style in-app HTTP 206 audio/video streaming (`send_file`, `/api/media/{id}`)** |
+| **Tools & Files** | 42 built-in tools with **on-demand `tool_search` (`도구다이어트.py`)** + hallucinated model-code guardrail & plain-text alert sanitization, web search, page reader, YouTube search, weather, air quality, calculator, FX rates, Excel/PPTX/HWPX document generator, **universal file upload up to 100MB (audio/video/images/ZIP/Office/PDF/3D, executables blocked) & Discord-style in-app HTTP 206 audio/video streaming (`send_file`, `/api/media/{id}`)** |
 | **Google Calendar & Mail** | Direct Google OAuth card, IMAP/SMTP mail (read-only inbox + confirm-before-send/move/trash, prompt-injection warnings) |
 | **Browser & Site Actions** | Zero-open-port Chrome pipe (`--remote-debugging-pipe`), SSRF/LAN blocking, isolated in-app login window, approval-level site actions that stop at CAPTCHAs & passwords |
 | **Phone App & Multi-PC** | Direct QR pairing, EC P-256 cert fingerprint pinning, Android biometric lock, optional local update alerts (`android/`) |
@@ -95,8 +96,8 @@ Environment variables:
 All tests run offline against local mock servers (zero external network calls):
 
 ```bash
-python -X utf8 tools/전체검사.py      # Full security, allowlist, private-word, and 13 unit test suites
-python -X utf8 시험/돌려보기.py        # End-to-end integration test suite (242+ checks)
+python -X utf8 tools/전체검사.py      # Full security, allowlist, private-word, and 17 unit test suites
+python -X utf8 시험/돌려보기.py        # End-to-end integration test suite (250+ checks)
 python -X utf8 시험/test_다국어.py     # 4-language backend, UI, README, and Android resource checks
 ```
 

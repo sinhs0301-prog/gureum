@@ -252,7 +252,7 @@ def main():
             time.sleep(0.5)
     print("[1] 켜짐·처음 상태")
     c, st = call("/api/status")
-    check("본체가 켜지고 판 번호를 답함", c == 200 and st.get("본체") and st.get("판") == "0.2.4", str(st.get("판")))
+    check("본체가 켜지고 판 번호를 답함", c == 200 and st.get("본체") and st.get("판") == "0.2.5", str(st.get("판")))
     check("AI 가 아직 없음 → 처음 설정 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
     said, _e = say("안녕")
     check("AI 없이 말하면 연결 안내(지어낸 답 없음)", "AI 모델이 연결되지 않았어요" in said and not lines(SENT), said[:60])
@@ -295,7 +295,7 @@ def main():
           str(r.get("답"))[:40])
     check("연결 시험: 대화 길이를 알려 주지 않는 서버면 '넉넉히 설정해 달라'는 한 줄", any("넉넉히" in x for x in r.get("알림") or []), str(r.get("알림"))[:80])
     check("연결 시험: 구름의 실제 안내 글과 도구 설명을 붙인 요청도 보내 봄",
-          any(len(x["tools"]) == 41 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
+          any(len(x["tools"]) == 42 and x["messages"][0]["role"] == "system" and "[글 답 꼴]" in x["messages"][0]["content"] for x in sent)
           and all("연결 시험이에요" in x["messages"][-1]["content"] for x in sent), str([len(x["tools"]) for x in sent]))
     check("연결 시험에 보내는 안내 글에는 기억·사실·대화가 들지 않음", all("\n[사실]\n" not in str(x["messages"][0].get("content")) and "\n[기억]\n" not in str(x["messages"][0].get("content")) for x in sent))
     check("AI 를 아직 고르지 않았으면 처음 설정이 계속 필요", call("/api/setup/state?scan=0")[1].get("필요") is True)
@@ -318,8 +318,8 @@ def main():
     TOOLS = ["ai_council", "air_quality", "attached_file", "calc", "calendar_add", "calendar_delete", "calendar_list", "daily_briefing", "exchange_rate", "forget",
              "get_time", "get_weather", "job_cancel", "job_status", "krw_total", "life_routine", "long_plan", "mail_delete", "mail_list", "mail_move", "mail_read",
              "mail_scan_important", "mail_send", "make_document", "parcel_tracker", "read_page", "recall", "recent_alerts", "remember", "screen_fast_plan", "send_file", "site_click", "site_close", "site_look",
-             "site_open", "site_read", "site_type", "subscription_tracker", "taste_course", "web_search", "youtube_search"]
-    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 41개(허락 단계를 바꾸거나 대신 확인하는 도구는 없음)", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
+             "site_open", "site_read", "site_type", "subscription_tracker", "taste_course", "tool_search", "web_search", "youtube_search"]
+    check("AI 로 나간 요청: 시스템 글 + 사용자 말 + 도구 42개(허락 단계를 바꾸거나 대신 확인하는 도구는 없음)", len(req) == 1 and req[0]["messages"][0]["role"] == "system" and req[0]["messages"][-1]["content"] == "오늘 기분 어때"
           and sorted(req[0]["tools"]) == TOOLS, str(req[0]["tools"]) if req else "요청 없음")
     sysg = req[0]["messages"][0]["content"]
     check("말투: 따뜻한 존댓말이 기본, 반말로 말해도 존댓말, 바꿔 달라면 따름(안내 글)", "따뜻한 존댓말" in sysg and "반말로 말해도 존댓말이 기본" in sysg and "말투를 바꿔 달라고 하면" in sysg)
@@ -1088,6 +1088,14 @@ def main():
     check("고속 화면 제어: 단축 실행(계산기 열기) + motor(low) 배분", c_sp == 200 and sf_plan.get("ok") and (sf_plan.get("단축") or {}).get("단축") is True and (sf_plan.get("역할") or {}).get("추론강도") == "low", str(sf_plan)[:120])
     said_sf, _e_sf = tool("screen_fast_plan", 목표="계산기 열어줘", 플랫폼="android", 앱목록=["계산기", "설정"])
     check("고속 화면 제어: screen_fast_plan 도구 동작", "계산기" in said_sf and "low" in said_sf, said_sf[:120])
+
+    # [6-5] 도구 다이어트(tool_search + /api/tools/deferred & /api/tools/search) 끝에서 끝 시험
+    c_td, td_st = call("/api/tools/deferred")
+    check("도구 다이어트: /api/tools/deferred 도구 42개 및 절감률 반환", c_td == 200 and td_st.get("ok") and td_st.get("전체도구수") == 42 and td_st.get("예상프롬프트절감률", 0) >= 50, str(td_st)[:120])
+    c_ts, ts_res = call("/api/tools/search", {"질의": "택배 배송"})
+    check("도구 다이어트: /api/tools/search 4개 국어 별칭 검색 동작", c_ts == 200 and ts_res.get("ok") and any(x.get("이름") == "parcel_tracker" for x in (ts_res.get("도구") or [])), str(ts_res)[:120])
+    said_ts, _e_ts = tool("tool_search", 질의="구독 갱신")
+    check("도구 다이어트: tool_search 도구 동작", "subscription_tracker" in said_ts, said_ts[:120])
 
     blob = all_files_text(DATA)
     check("끝난 뒤 사용자 자료 폴더에 일정·열쇠 평문 0건", SECRET_WORD not in blob and "test-client-value" not in blob)
